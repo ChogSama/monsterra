@@ -1,0 +1,137 @@
+package com.monsterra.battle;
+
+import com.monsterra.battle.engine.DefaultBattleActionValidator;
+import com.monsterra.battle.rules.BattleRulePolicy;
+import com.monsterra.battle.rules.InMemoryItemResolver;
+import com.monsterra.model.battle.Battle;
+import com.monsterra.model.battle.BattleAction;
+import com.monsterra.model.battle.BattleType;
+import com.monsterra.model.item.Inventory;
+import com.monsterra.model.item.Item;
+import com.monsterra.model.item.ItemType;
+import com.monsterra.model.monster.Monster;
+import com.monsterra.model.monster.Skill;
+import com.monsterra.model.monster.Species;
+import com.monsterra.model.monster.Stats;
+import com.monsterra.model.monster.Type;
+import com.monsterra.model.player.Team;
+import com.monsterra.model.player.Trainer;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+public class DefaultBattleActionValidatorTest {
+
+    private DefaultBattleActionValidator validator;
+    private Skill fireSkill;
+    private Skill zeroPpSkill;
+    private Monster playerMon1;
+    private Monster playerMon2;
+    private Monster wildMon;
+    private Monster enemyMon;
+    private Trainer player;
+    private Trainer gymLeader;
+
+    @BeforeEach
+    void setUp() {
+        InMemoryItemResolver itemResolver = new InMemoryItemResolver();
+        itemResolver.register(new Item("gym_key", "Gym Key", ItemType.KEY_ITEM, 0));
+
+        validator = new DefaultBattleActionValidator(new BattleRulePolicy(), itemResolver);
+
+        fireSkill = new Skill("ember", "Ember", Type.FIRE, 40, 100, 15, "");
+        zeroPpSkill = new Skill("burst", "Burst", Type.FIRE, 80, 100, 1, "");
+        zeroPpSkill.setPp(0);
+
+        Species spFire = new Species("sp_fire", "Flametail", new Stats(100, 60, 50, 60), List.of(Type.FIRE));
+        Species spWater = new Species("sp_water", "Aquafin", new Stats(100, 50, 60, 50), List.of(Type.WATER));
+
+        playerMon1 = new Monster("p-1", spFire, "P1", 10, 0, spFire.getBaseStats(), List.of(fireSkill, zeroPpSkill));
+        playerMon2 = new Monster("p-2", spWater, "P2", 10, 0, spWater.getBaseStats(), List.of(
+                new Skill("splash_hit", "Water Jet", Type.WATER, 40, 100, 15, "")
+        ));
+        wildMon = new Monster("w-1", spWater, "Wild", 8, 0, spWater.getBaseStats(), List.of(
+                new Skill("tackle", "Aqua Bite", Type.WATER, 35, 100, 20, "")
+        ));
+        enemyMon = new Monster("e-1", spWater, "GymMon", 12, 0, spWater.getBaseStats(), List.of(
+                new Skill("tackle", "Aqua Bite", Type.WATER, 35, 100, 20, "")
+        ));
+
+        Inventory inv = new Inventory();
+        inv.addItem("potion", 2);
+        inv.addItem("pokeball", 3);
+        inv.addItem("gym_key", 1);
+
+        player = new Trainer("tr-p", "Player", new Team(List.of(playerMon1, playerMon2)), null, inv, 100, null);
+        gymLeader = new Trainer("tr-g", "Leader", new Team(List.of(enemyMon)), null, new Inventory(), 500, null);
+    }
+
+    @Test
+    void testWildVsGymRunAndCapturePolicy() {
+        Battle wildBattle = Battle.createWildBattle("b-wild", player, wildMon);
+        Battle gymBattle = Battle.createTrainerBattle("b-gym", BattleType.GYM, player, gymLeader);
+
+        BattleAction run = BattleAction.createRunAction("p-1");
+        BattleAction capture = BattleAction.createItemAction("p-1", "w-1", "pokeball");
+        BattleAction captureGym = BattleAction.createItemAction("p-1", "e-1", "pokeball");
+
+        assertTrue(validator.isValid(wildBattle, run));
+        assertTrue(validator.isValid(wildBattle, capture));
+
+        assertFalse(validator.isValid(gymBattle, run));
+        assertFalse(validator.isValid(gymBattle, captureGym));
+    }
+
+    @Test
+    void testBossRunIsConfigurable() {
+        Battle bossBattle = Battle.createTrainerBattle("b-boss", BattleType.BOSS, player, gymLeader);
+        BattleAction run = BattleAction.createRunAction("p-1");
+
+        assertFalse(validator.isValid(bossBattle, run));
+
+        DefaultBattleActionValidator permissiveValidator = new DefaultBattleActionValidator(
+                new BattleRulePolicy(true, true),
+                new InMemoryItemResolver()
+        );
+        assertTrue(permissiveValidator.isValid(bossBattle, run));
+    }
+
+    @Test
+    void testSkillPpAndSwitchValidation() {
+        Battle wildBattle = Battle.createWildBattle("b-wild", player, wildMon);
+
+        assertTrue(validator.isValid(wildBattle, BattleAction.createSkillAction("p-1", "w-1", "ember")));
+        assertFalse(validator.isValid(wildBattle, BattleAction.createSkillAction("p-1", "w-1", "burst")));
+        assertFalse(validator.isValid(wildBattle, BattleAction.createSwitchAction("p-1", "p-1")));
+        assertTrue(validator.isValid(wildBattle, BattleAction.createSwitchAction("p-1", "p-2")));
+
+        // IT-16: Cannot switch to fainted monster
+        playerMon2.takeDamage(1000);
+        assertFalse(validator.isValid(wildBattle, BattleAction.createSwitchAction("p-1", "p-2")));
+    }
+
+    @Test
+    void testItemValidationRejectsKeyItemAndFullHpPotion() {
+        Battle wildBattle = Battle.createWildBattle("b-wild", player, wildMon);
+
+        assertFalse(validator.isValid(wildBattle, BattleAction.createItemAction("p-1", "p-1", "gym_key")));
+        assertFalse(validator.isValid(wildBattle, BattleAction.createItemAction("p-1", "p-1", "potion")));
+
+        playerMon1.takeDamage(30);
+        assertTrue(validator.isValid(wildBattle, BattleAction.createItemAction("p-1", "p-1", "potion")));
+    }
+
+    @Test
+    void testForcedSwitchOnlyPermitsSwitchWhenActiveMonsterFainted() {
+        Battle wildBattle = Battle.createWildBattle("b-wild", player, wildMon);
+        playerMon1.takeDamage(1000);
+
+        assertFalse(validator.isValid(wildBattle, BattleAction.createSkillAction("p-1", "w-1", "ember")));
+        assertFalse(validator.isValid(wildBattle, BattleAction.createRunAction("p-1")));
+        assertFalse(validator.isValid(wildBattle, BattleAction.createItemAction("p-1", "w-1", "pokeball")));
+        assertTrue(validator.isValid(wildBattle, BattleAction.createSwitchAction("p-1", "p-2")));
+    }
+}
