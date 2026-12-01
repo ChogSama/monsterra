@@ -1,6 +1,6 @@
 # MONSTERRA — Monster Battle RPG
 
-A single-player monster battle RPG developed using Java, JavaFX, Maven, and SQLite.
+A offine single-player monster battle RPG developed using Java, JavaFX, Maven, Gson and SQLite.
 
 ## Tech Stack
 
@@ -8,6 +8,7 @@ A single-player monster battle RPG developed using Java, JavaFX, Maven, and SQLi
 - JavaFX 21
 - Maven provided through the Maven Wrapper
 - SQLite
+- Gson
 - JUnit 5
 - JDBC
 

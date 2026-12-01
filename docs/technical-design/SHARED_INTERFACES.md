@@ -795,7 +795,7 @@ All team members must use a compatible JDK version.
 
 ## 8.2 Maven Configuration
 
-The following is the baseline `pom.xml`.
+The following is the baseline `../../pom.xml`.
 
 ```xml
 <project xmlns="http://maven.apache.org/POM/4.0.0"
