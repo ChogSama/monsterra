@@ -492,8 +492,8 @@ Tất cả task khởi tạo ở trạng thái `Todo`. Trạng thái phải đư
 | B03 | Damage calculator and effectiveness | Battle System Lead | B01, C01 | P0 | Damage module | Todo |
 | B02 | Turn resolution and Battle Engine | Battle System Lead | B01, B03 | P0 | Battle Engine | Todo |
 | B04 | Victory/Defeat resolution | Battle System Lead | B02, A03 | P0 | Battle result | Todo |
-| C02 | Team and Collection | Monster & Progression Lead | C01 | P0 | Team service | Todo |
-| C03 | EXP and Level Up | Monster & Progression Lead | C01, A04 | P0 | Progression service | Todo |
+| C02 | Team and Collection | Monster & Progression Lead | C01 | P0 | Team service | Done |
+| C03 | EXP and Level Up | Monster & Progression Lead | C01, A04 | P0 | Progression service | Done |
 | E02 | GameState and initialization | UI/Architecture Lead | E01, shared contracts | P0 | GameState module | Todo |
 | E05 | SQLite repository foundation | UI/Architecture Lead | E01, persistence contract | P0 | Repository/DAO | Todo |
 | E06 | Save/Load | UI/Architecture Lead | E02, E05 | P0 | Save/load service | Todo |
@@ -502,12 +502,12 @@ Tất cả task khởi tạo ở trạng thái `Todo`. Trạng thái phải đư
 | D05 | AI fallback | AI & Data Lead | D01 | P0 | Fallback logic | Todo |
 | D06 | AI unit tests | AI & Data Lead | D03, D05 | P0 | AI test suite | Todo |
 | B06 | Battle unit tests | Battle System Lead | B02, B03, B04 | P0 | Battle test suite | Todo |
-| C06 | Monster/progression unit tests | Monster & Progression Lead | C02, C03 | P0 | Progression test suite | Todo |
+| C06 | Monster/progression unit tests | Monster & Progression Lead | C02, C03 | P0 | Progression test suite | Done |
 | E03 | Main Menu/New Game/Continue | UI/Architecture Lead | E01, E02, E06 | P0 | Initial UI flow | Todo |
 | E04 | Controller/navigation | UI/Architecture Lead | E03, service contracts | P0 | Navigation module | Todo |
 | E07 | UI and service integration | UI/Architecture Lead | B02, C02, C03, E04 | P0 | Integrated UI | Todo |
 | A05 | Vertical-slice acceptance | Game & Gameplay Lead | Core tasks complete | P0 | Acceptance results | Todo |
-| C04 | Evolution service | Monster & Progression Lead | C01, C03, A04 | P1 | Evolution module | Todo |
+| C04 | Evolution service | Monster & Progression Lead | C01, C03, A04 | P1 | Evolution module | Done |
 | D02 | Pattern Analyzer | AI & Data Lead | D01, battle observation history | P1 | Behavior analyzer | Todo |
 | D04 | Difficulty profiles and Boss AI | AI & Data Lead | D02, D03, A03 | P1 | Adaptive AI | Todo |
 | B05 | Switching and extended action validation | Battle System Lead | B02, C02 | P1 | Switching logic | Todo |

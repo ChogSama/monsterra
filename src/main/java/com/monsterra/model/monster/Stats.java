@@ -67,6 +67,30 @@ public class Stats {
         );
     }
 
+    /**
+     * Returns a new Stats instance with every value multiplied by the given factor and rounded down.
+     *
+     * @param factor the positive scaling factor
+     * @return the scaled Stats
+     */
+    public Stats scale(double factor) {
+        if (!Double.isFinite(factor) || factor <= 0) {
+            throw new IllegalArgumentException("Stat scale factor must be a positive finite number.");
+        }
+        return new Stats(
+                scaleValue(maxHp, factor),
+                scaleValue(attack, factor),
+                scaleValue(defense, factor),
+                scaleValue(specialAttack, factor),
+                scaleValue(specialDefense, factor),
+                scaleValue(speed, factor)
+        );
+    }
+
+    private static int scaleValue(int value, double factor) {
+        return (int) Math.floor(value * factor);
+    }
+
     @Override
     public boolean equals(Object o) {
         if (this == o) return true;
