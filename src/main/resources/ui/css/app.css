@@ -1,0 +1,855 @@
+/* ==========================================================================
+   MONSTERRA — "1996 x Modern Precision" Component & Layout Stylesheet
+   Swiss grid discipline, subtle 1996 desktop bevels, 6px restrained radius,
+   crisp hairline borders, minimal/no shadows, clear mouse & keyboard states.
+   ========================================================================== */
+
+.app-shell {
+    -fx-background-color: #1D1510;
+}
+
+.sprite-btn {
+    -fx-padding: 0;
+    -fx-background-color: transparent;
+    -fx-border-width: 0;
+    -fx-cursor: hand;
+    -fx-alignment: center;
+}
+
+.sprite-btn:focused {
+    -fx-border-color: transparent;
+}
+
+.subscreen-scrim {
+    -fx-background-color: rgba(24, 17, 12, 0.42);
+}
+
+.transition-veil {
+    -fx-background-color: #1D1510;
+}
+
+/* ---------- Persistent Top Utility Chrome ---------- */
+.top-bar {
+    -fx-background-color: -surface-secondary;
+    -fx-border-color: transparent transparent -border-strong transparent;
+    -fx-border-width: 0 0 1.5px 0;
+    -fx-padding: 10 24 10 24;
+}
+
+.brand-mark {
+    -fx-font-family: "JetBrains Mono", "Menlo", "Monospaced";
+    -fx-font-size: 14px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -text-primary;
+}
+
+.brand-divider {
+    -fx-font-size: 13px;
+    -fx-text-fill: -text-muted;
+}
+
+.breadcrumb-label {
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -text-secondary;
+}
+
+/* ---------- Persistent Bottom Status Bar ---------- */
+.status-bar {
+    -fx-background-color: -surface-secondary;
+    -fx-border-color: -border-strong transparent transparent transparent;
+    -fx-border-width: 1.5px 0 0 0;
+    -fx-padding: 8 24 8 24;
+}
+
+.status-text {
+    -fx-font-size: 11px;
+    -fx-text-fill: -text-secondary;
+}
+
+.status-meta {
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -text-muted;
+}
+
+/* ---------- Swiss Editorial Typography Hierarchy ---------- */
+.display-title {
+    -fx-font-family: "JetBrains Mono", "Menlo", "Monospaced";
+    -fx-font-size: 32px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -text-primary;
+}
+
+.page-title {
+    -fx-font-family: "JetBrains Mono", "Menlo", "Monospaced";
+    -fx-font-size: 22px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -text-primary;
+}
+
+.section-heading {
+    -fx-font-family: "JetBrains Mono", "Menlo", "Monospaced";
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -text-muted;
+}
+
+.body-text {
+    -fx-font-size: 13px;
+    -fx-text-fill: -text-secondary;
+    -fx-line-spacing: 3px;
+}
+
+.label-strong {
+    -fx-font-size: 13px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -text-primary;
+}
+
+.rpg-card-title {
+    -fx-font-family: "Pixelcraft", "JetBrains Mono", "Monospaced";
+    -fx-font-size: 15px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #3B2313;
+}
+
+.meta-text {
+    -fx-font-size: 11px;
+    -fx-text-fill: -text-muted;
+}
+
+.numeric-value {
+    -fx-font-size: 13px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -text-primary;
+}
+
+/* ---------- Hairline Dividers & Framed Surfaces ---------- */
+.hairline-rule {
+    -fx-background-color: -border-subtle;
+    -fx-min-height: 1px;
+    -fx-pref-height: 1px;
+    -fx-max-height: 1px;
+}
+
+.surface-card {
+    -fx-background-color: -bevel-highlight, -surface-primary;
+    -fx-background-insets: 0, 1 0 0 0;
+    -fx-background-radius: 6px;
+    -fx-border-color: -border-strong;
+    -fx-border-width: 1.5px;
+    -fx-border-radius: 6px;
+    -fx-padding: 20 24 20 24;
+}
+
+.surface-recessed {
+    -fx-background-color: -surface-recessed;
+    -fx-background-radius: 6px;
+    -fx-border-color: -border-subtle;
+    -fx-border-width: 1px;
+    -fx-border-radius: 6px;
+    -fx-padding: 14 16 14 16;
+}
+
+.artwork-frame {
+    -fx-background-color: -surface-recessed;
+    -fx-border-color: -border-strong;
+    -fx-border-width: 1.5px;
+    -fx-border-radius: 6px;
+    -fx-background-radius: 6px;
+    -fx-padding: 8;
+}
+
+/* ---------- Refined 1996 Desktop Controls (6px radius, subtle bevel) ---------- */
+.btn {
+    -fx-font-family: "JetBrains Mono", "Menlo", "Monospaced";
+    -fx-font-size: 13px;
+    -fx-font-weight: bold;
+    -fx-padding: 11 16 11 16;
+    -fx-background-radius: 6px;
+    -fx-border-radius: 6px;
+    -fx-border-width: 1.5px;
+    -fx-cursor: hand;
+    -fx-alignment: CENTER_LEFT;
+}
+
+.btn-centered {
+    -fx-alignment: CENTER;
+}
+
+.btn-primary {
+    -fx-background-color: #797A5C, -color-olive-deep;
+    -fx-background-insets: 0, 1 0 0 0;
+    -fx-border-color: -color-ink;
+    -fx-text-fill: -text-on-primary;
+}
+
+.btn-primary:hover {
+    -fx-background-color: #6B6C50, -color-olive-hover;
+}
+
+.btn-primary:pressed {
+    -fx-background-color: -color-olive-pressed;
+    -fx-background-insets: 0;
+}
+
+.btn-secondary {
+    -fx-background-color: -bevel-highlight, -surface-primary;
+    -fx-background-insets: 0, 1 0 0 0;
+    -fx-border-color: -border-strong;
+    -fx-text-fill: -text-primary;
+}
+
+.btn-secondary:hover {
+    -fx-background-color: -bevel-highlight, -surface-hover;
+}
+
+.btn-secondary:pressed {
+    -fx-background-color: -surface-selected;
+    -fx-background-insets: 0;
+}
+
+.btn-danger {
+    -fx-background-color: #A64C43, -status-error;
+    -fx-background-insets: 0, 1 0 0 0;
+    -fx-border-color: -color-ink;
+    -fx-text-fill: -text-on-primary;
+}
+
+.btn-danger:hover {
+    -fx-background-color: #8E3A32, -status-error-hover;
+}
+
+.btn-danger:pressed {
+    -fx-background-color: #5E221D;
+    -fx-background-insets: 0;
+}
+
+.btn-utility {
+    -fx-font-family: "JetBrains Mono", "Menlo", "Monospaced";
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+    -fx-padding: 6 10 6 10;
+    -fx-background-color: -bevel-highlight, -surface-primary;
+    -fx-background-insets: 0, 1 0 0 0;
+    -fx-background-radius: 6px;
+    -fx-border-color: -border-strong;
+    -fx-border-width: 1px;
+    -fx-border-radius: 6px;
+    -fx-text-fill: -text-primary;
+    -fx-cursor: hand;
+}
+
+.btn-utility:hover {
+    -fx-background-color: -bevel-highlight, -surface-hover;
+}
+
+.btn-utility.active-muted {
+    -fx-background-color: -surface-recessed;
+    -fx-text-fill: -text-muted;
+}
+
+.btn:disabled,
+.btn-utility:disabled {
+    -fx-opacity: 0.52;
+    -fx-cursor: default;
+}
+
+/* Unmistakable Keyboard Focus State */
+.btn:focused,
+.btn-utility:focused,
+.selectable-card:focused,
+.retro-checkbox:focused .box,
+.retro-slider:focused .thumb {
+    -fx-border-color: -color-ink;
+    -fx-border-width: 2px;
+}
+
+/* ---------- Keyboard Shortcut Keycap Pill ---------- */
+.kbd-badge {
+    -fx-font-family: "JetBrains Mono", "Menlo", "Monospaced";
+    -fx-font-size: 10px;
+    -fx-font-weight: bold;
+    -fx-padding: 2 6 2 6;
+    -fx-background-color: -surface-recessed;
+    -fx-border-color: -border-subtle;
+    -fx-border-width: 1px;
+    -fx-background-radius: 4px;
+    -fx-border-radius: 4px;
+    -fx-text-fill: -text-secondary;
+}
+
+.kbd-badge-on-primary {
+    -fx-background-color: #50513B;
+    -fx-border-color: #8E906F;
+    -fx-text-fill: -text-on-primary;
+}
+
+/* ---------- Status Pills ---------- */
+.status-pill {
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+    -fx-padding: 3 8 3 8;
+    -fx-background-radius: 4px;
+    -fx-border-radius: 4px;
+    -fx-border-width: 1px;
+}
+
+.pill-success {
+    -fx-background-color: -status-success-bg;
+    -fx-border-color: -status-success;
+    -fx-text-fill: -status-success;
+}
+
+.pill-warning {
+    -fx-background-color: -status-warning-bg;
+    -fx-border-color: -status-warning;
+    -fx-text-fill: -status-warning;
+}
+
+.pill-water {
+    -fx-background-color: #DCEEFF;
+    -fx-border-color: #3D8EC9;
+    -fx-text-fill: #14568C;
+}
+
+.pill-fire {
+    -fx-background-color: #FFE5DA;
+    -fx-border-color: #D45534;
+    -fx-text-fill: #A62B12;
+}
+
+.pill-leaf {
+    -fx-background-color: #DCF5E3;
+    -fx-border-color: #469B62;
+    -fx-text-fill: #1C6635;
+}
+
+/* ---------- RPG Parchment Text Input & Monster Pedestal ---------- */
+.rpg-text-field {
+    -fx-font-family: "JetBrains Mono", "Menlo", "Monospaced";
+    -fx-font-size: 14px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #2B1B10;
+    -fx-prompt-text-fill: #8A765F;
+    -fx-background-color: #FDF6E4;
+    -fx-background-radius: 3px;
+    -fx-border-color: #5C3D24;
+    -fx-border-width: 2px;
+    -fx-border-radius: 3px;
+    -fx-padding: 8 12 8 12;
+}
+
+.rpg-text-field:focused {
+    -fx-border-color: #C98A28;
+    -fx-background-color: #FFFDF5;
+}
+
+.monster-stage-box {
+    -fx-background-color: rgba(112, 78, 42, 0.11);
+    -fx-border-color: rgba(92, 61, 36, 0.28);
+    -fx-border-width: 1px;
+    -fx-background-radius: 4px;
+    -fx-border-radius: 4px;
+    -fx-padding: 10 8 10 8;
+}
+
+/* ---------- Vertical Stack of Horizontal RPG Stat Bars ---------- */
+.stat-row-label {
+    -fx-font-family: "JetBrains Mono", "Menlo", "Monospaced";
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #4A321F;
+}
+
+.stat-row-val {
+    -fx-font-family: "JetBrains Mono", "Menlo", "Monospaced";
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #2B1B10;
+}
+
+.rpg-stat-bar {
+    -fx-pref-height: 10px;
+    -fx-min-height: 10px;
+    -fx-max-height: 10px;
+}
+
+.rpg-stat-bar > .track {
+    -fx-background-color: rgba(74, 50, 31, 0.18);
+    -fx-border-color: #5C3D24;
+    -fx-border-width: 1px;
+    -fx-background-radius: 2px;
+    -fx-border-radius: 2px;
+    -fx-background-insets: 0;
+}
+
+.rpg-stat-bar > .bar {
+    -fx-background-insets: 1;
+    -fx-background-radius: 1px;
+    -fx-padding: 0;
+}
+
+.stat-hp > .bar {
+    -fx-background-color: #46A358;
+}
+
+.stat-atk > .bar {
+    -fx-background-color: #D85B38;
+}
+
+.stat-def > .bar {
+    -fx-background-color: #C98B2B;
+}
+
+.stat-spd > .bar {
+    -fx-background-color: #3B8FD4;
+}
+
+/* ---------- Overworld 8-bit Map HUD & Floating Prompts ---------- */
+.overworld-zone-title {
+    -fx-font-family: "Pixelcraft", "JetBrains Mono", "Monospaced";
+    -fx-font-size: 13px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #2B1B10;
+}
+
+.overworld-hud-meta {
+    -fx-font-family: "JetBrains Mono", "Menlo", "Monospaced";
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #543A22;
+}
+
+.overworld-interact-pill {
+    -fx-font-family: "VT323", "JetBrains Mono", "Monospaced";
+    -fx-font-size: 25px;
+    -fx-text-fill: #404048;
+    -fx-background-color: #384868, #A8C8F0, #FFFFFF;
+    -fx-background-insets: 0, 2, 4;
+    -fx-background-radius: 6, 5, 3;
+    -fx-padding: 4 16 4 16;
+}
+
+/* Handheld-style overworld dialogue (white panel, blue frame) */
+.gba-dialog-speaker {
+    -fx-font-family: "VT323", "JetBrains Mono", "Monospaced";
+    -fx-font-size: 25px;
+    -fx-text-fill: #3858A0;
+}
+
+.gba-dialog-text {
+    -fx-font-family: "VT323", "JetBrains Mono", "Monospaced";
+    -fx-font-size: 25px;
+    -fx-text-fill: #404048;
+    -fx-effect: dropshadow(one-pass-box, #D0D0DC, 0, 1.0, 1, 1);
+    -fx-line-spacing: -2px;
+}
+
+.gba-menu-overlay {
+    -fx-background-color: transparent;
+}
+
+.gba-menu-item {
+    -fx-font-family: "VT323", "JetBrains Mono", "Monospaced";
+    -fx-font-size: 25px;
+    -fx-text-fill: #404048;
+    -fx-background-color: transparent;
+    -fx-padding: 2 18 2 4;
+    -fx-alignment: center-left;
+    -fx-cursor: hand;
+}
+
+.gba-menu-item:focused,
+.gba-menu-item:hover {
+    -fx-text-fill: #20283a;
+}
+
+.gba-menu-item:pressed {
+    -fx-text-fill: #3858A0;
+}
+
+.gba-menu-meta {
+    -fx-font-family: "Pixelcraft", "JetBrains Mono", "Monospaced";
+    -fx-font-size: 18px;
+    -fx-text-fill: #7880A0;
+    -fx-padding: 6 0 0 26;
+}
+
+.overworld-zone-banner {
+    -fx-font-family: "VT323", "JetBrains Mono", "Monospaced";
+    -fx-font-size: 25px;
+    -fx-text-fill: #404048;
+    -fx-background-color: #384868, #A8C8F0, #FFFFFF;
+    -fx-background-insets: 0, 2, 4;
+    -fx-background-radius: 6, 5, 3;
+    -fx-padding: 4 26 4 26;
+}
+
+.overworld-controls-pill {
+    -fx-font-family: "JetBrains Mono", "Menlo", "Monospaced";
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #F5E9CE;
+    -fx-background-color: rgba(24, 16, 11, 0.72);
+    -fx-border-color: rgba(232, 184, 75, 0.45);
+    -fx-border-width: 1px;
+    -fx-padding: 5 12 5 12;
+}
+
+/* ---------- 16-bit GBA Battle Screen UI (ART_SPEC.md) ---------- */
+.battle-root {
+    -fx-background-color: #20283A;
+}
+
+.battle-dock-bar {
+    -fx-background-color: #26303A;
+    -fx-border-color: #1C222B;
+    -fx-border-width: 3 0 0 0;
+}
+
+.battle-hud-name {
+    -fx-font-family: "Pixelcraft", "JetBrains Mono", "Monospaced";
+    -fx-font-size: 18px;
+    -fx-text-fill: #2E323C;
+    -fx-effect: dropshadow(one-pass-box, #FFFFFF, 0, 1.0, 1, 1);
+}
+
+.battle-hud-lv {
+    -fx-font-family: "Pixelcraft", "JetBrains Mono", "Monospaced";
+    -fx-font-size: 15px;
+    -fx-text-fill: #343844;
+    -fx-effect: dropshadow(one-pass-box, #FFFFFF, 0, 1.0, 1, 1);
+}
+
+.battle-hp-tag {
+    -fx-font-family: "Pixelcraft", "JetBrains Mono", "Monospaced";
+    -fx-font-size: 12px;
+    -fx-text-fill: #F8C028;
+    -fx-effect: dropshadow(one-pass-box, #1A1C22, 0, 1.0, 1, 1);
+}
+
+.battle-exp-tag {
+    -fx-font-family: "Pixelcraft", "JetBrains Mono", "Monospaced";
+    -fx-font-size: 10px;
+    -fx-text-fill: #2E78B8;
+}
+
+.battle-hud-hp-num {
+    -fx-font-family: "VT323", "JetBrains Mono", "Monospaced";
+    -fx-font-size: 22px;
+    -fx-text-fill: #2E323C;
+}
+
+.battle-hp-bar {
+    -fx-pref-height: 11px;
+    -fx-min-height: 11px;
+    -fx-max-height: 11px;
+}
+
+.battle-hp-bar > .track {
+    -fx-background-color: #20242A;
+    -fx-border-color: #14161A;
+    -fx-border-width: 1px;
+    -fx-background-radius: 1px;
+    -fx-border-radius: 1px;
+    -fx-background-insets: 0;
+}
+
+.battle-hp-bar > .bar {
+    -fx-background-insets: 1;
+    -fx-background-radius: 1px;
+    -fx-padding: 0;
+}
+
+/* Crisp 2-tone DS glossy pixel HP bars (bright top highlight + rich main fill) */
+.battle-hp-high > .bar {
+    -fx-background-color: linear-gradient(to bottom, #6AE87A 0%, #6AE87A 35%, #24B83A 36%, #1B942D 100%);
+}
+
+.battle-hp-mid > .bar {
+    -fx-background-color: linear-gradient(to bottom, #FFE066 0%, #FFE066 35%, #E8A820 36%, #C48212 100%);
+}
+
+.battle-hp-low > .bar {
+    -fx-background-color: linear-gradient(to bottom, #FF7A6B 0%, #FF7A6B 35%, #DC3226 36%, #B02018 100%);
+}
+
+.battle-exp-bar {
+    -fx-pref-height: 7px;
+    -fx-min-height: 7px;
+    -fx-max-height: 7px;
+}
+
+.battle-exp-bar > .track {
+    -fx-background-color: #282E38;
+    -fx-border-color: #1A1E26;
+    -fx-border-width: 1px;
+    -fx-background-radius: 1px;
+    -fx-border-radius: 1px;
+    -fx-background-insets: 0;
+}
+
+.battle-exp-bar > .bar {
+    -fx-background-color: linear-gradient(to bottom, #7CD4FF 0%, #7CD4FF 35%, #3498E8 36%, #2478C4 100%);
+    -fx-background-insets: 1;
+    -fx-background-radius: 0;
+    -fx-padding: 0;
+}
+
+.battle-cmd-btn {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+    -fx-padding: 0;
+    -fx-cursor: hand;
+}
+
+.battle-cmd-label {
+    -fx-font-family: "Pixelcraft", "JetBrains Mono", "Monospaced";
+    -fx-font-size: 16px;
+    -fx-text-fill: #FFFFFF;
+    -fx-effect: dropshadow(one-pass-box, #1A1C22, 0, 1.0, 2, 2);
+}
+
+.battle-move-title {
+    -fx-font-family: "Pixelcraft", "JetBrains Mono", "Monospaced";
+    -fx-font-size: 14px;
+    -fx-text-fill: #2B2D36;
+    -fx-effect: dropshadow(one-pass-box, #FFFFFF, 0, 1.0, 1, 1);
+}
+
+.battle-move-pp {
+    -fx-font-family: "VT323", "JetBrains Mono", "Monospaced";
+    -fx-font-size: 22px;
+    -fx-text-fill: #2B2D36;
+}
+
+.battle-type-chip {
+    -fx-font-family: "Pixelcraft", "JetBrains Mono", "Monospaced";
+    -fx-font-size: 10px;
+    -fx-text-fill: #FFFFFF;
+    -fx-padding: 2 7 2 7;
+    -fx-background-radius: 2px;
+    -fx-border-width: 1px;
+    -fx-border-radius: 2px;
+}
+
+.chip-fire {
+    -fx-background-color: #D84824;
+    -fx-border-color: #8A2410;
+}
+
+.chip-water {
+    -fx-background-color: #2B84D4;
+    -fx-border-color: #164C84;
+}
+
+.chip-grass {
+    -fx-background-color: #2F9E4A;
+    -fx-border-color: #195E2B;
+}
+
+.chip-normal {
+    -fx-background-color: #7D8492;
+    -fx-border-color: #464B56;
+}
+
+.battle-move-hint {
+    -fx-font-family: "VT323", "JetBrains Mono", "Monospaced";
+    -fx-font-size: 20px;
+    -fx-text-fill: #7880A0;
+}
+
+.pill-error {
+    -fx-background-color: -status-error-bg;
+    -fx-border-color: -status-error;
+    -fx-text-fill: -status-error;
+}
+
+.pill-neutral {
+    -fx-background-color: -surface-recessed;
+    -fx-border-color: -border-subtle;
+    -fx-text-fill: -text-secondary;
+}
+
+/* ---------- Selectable List / Starter Cards ---------- */
+.selectable-card {
+    -fx-background-color: -surface-primary;
+    -fx-background-radius: 6px;
+    -fx-border-color: -border-subtle;
+    -fx-border-width: 1.5px;
+    -fx-border-radius: 6px;
+    -fx-padding: 14 16 14 16;
+    -fx-cursor: hand;
+}
+
+.selectable-card:hover {
+    -fx-background-color: -surface-hover;
+    -fx-border-color: -border-strong;
+}
+
+.selectable-card.selected {
+    -fx-background-color: -status-success-bg;
+    -fx-border-color: -color-olive-deep;
+    -fx-border-width: 2px;
+}
+
+.selectable-card.disabled-slot {
+    -fx-background-color: -surface-recessed;
+    -fx-border-color: -border-subtle;
+    -fx-opacity: 0.72;
+    -fx-cursor: default;
+}
+
+/* ---------- Form Controls (Sliders & Checkboxes) ---------- */
+.retro-slider .track {
+    -fx-background-color: -surface-secondary;
+    -fx-border-color: -border-strong;
+    -fx-border-width: 1px;
+    -fx-background-radius: 3px;
+    -fx-border-radius: 3px;
+    -fx-pref-height: 8px;
+}
+
+.retro-slider .thumb {
+    -fx-background-color: -bevel-highlight, -color-olive-deep;
+    -fx-background-insets: 0, 1 0 0 0;
+    -fx-border-color: -color-ink;
+    -fx-border-width: 1.5px;
+    -fx-background-radius: 4px;
+    -fx-border-radius: 4px;
+    -fx-pref-width: 16px;
+    -fx-pref-height: 20px;
+    -fx-cursor: hand;
+}
+
+.retro-slider .thumb:hover {
+    -fx-background-color: -bevel-highlight, -color-olive-hover;
+}
+
+.retro-checkbox {
+    -fx-font-size: 13px;
+    -fx-text-fill: -text-primary;
+    -fx-cursor: hand;
+}
+
+.retro-checkbox .box {
+    -fx-background-color: -surface-primary;
+    -fx-border-color: -border-strong;
+    -fx-border-width: 1.5px;
+    -fx-background-radius: 4px;
+    -fx-border-radius: 4px;
+    -fx-pref-width: 18px;
+    -fx-pref-height: 18px;
+}
+
+.retro-checkbox:selected .box {
+    -fx-background-color: -color-olive-deep;
+    -fx-border-color: -color-ink;
+}
+
+.retro-checkbox:selected .mark {
+    -fx-background-color: -text-on-primary;
+}
+
+/* ---------- Restrained 1996 Desktop Dialogs ---------- */
+.overlay-scrim {
+    -fx-background-color: -overlay-scrim;
+}
+
+.dialog-box {
+    -fx-background-color: -surface-primary;
+    -fx-background-radius: 6px;
+    -fx-border-color: -color-ink;
+    -fx-border-width: 2px;
+    -fx-border-radius: 6px;
+}
+
+.dialog-header {
+    -fx-background-color: -surface-secondary;
+    -fx-background-radius: 4px 4px 0 0;
+    -fx-border-color: transparent transparent -border-strong transparent;
+    -fx-border-width: 0 0 1px 0;
+    -fx-padding: 12 18 12 18;
+}
+
+.dialog-body {
+    -fx-padding: 18 20 18 20;
+}
+
+.dialog-footer {
+    -fx-background-color: -surface-recessed;
+    -fx-background-radius: 0 0 4px 4px;
+    -fx-border-color: -border-subtle transparent transparent transparent;
+    -fx-border-width: 1px 0 0 0;
+    -fx-padding: 12 18 12 18;
+}
+
+/* ---------- Inline Feedback Banner ---------- */
+.inline-banner {
+    -fx-padding: 10 14 10 14;
+    -fx-background-radius: 6px;
+    -fx-border-radius: 6px;
+    -fx-border-width: 1px;
+    -fx-font-size: 12px;
+}
+
+.banner-info {
+    -fx-background-color: -surface-recessed;
+    -fx-border-color: -border-subtle;
+    -fx-text-fill: -text-secondary;
+}
+
+.banner-success {
+    -fx-background-color: -status-success-bg;
+    -fx-border-color: -status-success;
+    -fx-text-fill: -status-success;
+}
+
+.banner-error {
+    -fx-background-color: -status-error-bg;
+    -fx-border-color: -status-error;
+    -fx-text-fill: -status-error;
+}
+
+
+/* ---------- Pixel player HUD (top-left) ---------- */
+.pixel-hud {
+    -fx-background-color: rgba(16,40,80,0.70), rgba(150,215,255,0.75), rgba(40,100,170,0.55), rgba(30,80,150,0.55);
+    -fx-background-insets: 0, 2, 4, 6;
+    -fx-background-radius: 0;
+    -fx-padding: 12 16 12 12;
+}
+.pixel-hud-avatar {
+    -fx-background-color: rgba(16,40,80,0.70), rgba(150,215,255,0.75), rgba(143,199,255,0.45);
+    -fx-background-insets: 0, 2, 4;
+    -fx-background-radius: 0;
+    -fx-padding: 4;
+}
+.pixel-hud-name {
+    -fx-font-family: "VT323", "JetBrains Mono", "Monospaced";
+    -fx-font-size: 28px;
+    -fx-text-fill: #ffffff;
+    -fx-effect: dropshadow(one-pass-box, rgba(10,30,70,0.85), 0, 1.0, 2, 2);
+}
+.pixel-hud-tag {
+    -fx-font-family: "VT323", "JetBrains Mono", "Monospaced";
+    -fx-font-size: 20px;
+    -fx-text-fill: #d8f0ff;
+    -fx-effect: dropshadow(one-pass-box, rgba(10,30,70,0.85), 0, 1.0, 1, 1);
+}
+.pixel-hud-hp {
+    -fx-background-color: transparent;
+}
+.pixel-hud-hp > .track {
+    -fx-background-color: rgba(16,40,80,0.75), rgba(230,245,255,0.8), rgba(40,100,170,0.6);
+    -fx-background-insets: 0, 2, 3;
+    -fx-background-radius: 0;
+}
+.pixel-hud-hp > .bar {
+    -fx-background-color: #48d068;
+    -fx-background-insets: 3;
+    -fx-background-radius: 0;
+    -fx-padding: 3;
+}

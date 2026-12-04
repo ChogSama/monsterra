@@ -1,29 +1,37 @@
 package com.monsterra.app;
 
+import com.monsterra.model.world.GameSettings;
+import com.monsterra.ui.navigation.SceneNavigator;
+import com.monsterra.ui.theme.ThemeManager;
 import javafx.application.Application;
 import javafx.scene.Scene;
-import javafx.scene.control.Label;
-import javafx.scene.layout.StackPane;
 import javafx.stage.Stage;
 
 public class Main extends Application {
 
+    private static final double DEFAULT_WIDTH = 1080;
+    private static final double DEFAULT_HEIGHT = 680;
+
     @Override
     public void start(Stage primaryStage) {
-        Label welcomeLabel = new Label("Welcome to MONSTERRA!");
+        ThemeManager.ensureFontsLoaded();
 
-        StackPane root = new StackPane(welcomeLabel);
-        Scene scene = new Scene(root, 800, 600);
+        GameSettings settings = new GameSettings();
+        SceneNavigator navigator = new SceneNavigator(settings);
+        navigator.showInitialMainMenu();
 
-        primaryStage.setTitle("MONSTERRA - Monster Battle RPG");
+        Scene scene = new Scene(navigator.getRoot(), DEFAULT_WIDTH, DEFAULT_HEIGHT);
+        ThemeManager.applyTheme(scene);
+
+        primaryStage.setTitle("MONSTERRA");
         primaryStage.setScene(scene);
-        primaryStage.setMinWidth(800);
-        primaryStage.setMinHeight(600);
+        primaryStage.setMinWidth(860);
+        primaryStage.setMinHeight(560);
         primaryStage.show();
     }
 
     public static void main(String[] args) {
         launch(args);
     }
-    
+
 }

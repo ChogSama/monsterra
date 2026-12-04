@@ -1,0 +1,58 @@
+/* ==========================================================================
+   MONSTERRA — "1996 x Modern Precision" Semantic Color Tokens
+   Vintage natural editorial palette: ivory, beige, olive, dark brown, charcoal.
+   Zero neon accents, zero decorative gradients, high-contrast desktop legibility.
+   ========================================================================== */
+
+.root {
+    /* Core Palette */
+    -color-ivory: #E7DFC9;
+    -color-ivory-elevated: #F1EBDA;
+    -color-beige: #CFC5A8;
+    -color-beige-recessed: #DDD4BA;
+    -color-olive-dusty: #A3A17A;
+    -color-olive-deep: #65664B;
+    -color-olive-hover: #56573F;
+    -color-olive-pressed: #474833;
+    -color-brown: #514638;
+    -color-ink: #292821;
+
+    /* Semantic Surfaces */
+    -bg-app: -color-ivory;
+    -surface-primary: -color-ivory-elevated;
+    -surface-secondary: -color-beige;
+    -surface-recessed: -color-beige-recessed;
+    -surface-hover: #E1D8BE;
+    -surface-selected: #C7BE9E;
+
+    /* Semantic Typography */
+    -text-primary: -color-ink;
+    -text-secondary: -color-brown;
+    -text-muted: #6C6350;
+    -text-on-primary: #F7F3E6;
+    -text-disabled: #918873;
+
+    /* Borders & 1996 Subtle Desktop Bevels */
+    -border-subtle: #B9AF92;
+    -border-strong: -color-brown;
+    -bevel-highlight: #F8F4E8;
+    -bevel-shadow: #A2997E;
+    -focus-ring: -color-olive-deep;
+
+    /* Semantic Status Colors (Restrained, Natural, Distinguishable) */
+    -status-success: #4A6840;
+    -status-success-bg: #DCE3CE;
+    -status-warning: #8C5E23;
+    -status-warning-bg: #EBE0C5;
+    -status-error: #8E3A32;
+    -status-error-hover: #762E27;
+    -status-error-bg: #EBD6CE;
+
+    /* Modal Scrim */
+    -overlay-scrim: rgba(41, 40, 33, 0.48);
+
+    -fx-font-family: "JetBrains Mono", "Menlo", "Monospaced";
+    -fx-font-size: 13px;
+    -fx-background-color: -bg-app;
+    -fx-text-fill: -text-primary;
+}
