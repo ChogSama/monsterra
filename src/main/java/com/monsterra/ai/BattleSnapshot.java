@@ -1,6 +1,7 @@
 package com.monsterra.ai;
 
 import com.monsterra.model.battle.BattleAction;
+import com.monsterra.model.battle.BattleEvent;
 import com.monsterra.model.monster.Monster;
 
 import java.util.Collections;
@@ -15,12 +16,27 @@ public class BattleSnapshot {
     private final Monster enemyMonster;
     private final List<BattleAction> legalActions;
     private final int currentTurn;
+    private final List<BattleEvent> battleHistory;
+    private final Difficulty difficulty;
 
     public BattleSnapshot(Monster playerMonster, Monster enemyMonster, List<BattleAction> legalActions, int currentTurn) {
+        this(playerMonster, enemyMonster, legalActions, currentTurn, Collections.emptyList(), Difficulty.NORMAL);
+    }
+
+    public BattleSnapshot(
+            Monster playerMonster,
+            Monster enemyMonster,
+            List<BattleAction> legalActions,
+            int currentTurn,
+            List<BattleEvent> battleHistory,
+            Difficulty difficulty
+    ) {
         this.playerMonster = playerMonster;
         this.enemyMonster = enemyMonster;
         this.legalActions = legalActions != null ? List.copyOf(legalActions) : Collections.emptyList();
         this.currentTurn = Math.max(1, currentTurn);
+        this.battleHistory = battleHistory != null ? List.copyOf(battleHistory) : Collections.emptyList();
+        this.difficulty = difficulty != null ? difficulty : Difficulty.NORMAL;
     }
 
     public Monster getPlayerMonster() {
@@ -37,6 +53,14 @@ public class BattleSnapshot {
 
     public int getCurrentTurn() {
         return currentTurn;
+    }
+
+    public List<BattleEvent> getBattleHistory() {
+        return battleHistory;
+    }
+
+    public Difficulty getDifficulty() {
+        return difficulty;
     }
 
     @Override

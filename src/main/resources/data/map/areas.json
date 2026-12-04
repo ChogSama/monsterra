@@ -1,0 +1,47 @@
+{
+  "areas": [
+    {
+      "id": "area_starter",
+      "name": "Starter Camp",
+      "description": "A peaceful base camp with healing springs. Safe from wild monsters.",
+      "encounterRate": 0.0,
+      "safeZone": true,
+      "minLevel": 1,
+      "maxLevel": 1,
+      "unlockedByDefault": true,
+      "encounters": []
+    },
+    {
+      "id": "area_verdant_trail",
+      "name": "Verdant Trail",
+      "description": "Sunlit grass paths inhabited by young wild monsters (Lv. 2-4).",
+      "encounterRate": 0.75,
+      "safeZone": false,
+      "minLevel": 2,
+      "maxLevel": 4,
+      "unlockedByDefault": true,
+      "encounters": [
+        { "speciesId": "sp_buglet", "weight": 40 },
+        { "speciesId": "sp_emberling", "weight": 25 },
+        { "speciesId": "sp_zephyrix", "weight": 20 },
+        { "speciesId": "sp_stormkit", "weight": 15 }
+      ]
+    },
+    {
+      "id": "area_whispering_woods",
+      "name": "Whispering Woods",
+      "description": "Dense ancient woodland with tougher wild encounters (Lv. 4-6).",
+      "encounterRate": 0.85,
+      "safeZone": false,
+      "minLevel": 4,
+      "maxLevel": 6,
+      "unlockedByDefault": true,
+      "encounters": [
+        { "speciesId": "sp_terrapup", "weight": 30 },
+        { "speciesId": "sp_stormkit", "weight": 25 },
+        { "speciesId": "sp_umbraling", "weight": 25 },
+        { "speciesId": "sp_emberling", "weight": 20 }
+      ]
+    }
+  ]
+}
