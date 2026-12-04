@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.canvas.Canvas?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+
+<StackPane xmlns="http://javafx.com/javafx/21"
+           xmlns:fx="http://javafx.com/fxml/1"
+           fx:controller="com.monsterra.controller.MainMenuController"
+           fx:id="rootPane"
+           styleClass="app-shell">
+
+    <!-- Layer 1: Crisp 16-Bit Sunset Mountain Valley PNG Background (Nearest-Neighbor) -->
+    <Canvas fx:id="backdropCanvas" mouseTransparent="true" />
+
+    <!-- Layer 2: Sunset Valley Main Menu Layout matching reference composition -->
+    <BorderPane pickOnBounds="false">
+        <top>
+            <HBox alignment="TOP_CENTER" pickOnBounds="false">
+                <padding>
+                    <Insets top="20" right="22" bottom="0" left="22" />
+                </padding>
+
+                <!-- Top-Left Square Wooden Icon Stack: Gear (Settings) + Backpack (Continue) -->
+                <VBox spacing="10" alignment="TOP_LEFT">
+                    <Button fx:id="topSettingsBtn"
+                            styleClass="sprite-btn"
+                            accessibleText="Cài đặt"
+                            onAction="#handleSettings" />
+                    <Button fx:id="topBagBtn"
+                            styleClass="sprite-btn"
+                            accessibleText="Hành trang và Tiếp tục"
+                            onAction="#handleContinue" />
+                </VBox>
+
+                <Region HBox.hgrow="ALWAYS" />
+
+                <!-- Center MONSTERRA Mountain & Forest Logo -->
+                <StackPane fx:id="logoHost" alignment="TOP_CENTER">
+                    <padding>
+                        <Insets top="2" right="0" bottom="0" left="0" />
+                    </padding>
+                </StackPane>
+
+                <Region HBox.hgrow="ALWAYS" />
+
+                <!-- Top-Right Square Wooden Icon Stack: Trophy (Collection) + Mail (Help/Notices) -->
+                <VBox spacing="10" alignment="TOP_RIGHT">
+                    <Button fx:id="topTrophyBtn"
+                            styleClass="sprite-btn"
+                            accessibleText="Thành tựu và Bộ sưu tập"
+                            onAction="#handleCollection" />
+                    <Button fx:id="topMailBtn"
+                            styleClass="sprite-btn"
+                            accessibleText="Hộp thư và Hướng dẫn"
+                            onAction="#handleMail" />
+                </VBox>
+            </HBox>
+        </top>
+
+        <center>
+            <!-- Center Menu Stack: CHƠI NGAY / TIẾP TỤC / BỘ SƯU TẬP / CÀI ĐẶT -->
+            <VBox fx:id="menuStack" alignment="CENTER" spacing="10" maxWidth="360">
+                <padding>
+                    <Insets top="2" right="0" bottom="18" left="0" />
+                </padding>
+
+                <Button fx:id="playButton"
+                        styleClass="sprite-btn"
+                        onAction="#handlePlay" />
+
+                <Button fx:id="continueButton"
+                        styleClass="sprite-btn"
+                        onAction="#handleContinue" />
+
+                <Button fx:id="collectionButton"
+                        styleClass="sprite-btn"
+                        onAction="#handleCollection" />
+
+                <Button fx:id="settingsButton"
+                        styleClass="sprite-btn"
+                        onAction="#handleSettings" />
+            </VBox>
+        </center>
+    </BorderPane>
+
+</StackPane>
