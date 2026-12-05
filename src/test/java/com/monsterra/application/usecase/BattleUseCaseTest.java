@@ -75,16 +75,16 @@ class BattleUseCaseTest {
     @Test
     void usesCatalogSpeciesWithoutMutatingSharedMoveDefinitions() {
         BattleUseCase battleUseCase = newBattleUseCase(new JsonSpeciesRegistry());
-        BattleUseCase.CombatantSetup aquafin = combatant("aquafin", "AQUAFIN", 50, 35);
-        BattleUseCase.CombatantSetup pyrodillo = combatant("pyrodillo", "PYRODILLO", 48, 25);
+        BattleUseCase.CombatantSetup sp_aquafin = combatant("sp_aquafin", "sp_aquafin", 50, 35);
+        BattleUseCase.CombatantSetup sp_pyrodillo = combatant("sp_pyrodillo", "sp_pyrodillo", 48, 25);
 
-        BattleUseCase.BattleView firstBattle = battleUseCase.startWildBattle("Ada", aquafin, pyrodillo);
+        BattleUseCase.BattleView firstBattle = battleUseCase.startWildBattle("Ada", sp_aquafin, sp_pyrodillo);
         battleUseCase.submit(BattleUseCase.BattleCommand.skill(0));
-        BattleUseCase.BattleView nextBattle = battleUseCase.startWildBattle("Ada", aquafin, pyrodillo);
+        BattleUseCase.BattleView nextBattle = battleUseCase.startWildBattle("Ada", sp_aquafin, sp_pyrodillo);
 
         assertEquals(4, firstBattle.player().moves().size());
-        assertEquals("Tia Nước", firstBattle.player().moves().getFirst().name());
-        assertEquals(25, nextBattle.player().moves().getFirst().pp());
+        assertEquals("Tackle", firstBattle.player().moves().getFirst().name());
+        assertEquals(35, nextBattle.player().moves().getFirst().pp());
     }
 
     @Test
@@ -92,7 +92,7 @@ class BattleUseCaseTest {
         SpeciesRegistry speciesRegistry = new JsonSpeciesRegistry();
         TestSavePort savePort = new TestSavePort();
         SaveGameUseCase saveGameUseCase = new SaveGameUseCase(savePort, speciesRegistry);
-        saveGameUseCase.createNewGame("slot-1", "Ada", "aquafin", new com.monsterra.common.settings.GameSettings());
+        saveGameUseCase.createNewGame("slot-1", "Ada", "sp_aquafin", new com.monsterra.common.settings.GameSettings());
         ProgressionUseCase progressionUseCase = new ProgressionUseCase(
                 new DefaultProgressionService(), speciesRegistry);
         BattleUseCase battleUseCase = new BattleUseCase(
@@ -106,7 +106,7 @@ class BattleUseCaseTest {
         BattleUseCase.BattleView initial = battleUseCase.startWildBattle(
                 "slot-1",
                 "Ada",
-                combatant("aquafin", "AQUAFIN", 50, 100),
+                combatant("sp_aquafin", "sp_aquafin", 50, 100),
                 combatant("wild", "Wild", 1, 10)
         );
         BattleUseCase.BattleView result = battleUseCase.submit(BattleUseCase.BattleCommand.skill(0));
@@ -117,7 +117,7 @@ class BattleUseCaseTest {
         assertEquals(50, result.experienceAwarded());
         assertEquals(50, savedStarter.getExperience());
         assertEquals(2, restored.getTrainer().getInventory().getItemCount(BattleUseCase.POTION_ITEM_ID));
-        assertEquals(25, speciesRegistry.findById("aquafin").orElseThrow()
+        assertEquals(35, speciesRegistry.findById("sp_aquafin").orElseThrow()
                 .getLearnableSkills().getFirst().getPp());
     }
 

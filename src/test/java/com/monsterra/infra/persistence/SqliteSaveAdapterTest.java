@@ -1,15 +1,16 @@
 package com.monsterra.infra.persistence;
 
 import com.monsterra.common.settings.GameSettings;
-import com.monsterra.domain.model.item.Inventory;
+import com.monsterra.domain.exception.PersistenceException;
+import com.monsterra.domain.mechanic.progression.DefaultProgressionService;
+import com.monsterra.domain.mechanic.progression.MonsterFactory;
 import com.monsterra.domain.model.monster.Monster;
 import com.monsterra.domain.model.monster.Species;
-import com.monsterra.domain.model.monster.Stats;
-import com.monsterra.domain.model.monster.Type;
-import com.monsterra.domain.model.player.Team;
+import com.monsterra.domain.model.monster.StatusEffect;
 import com.monsterra.domain.model.player.Trainer;
 import com.monsterra.domain.state.GameState;
 import com.monsterra.domain.state.WorldProgress;
+import com.monsterra.infra.loader.JsonGameCatalog;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -17,8 +18,7 @@ import org.junit.jupiter.api.io.TempDir;
 import java.nio.file.Path;
 import java.sql.Connection;
 import java.sql.DriverManager;
-import java.sql.PreparedStatement;
-import java.util.List;
+import java.sql.Statement;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -26,38 +26,85 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class SqliteSaveAdapterTest {
+
     @TempDir
     Path temporaryDirectory;
 
+    private JsonGameCatalog catalog;
+    private DefaultProgressionService progression;
+    private MonsterFactory factory;
     private Path databasePath;
     private SqliteSaveAdapter saveAdapter;
 
     @BeforeEach
     void setUp() {
+        catalog = JsonGameCatalog.loadDefault();
+        progression = new DefaultProgressionService();
+        factory = new MonsterFactory(progression);
         databasePath = temporaryDirectory.resolve("monsterra.sqlite");
-        saveAdapter = new SqliteSaveAdapter(databasePath);
+        saveAdapter = new SqliteSaveAdapter(databasePath, catalog, progression);
     }
 
     @Test
     void savesAndRestoresCompleteGameState() {
-        GameState gameState = gameState();
+        Species pyrodillo = catalog.getSpeciesRegistry().findById("sp_pyrodillo").orElseThrow();
+        Monster starter = factory.createMonster("m-starter", pyrodillo, "Pyro", 6);
+        starter.setExperience(75);
+        starter.setCurrentHp(42);
+        starter.setStatusEffect(StatusEffect.BURN);
+        starter.getSkills().getFirst().consumePp();
 
-        saveAdapter.saveGame("slot-1", gameState);
+        Trainer trainer = new Trainer("t-01", "Ash");
+        trainer.addMoney(1250);
+        trainer.addBadge("badge_1");
+        trainer.getTeam().addMonster(starter);
+        trainer.addMonsterToCollection(starter);
+        trainer.getInventory().addItem("potion", 4);
+        trainer.getInventory().addItem("pokeball", 3);
+
+        WorldProgress worldProgress = new WorldProgress("area_verdant_trail");
+        worldProgress.unlockArea("area_whispering_woods");
+        worldProgress.recordBossDefeated("boss_1");
+        worldProgress.setStoryStep(2);
+
+        GameSettings settings = new GameSettings(0.6, 0.9, "FAST", false);
+        GameState original = new GameState(trainer, trainer.getInventory(), worldProgress, settings, 0);
+
+        assertFalse(saveAdapter.hasSaveData());
+        saveAdapter.saveGame("slot-1", original);
+        assertTrue(saveAdapter.hasSaveData());
+        assertTrue(saveAdapter.getSaveMetadata("slot-1").isPresent());
 
         GameState restored = saveAdapter.loadGame("slot-1").orElseThrow();
-        assertEquals("Kai", restored.getTrainer().getName());
-        assertEquals(275, restored.getTrainer().getMoney());
+        assertEquals("Ash", restored.getTrainer().getName());
+        assertEquals(1250, restored.getTrainer().getMoney());
+        assertTrue(restored.getTrainer().hasBadge("badge_1"));
         assertEquals(1, restored.getTrainer().getTeam().size());
-        assertEquals("monster-1", restored.getTrainer().getTeam().getMembers().getFirst().getId());
-        assertEquals(2, restored.getInventory().getItemCount("potion"));
-        assertEquals("area_forest", restored.getWorldProgress().getCurrentAreaId());
-        assertTrue(restored.getWorldProgress().isAreaUnlocked("area_cave"));
-        assertTrue(restored.getWorldProgress().isBossDefeated("boss-1"));
-        assertEquals(3, restored.getWorldProgress().getStoryStep());
-        assertEquals(0.35, restored.getSettings().getMusicVolume());
+        assertEquals(1, restored.getTrainer().getCollection().size());
+
+        Monster restoredMonster = restored.getTrainer().getTeam().getActiveMonster();
+        assertEquals("m-starter", restoredMonster.getId());
+        assertEquals("Pyro", restoredMonster.getNickname());
+        assertEquals(6, restoredMonster.getLevel());
+        assertEquals(75, restoredMonster.getExperience());
+        assertEquals(42, restoredMonster.getCurrentHp());
+        assertEquals(StatusEffect.BURN, restoredMonster.getStatusEffect());
+        assertEquals(
+                starter.getSkills().getFirst().getPp(),
+                restoredMonster.getSkills().getFirst().getPp()
+        );
+
+        assertEquals(4, restored.getInventory().getItemCount("potion"));
+        assertEquals(3, restored.getInventory().getItemCount("pokeball"));
+        assertEquals("area_verdant_trail", restored.getWorldProgress().getCurrentAreaId());
+        assertTrue(restored.getWorldProgress().isAreaUnlocked("area_whispering_woods"));
+        assertTrue(restored.getWorldProgress().isBossDefeated("boss_1"));
+        assertEquals(2, restored.getWorldProgress().getStoryStep());
         assertEquals("FAST", restored.getSettings().getTextSpeed());
         assertFalse(restored.getSettings().isAutoSaveEnabled());
-        assertTrue(restored.getSaveTimestamp() > 0);
+
+        saveAdapter.deleteSave("slot-1");
+        assertFalse(saveAdapter.hasSaveData());
     }
 
     @Test
@@ -85,39 +132,36 @@ class SqliteSaveAdapterTest {
     }
 
     @Test
-    void reportsMalformedSavePayload() throws Exception {
+    void reportsMalformedOrCorruptedSavePayload() throws Exception {
         try (Connection connection = DriverManager.getConnection("jdbc:sqlite:" + databasePath);
-             PreparedStatement statement = connection.prepareStatement(
-                     "INSERT INTO game_saves (save_id, payload, updated_at) VALUES (?, ?, ?)")) {
-            statement.setString(1, "slot-broken");
-            statement.setString(2, "{invalid json");
-            statement.setLong(3, 1);
-            statement.executeUpdate();
-            statement.setString(1, "slot-incomplete");
-            statement.setString(2, "{}");
-            statement.setLong(3, 1);
-            statement.executeUpdate();
+             Statement statement = connection.createStatement()) {
+            statement.executeUpdate("""
+                    INSERT INTO save_slots (save_id, schema_version, trainer_id, trainer_name, current_area_id, save_timestamp, payload_json)
+                    VALUES ('bad-slot', 1, 't1', 'Broken', 'area_starter', 1000, '{not valid json')
+                    """);
+            statement.executeUpdate("""
+                    INSERT INTO save_slots (save_id, schema_version, trainer_id, trainer_name, current_area_id, save_timestamp, payload_json)
+                    VALUES ('bad-ver', 99, 't1', 'Old', 'area_starter', 1000, '{}')
+                    """);
         }
 
-        assertThrows(IllegalStateException.class, () -> saveAdapter.loadGame("slot-broken"));
-        assertThrows(IllegalStateException.class, () -> saveAdapter.loadGame("slot-incomplete"));
+        assertThrows(PersistenceException.class, () -> saveAdapter.loadGame("bad-slot"));
+        assertThrows(PersistenceException.class, () -> saveAdapter.loadGame("bad-ver"));
     }
 
-    private static GameState gameState() {
-        Stats stats = new Stats(60, 35, 30, 30, 25, 30);
-        Species species = new Species("species-1", "Aquafin", stats, List.of(Type.WATER));
-        Monster monster = new Monster("monster-1", species, 8);
-        Team team = new Team(List.of(monster));
-        Inventory inventory = new Inventory();
-        inventory.addItem("potion", 2);
-        Trainer trainer = new Trainer(
-                "trainer-1", "Kai", team, List.of(monster), inventory, 275, List.of("badge-1"));
+    private GameState gameState() {
+        Species species = catalog.getSpeciesRegistry().findById("sp_aquafin").orElseThrow();
+        Monster monster = factory.createMonster("monster-1", species, "Aqua", 5);
+        Trainer trainer = new Trainer("trainer-1", "Kai");
+        trainer.getTeam().addMonster(monster);
+        trainer.addMonsterToCollection(monster);
+        trainer.getInventory().addItem("potion", 2);
 
-        WorldProgress worldProgress = new WorldProgress("area_forest");
-        worldProgress.unlockArea("area_cave");
+        WorldProgress worldProgress = new WorldProgress("area_starter");
+        worldProgress.unlockArea("area_verdant_trail");
         worldProgress.recordBossDefeated("boss-1");
         worldProgress.setStoryStep(3);
         GameSettings settings = new GameSettings(0.35, 0.6, "FAST", false);
-        return new GameState(trainer, inventory, worldProgress, settings, 1);
+        return new GameState(trainer, trainer.getInventory(), worldProgress, settings, 1);
     }
 }

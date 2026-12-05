@@ -11,11 +11,11 @@ class JsonSpeciesRegistryTest {
     void loadsBundledSpeciesAndTheirBattleMoves() {
         JsonSpeciesRegistry speciesRegistry = new JsonSpeciesRegistry();
 
-        Species aquafin = speciesRegistry.findById("aquafin").orElseThrow();
+        Species aquafin = speciesRegistry.findById("sp_aquafin").orElseThrow();
 
-        assertEquals(3, speciesRegistry.getAll().size());
-        assertEquals(50, aquafin.getBaseStats().getMaxHp());
-        assertEquals("Tia Nước", aquafin.getLearnableSkills().getFirst().getName());
+        assertEquals(14, speciesRegistry.getAll().size());
+        assertEquals(84, aquafin.getBaseStats().getMaxHp());
+        assertEquals("Tackle", aquafin.getLearnableSkills().getFirst().getName());
         assertEquals(4, aquafin.getLearnableSkills().size());
         assertTrue(speciesRegistry.findById("missing").isEmpty());
     }

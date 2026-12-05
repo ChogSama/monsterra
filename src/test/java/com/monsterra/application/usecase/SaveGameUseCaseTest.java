@@ -24,11 +24,11 @@ class SaveGameUseCaseTest {
         );
 
         SavedGameSummary created = saveGameUseCase.createNewGame(
-                "slot-1", "Kai", "aquafin", new GameSettings());
+                "slot-1", "Kai", "sp_aquafin", new GameSettings());
         SavedGameSummary loaded = saveGameUseCase.findSave("slot-1").orElseThrow();
 
         assertEquals("Kai", created.trainerName());
-        assertEquals("aquafin", loaded.starterSpeciesId());
+        assertEquals("sp_aquafin", loaded.starterSpeciesId());
         assertEquals(1, loaded.level());
         assertEquals("area_starter", loaded.areaId());
         assertTrue(saveGameUseCase.deleteSave("slot-1"));

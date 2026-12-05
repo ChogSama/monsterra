@@ -85,7 +85,7 @@ public final class OverworldScreen {
             String starterSpritePath
     ) {
         return create(navigator, slotId, slotTitle, trainerName, starterName, starterElement,
-                starterSpritePath, OverworldEvents.NONE);
+                starterSpritePath, navigator.getOverworldEvents());
     }
 
     public static Node create(
