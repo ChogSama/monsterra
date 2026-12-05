@@ -132,44 +132,24 @@
     }
   ],
   "starterSpeciesIds": [
-    "sp_flametail",
-    "sp_aquaguardian",
-    "sp_leafling"
+    "sp_aquafin",
+    "sp_pyrodillo",
+    "sp_leafelin"
   ],
   "species": [
     {
-      "id": "sp_flametail",
-      "name": "Flametail",
-      "types": ["FIRE"],
-      "baseStats": { "maxHp": 78, "attack": 64, "defense": 52, "specialAttack": 68, "specialDefense": 54, "speed": 65 },
-      "skillIds": ["sk_tackle", "sk_ember_spark", "sk_flame_burst"],
-      "evolutionLevel": 8,
-      "targetSpeciesId": "sp_ignisaur",
-      "description": "A spirited fire lizard whose tail burns brighter in fierce battles."
-    },
-    {
-      "id": "sp_ignisaur",
-      "name": "Ignisaur",
-      "types": ["FIRE", "EARTH"],
-      "baseStats": { "maxHp": 108, "attack": 88, "defense": 74, "specialAttack": 92, "specialDefense": 74, "speed": 80 },
-      "skillIds": ["sk_tackle", "sk_ember_spark", "sk_flame_burst", "sk_stone_slam"],
-      "evolutionLevel": 0,
-      "targetSpeciesId": null,
-      "description": "An armored volcanic drake whose footsteps shake the earth."
-    },
-    {
-      "id": "sp_aquaguardian",
-      "name": "Aquaguardian",
+      "id": "sp_aquafin",
+      "name": "AQUAFIN",
       "types": ["WATER"],
-      "baseStats": { "maxHp": 84, "attack": 56, "defense": 66, "specialAttack": 64, "specialDefense": 66, "speed": 54 },
-      "skillIds": ["sk_tackle", "sk_aqua_jet", "sk_tidal_pulse"],
+      "baseStats": { "maxHp": 84, "attack": 56, "defense": 66, "specialAttack": 64, "specialDefense": 66, "speed": 58 },
+      "skillIds": ["sk_tackle", "sk_aqua_jet", "sk_tidal_pulse", "sk_quick_dash"],
       "evolutionLevel": 8,
       "targetSpeciesId": "sp_tidalon",
-      "description": "A calm aquatic sentinel that shields allies with pressurized water."
+      "description": "Agile water fin-drake that controls currents and defends steadily."
     },
     {
       "id": "sp_tidalon",
-      "name": "Tidalon",
+      "name": "TIDALON",
       "types": ["WATER", "LIGHT"],
       "baseStats": { "maxHp": 114, "attack": 78, "defense": 88, "specialAttack": 88, "specialDefense": 88, "speed": 72 },
       "skillIds": ["sk_tackle", "sk_aqua_jet", "sk_tidal_pulse", "sk_radiant_beam"],
@@ -178,18 +158,38 @@
       "description": "A noble sea guardian commanding surging coastal tides."
     },
     {
-      "id": "sp_leafling",
-      "name": "Leafling",
+      "id": "sp_pyrodillo",
+      "name": "PYRODILLO",
+      "types": ["FIRE"],
+      "baseStats": { "maxHp": 78, "attack": 66, "defense": 64, "specialAttack": 68, "specialDefense": 54, "speed": 52 },
+      "skillIds": ["sk_tackle", "sk_ember_spark", "sk_flame_burst", "sk_stone_slam"],
+      "evolutionLevel": 8,
+      "targetSpeciesId": "sp_ignisaur",
+      "description": "Armored fire pangolin unleashing searing heat in close combat."
+    },
+    {
+      "id": "sp_ignisaur",
+      "name": "IGNISAUR",
+      "types": ["FIRE", "EARTH"],
+      "baseStats": { "maxHp": 108, "attack": 88, "defense": 74, "specialAttack": 92, "specialDefense": 74, "speed": 80 },
+      "skillIds": ["sk_tackle", "sk_ember_spark", "sk_flame_burst", "sk_stone_slam"],
+      "evolutionLevel": 0,
+      "targetSpeciesId": null,
+      "description": "An armored volcanic drake whose footsteps shake the earth."
+    },
+    {
+      "id": "sp_leafelin",
+      "name": "LEAFELIN",
       "types": ["GRASS"],
-      "baseStats": { "maxHp": 82, "attack": 58, "defense": 62, "specialAttack": 62, "specialDefense": 62, "speed": 60 },
-      "skillIds": ["sk_tackle", "sk_leaf_cut", "sk_thorn_whip"],
+      "baseStats": { "maxHp": 82, "attack": 58, "defense": 54, "specialAttack": 62, "specialDefense": 60, "speed": 66 },
+      "skillIds": ["sk_tackle", "sk_leaf_cut", "sk_thorn_whip", "sk_quick_dash"],
       "evolutionLevel": 8,
       "targetSpeciesId": "sp_thornex",
-      "description": "A nimble forest sprout that weaves sharp leaves in the wind."
+      "description": "Swift forest lynx that weaves razor leaves through the canopy."
     },
     {
       "id": "sp_thornex",
-      "name": "Thornex",
+      "name": "THORNEX",
       "types": ["GRASS", "AIR"],
       "baseStats": { "maxHp": 110, "attack": 82, "defense": 82, "specialAttack": 86, "specialDefense": 80, "speed": 84 },
       "skillIds": ["sk_tackle", "sk_leaf_cut", "sk_thorn_whip", "sk_gale_wing"],
@@ -198,64 +198,84 @@
       "description": "A swift woodland guardian crowned with emerald blades."
     },
     {
-      "id": "sp_buglet",
-      "name": "Buglet",
-      "types": ["GRASS"],
-      "baseStats": { "maxHp": 64, "attack": 48, "defense": 48, "specialAttack": 45, "specialDefense": 45, "speed": 56 },
-      "skillIds": ["sk_tackle", "sk_leaf_cut"],
-      "evolutionLevel": 0,
-      "targetSpeciesId": null,
-      "description": "A tiny carapace critter commonly found in tall sunlit grass."
+      "id": "sp_crowkin",
+      "name": "CROWKIN",
+      "types": ["AIR", "DARK"],
+      "baseStats": { "maxHp": 64, "attack": 54, "defense": 44, "specialAttack": 56, "specialDefense": 46, "speed": 74 },
+      "skillIds": ["sk_quick_dash", "sk_gale_wing", "sk_shadow_claw"],
+      "evolutionLevel": 10,
+      "targetSpeciesId": "sp_noctraven",
+      "description": "A keen valley corvid that swoops down from sunlit treetops."
     },
     {
-      "id": "sp_emberling",
-      "name": "Emberling",
-      "types": ["FIRE"],
-      "baseStats": { "maxHp": 66, "attack": 56, "defense": 44, "specialAttack": 58, "specialDefense": 46, "speed": 62 },
-      "skillIds": ["sk_tackle", "sk_ember_spark"],
+      "id": "sp_noctraven",
+      "name": "NOCTRAVEN",
+      "types": ["AIR", "DARK"],
+      "baseStats": { "maxHp": 92, "attack": 78, "defense": 62, "specialAttack": 82, "specialDefense": 66, "speed": 96 },
+      "skillIds": ["sk_quick_dash", "sk_gale_wing", "sk_shadow_claw"],
       "evolutionLevel": 0,
       "targetSpeciesId": null,
-      "description": "A mischievous cinder spirit that darts across warm trails."
+      "description": "A dusk-winged sentinel ruling the mountain cliffs."
     },
     {
-      "id": "sp_stormkit",
-      "name": "Stormkit",
-      "types": ["ELECTRIC"],
+      "id": "sp_gloomlet",
+      "name": "GLOOMLET",
+      "types": ["GRASS", "DARK"],
+      "baseStats": { "maxHp": 70, "attack": 48, "defense": 52, "specialAttack": 58, "specialDefense": 54, "speed": 46 },
+      "skillIds": ["sk_tackle", "sk_leaf_cut", "sk_shadow_claw"],
+      "evolutionLevel": 0,
+      "targetSpeciesId": null,
+      "description": "A mossy forest sprite found in deep tall grass."
+    },
+    {
+      "id": "sp_nyxkit",
+      "name": "NYXKIT",
+      "types": ["ELECTRIC", "DARK"],
       "baseStats": { "maxHp": 68, "attack": 58, "defense": 46, "specialAttack": 62, "specialDefense": 48, "speed": 74 },
-      "skillIds": ["sk_quick_dash", "sk_volt_fang"],
-      "evolutionLevel": 0,
-      "targetSpeciesId": null,
-      "description": "A crackle-furred lynx cub storing static sparks in its whiskers."
+      "skillIds": ["sk_quick_dash", "sk_volt_fang", "sk_shadow_claw"],
+      "evolutionLevel": 10,
+      "targetSpeciesId": "sp_umbralynx",
+      "description": "A spark-furred shadow cub darting through twilight trails."
     },
     {
-      "id": "sp_terrapup",
-      "name": "Terrapup",
-      "types": ["EARTH"],
-      "baseStats": { "maxHp": 78, "attack": 60, "defense": 66, "specialAttack": 42, "specialDefense": 54, "speed": 42 },
-      "skillIds": ["sk_tackle", "sk_stone_slam"],
+      "id": "sp_umbralynx",
+      "name": "UMBRALYNX",
+      "types": ["ELECTRIC", "DARK"],
+      "baseStats": { "maxHp": 96, "attack": 84, "defense": 66, "specialAttack": 88, "specialDefense": 68, "speed": 98 },
+      "skillIds": ["sk_quick_dash", "sk_volt_fang", "sk_shadow_claw"],
       "evolutionLevel": 0,
       "targetSpeciesId": null,
-      "description": "A hardy rock-plated hound that burrows through valley paths."
+      "description": "A lightning-fast panther cloaked in static shadows."
     },
     {
-      "id": "sp_zephyrix",
-      "name": "Zephyrix",
-      "types": ["AIR"],
-      "baseStats": { "maxHp": 66, "attack": 54, "defense": 46, "specialAttack": 58, "specialDefense": 50, "speed": 78 },
-      "skillIds": ["sk_quick_dash", "sk_gale_wing"],
+      "id": "sp_lunarach",
+      "name": "LUNARACH",
+      "types": ["EARTH", "DARK"],
+      "baseStats": { "maxHp": 76, "attack": 60, "defense": 64, "specialAttack": 48, "specialDefense": 56, "speed": 52 },
+      "skillIds": ["sk_tackle", "sk_stone_slam", "sk_shadow_claw"],
       "evolutionLevel": 0,
       "targetSpeciesId": null,
-      "description": "A sleek wind falcon riding thermal drafts above the canopy."
+      "description": "A cavern-dwelling arachnid whose carapace gleams like moonstone."
     },
     {
-      "id": "sp_umbraling",
-      "name": "Umbraling",
-      "types": ["DARK"],
-      "baseStats": { "maxHp": 72, "attack": 64, "defense": 50, "specialAttack": 62, "specialDefense": 52, "speed": 68 },
-      "skillIds": ["sk_quick_dash", "sk_shadow_claw"],
+      "id": "sp_spindusk",
+      "name": "SPINDUSK",
+      "types": ["EARTH", "ELECTRIC"],
+      "baseStats": { "maxHp": 74, "attack": 58, "defense": 62, "specialAttack": 56, "specialDefense": 54, "speed": 58 },
+      "skillIds": ["sk_tackle", "sk_stone_slam", "sk_volt_fang"],
       "evolutionLevel": 0,
       "targetSpeciesId": null,
-      "description": "A nocturnal shadow fox lurking deep within Whispering Woods."
+      "description": "A crystal spinneret monster nesting inside glowing caves."
+    },
+    {
+      "id": "sp_wraithlux",
+      "name": "WRAITHLUX",
+      "types": ["LIGHT", "DARK"],
+      "baseStats": { "maxHp": 84, "attack": 66, "defense": 60, "specialAttack": 86, "specialDefense": 74, "speed": 76 },
+      "skillIds": ["sk_radiant_beam", "sk_shadow_claw", "sk_quick_dash"],
+      "evolutionLevel": 0,
+      "targetSpeciesId": null,
+      "description": "An ancient spirit of balanced light and shadow guarding the ruins."
     }
   ]
 }

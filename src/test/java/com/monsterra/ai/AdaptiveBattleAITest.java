@@ -1,139 +1,233 @@
 package com.monsterra.ai;
 
+import com.monsterra.battle.calculator.DefaultTurnOrderResolver;
+import com.monsterra.battle.calculator.StandardCaptureCalculator;
+import com.monsterra.battle.calculator.StandardDamageCalculator;
+import com.monsterra.battle.calculator.StandardRunCalculator;
+import com.monsterra.battle.engine.DefaultBattleEngine;
+import com.monsterra.battle.rules.BattleRulePolicy;
+import com.monsterra.battle.rules.DefaultCaptureHandler;
+import com.monsterra.battle.rules.InMemoryItemResolver;
+import com.monsterra.battle.rules.StatusEffectProcessor;
 import com.monsterra.exception.BattleException;
 import com.monsterra.model.battle.ActionType;
+import com.monsterra.model.battle.Battle;
 import com.monsterra.model.battle.BattleAction;
 import com.monsterra.model.battle.BattleEvent;
+import com.monsterra.model.battle.BattleOutcome;
+import com.monsterra.model.battle.BattleResult;
+import com.monsterra.model.battle.BattleType;
+import com.monsterra.model.item.Inventory;
 import com.monsterra.model.monster.Monster;
 import com.monsterra.model.monster.Skill;
 import com.monsterra.model.monster.Species;
 import com.monsterra.model.monster.Stats;
 import com.monsterra.model.monster.Type;
+import com.monsterra.model.player.Team;
+import com.monsterra.model.player.Trainer;
 import org.junit.jupiter.api.Test;
 
+import java.util.HashSet;
 import java.util.List;
 import java.util.Random;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 class AdaptiveBattleAITest {
 
-    private Monster createFireMonster(String id) {
-        Skill tackle = new Skill("sk_tackle", "Tackle", Type.EARTH, 40, 100, 35, "Basic tackle");
-        Skill flameBurst = new Skill("sk_flame", "Flame Burst", Type.FIRE, 70, 95, 15, "Fire blast");
-        Species species = new Species("sp_fire", "Flametail", new Stats(100, 65, 50, 60), List.of(Type.FIRE));
-        return new Monster(id, species, "Flametail", 5, 0, species.getBaseStats(), List.of(tackle, flameBurst));
-    }
-
-    private Monster createGrassMonster(String id) {
-        Skill leafCut = new Skill("sk_leaf", "Leaf Cut", Type.GRASS, 45, 100, 25, "Leaf slash");
-        Species species = new Species("sp_grass", "Leafling", new Stats(110, 50, 55, 45), List.of(Type.GRASS));
-        return new Monster(id, species, "Leafling", 5, 0, species.getBaseStats(), List.of(leafCut));
+    @Test
+    void factoryMapsThreeEncounterTiersAndBossCorrectly() {
+        assertEquals(Difficulty.EASY, BattleAIFactory.forBattleType(BattleType.WILD).getDefaultDifficulty());
+        assertEquals(Difficulty.NORMAL, BattleAIFactory.forBattleType(BattleType.TRAINER).getDefaultDifficulty());
+        assertEquals(Difficulty.HARD, BattleAIFactory.forBattleType(BattleType.GYM).getDefaultDifficulty());
+        assertEquals(Difficulty.BOSS, BattleAIFactory.forBattleType(BattleType.BOSS).getDefaultDifficulty());
     }
 
     @Test
-    void normalModePrefersSuperEffectiveSkill() {
-        Monster playerGrass = createGrassMonster("p1");
-        Monster enemyFire = createFireMonster("e1");
+    void wildTierUsesRandomnessAndSkipsItemsWhileNpcAndGymUseTacticalLogic() {
+        Skill weakScratch = new Skill("scratch", "Scratch", Type.AIR, 30, 100, 30, "");
+        Skill strongHydro = new Skill("hydro", "Hydro", Type.WATER, 95, 100, 10, "");
+        Species fireSp = new Species("sp_f", "Pyro", new Stats(100, 90, 60, 80), List.of(Type.FIRE));
+        Species waterSp = new Species("sp_w", "Aqua", new Stats(100, 90, 70, 75), List.of(Type.WATER));
 
-        BattleAction tackle = BattleAction.createSkillAction("e1", "p1", "sk_tackle");
-        BattleAction flameBurst = BattleAction.createSkillAction("e1", "p1", "sk_flame");
-        BattleSnapshot snapshot = new BattleSnapshot(
-                playerGrass,
-                enemyFire,
-                List.of(tackle, flameBurst),
-                1,
-                List.of(),
-                Difficulty.NORMAL
+        Monster player = new Monster("p-1", fireSp, "Pyro", 15, 0, fireSp.getBaseStats(), List.of());
+        Monster enemy = new Monster("e-1", waterSp, "Aqua", 15, 0, waterSp.getBaseStats(), List.of(weakScratch, strongHydro));
+        enemy.setCurrentHp(20);
+
+        List<BattleAction> legalWithItem = List.of(
+                BattleAction.createSkillAction("e-1", "p-1", "scratch"),
+                BattleAction.createSkillAction("e-1", "p-1", "hydro"),
+                BattleAction.createItemAction("e-1", "e-1", "potion_super")
         );
 
-        AdaptiveBattleAI ai = new AdaptiveBattleAI(Difficulty.NORMAL);
-        BattleAction chosen = ai.chooseAction(snapshot);
+        // Wild tier (EASY): never uses items and shows varied skill picks over repeated turns
+        BattleSnapshot wildSnap = new BattleSnapshot(player, enemy, legalWithItem, 1, BattleType.WILD, List.of(), List.of(enemy));
+        BattleAI wildAi = BattleAIFactory.forDifficulty(Difficulty.EASY, new Random(42L));
+        Set<String> wildChosenSkills = new HashSet<>();
+        for (int i = 0; i < 30; i++) {
+            BattleAction chosen = wildAi.chooseAction(wildSnap);
+            assertEquals(ActionType.SKILL, chosen.getType());
+            wildChosenSkills.add(chosen.getSkillId());
+        }
+        assertTrue(wildChosenSkills.size() > 1, "Wild AI should exhibit move variety rather than strictly deterministic play.");
 
-        assertEquals(flameBurst, chosen);
+        // NPC tier (NORMAL) vs low-HP player: prefers super-effective KO hydro
+        player.setCurrentHp(35);
+        BattleSnapshot npcSnap = new BattleSnapshot(player, enemy, legalWithItem, 1, BattleType.TRAINER, List.of(), List.of(enemy));
+        BattleAI npcAi = BattleAIFactory.forDifficulty(Difficulty.NORMAL, new Random(42L));
+        BattleAction npcChoice = npcAi.chooseAction(npcSnap);
+        assertEquals(ActionType.SKILL, npcChoice.getType());
+        assertEquals("hydro", npcChoice.getSkillId());
     }
 
     @Test
-    void easyModeSelectsFromLegalActionsDeterministicallyWithSeed() {
-        Monster playerGrass = createGrassMonster("p1");
-        Monster enemyFire = createFireMonster("e1");
+    void gymTierAdaptsToRepeatedPlayerFirePatternWithTacticalSwitch() {
+        Skill vine = new Skill("vine", "Vine", Type.GRASS, 45, 100, 20, "");
+        Skill ember = new Skill("ember", "Ember", Type.FIRE, 75, 100, 15, "");
+        Skill hydro = new Skill("hydro", "Hydro", Type.WATER, 90, 100, 15, "");
 
-        BattleAction tackle = BattleAction.createSkillAction("e1", "p1", "sk_tackle");
-        BattleAction flameBurst = BattleAction.createSkillAction("e1", "p1", "sk_flame");
-        List<BattleAction> legal = List.of(tackle, flameBurst);
+        Species fireSp = new Species("sp_f", "Pyro", new Stats(130, 100, 75, 95), List.of(Type.FIRE));
+        Species grassSp = new Species("sp_g", "Leafy", new Stats(100, 65, 65, 60), List.of(Type.GRASS));
+        Species waterSp = new Species("sp_w", "Aqua", new Stats(140, 95, 85, 90), List.of(Type.WATER));
 
-        BattleSnapshot snapshot = new BattleSnapshot(playerGrass, enemyFire, legal, 1, List.of(), Difficulty.EASY);
-        AdaptiveBattleAI ai = new AdaptiveBattleAI(Difficulty.EASY, new Random(42L));
+        Monster player = new Monster("p-1", fireSp, "Pyro", 20, 0, fireSp.getBaseStats(), List.of(ember));
+        Monster enemyLead = new Monster("e-1", grassSp, "Leafy", 18, 0, grassSp.getBaseStats(), List.of(vine));
+        enemyLead.setCurrentHp(32);
+        Monster enemyAce = new Monster("e-2", waterSp, "Aqua", 22, 0, waterSp.getBaseStats(), List.of(hydro));
 
-        BattleAction chosen = ai.chooseAction(snapshot);
-        assertTrue(legal.contains(chosen));
-    }
+        List<BattleEvent> history = List.of(
+                new BattleEvent(BattleEvent.TYPE_SKILL_USED, "p-1", "e-1", "Pyro used Ember!"),
+                new BattleEvent(BattleEvent.TYPE_SKILL_USED, "p-1", "e-1", "Pyro used Ember!")
+        );
 
-    @Test
-    void bossModePrefersHealingWhenHpIsCriticallyLow() {
-        Monster playerGrass = createGrassMonster("p1");
-        Monster enemyFire = createFireMonster("e1");
-        enemyFire.setCurrentHp(15); // 15% HP
+        List<BattleAction> legal = List.of(
+                BattleAction.createSkillAction("e-1", "p-1", "vine"),
+                BattleAction.createSwitchAction("e-1", "e-2")
+        );
 
-        BattleAction tackle = BattleAction.createSkillAction("e1", "p1", "sk_tackle");
-        BattleAction heal = BattleAction.createItemAction("e1", "e1", "potion");
-        BattleSnapshot snapshot = new BattleSnapshot(
-                playerGrass,
-                enemyFire,
-                List.of(tackle, heal),
+        BattleSnapshot gymSnapshot = new BattleSnapshot(
+                player,
+                enemyLead,
+                legal,
                 3,
-                List.of(new BattleEvent(BattleEvent.TYPE_SKILL_USED, "p1", "e1", "Leafling used Leaf Cut!")),
-                Difficulty.BOSS
+                BattleType.GYM,
+                history,
+                List.of(enemyLead, enemyAce)
         );
 
-        AdaptiveBattleAI ai = new AdaptiveBattleAI(Difficulty.BOSS);
-        BattleAction chosen = ai.chooseAction(snapshot);
+        AdaptiveBattleAI adaptiveAi = BattleAIFactory.adaptive();
+        ActionScore decision = adaptiveAi.evaluateAndSelect(gymSnapshot);
 
-        assertEquals(heal, chosen);
+        assertEquals(Difficulty.HARD, adaptiveAi.resolveDifficulty(gymSnapshot));
+        assertEquals(ActionType.SWITCH, decision.action().getType());
+        assertEquals("e-2", decision.action().getTargetMonsterId());
     }
 
     @Test
-    void throwsBattleExceptionWhenLegalActionsAreEmpty() {
-        Monster playerGrass = createGrassMonster("p1");
-        Monster enemyFire = createFireMonster("e1");
-        BattleSnapshot snapshot = new BattleSnapshot(playerGrass, enemyFire, List.of(), 1);
+    void handlesInsufficientHistoryEvaluatorFailureAndEmptyLegalActionsSafely() {
+        Skill tackle = new Skill("tackle", "Tackle", Type.AIR, 40, 100, 20, "");
+        Species airSp = new Species("sp_a", "Zephyr", new Stats(90, 70, 60, 70), List.of(Type.AIR));
+        Monster player = new Monster("p-1", airSp, "P1", 10, 0, airSp.getBaseStats(), List.of(tackle));
+        Monster enemy = new Monster("e-1", airSp, "E1", 10, 0, airSp.getBaseStats(), List.of(tackle));
 
-        AdaptiveBattleAI ai = new AdaptiveBattleAI();
-        BattleException ex = assertThrows(BattleException.class, () -> ai.chooseAction(snapshot));
-        assertTrue(ex.getMessage().contains("AI_NO_LEGAL_ACTIONS"));
-    }
+        BattleAction legalSkill = BattleAction.createSkillAction("e-1", "p-1", "tackle");
+        BattleSnapshot noHistoryBoss = new BattleSnapshot(player, enemy, List.of(legalSkill), 1, BattleType.BOSS, List.of(), List.of(enemy));
 
-    @Test
-    void fallsBackSafelyWhenEvaluatorThrows() {
-        Monster playerGrass = createGrassMonster("p1");
-        Monster enemyFire = createFireMonster("e1");
-        BattleAction switchAction = BattleAction.createSwitchAction("e1", "e2");
-        BattleAction skillAction = BattleAction.createSkillAction("e1", "p1", "sk_tackle");
+        // 1. Insufficient history on BOSS falls back cleanly to tactical evaluation
+        AdaptiveBattleAI bossAi = BattleAIFactory.forDifficulty(Difficulty.BOSS);
+        assertEquals(legalSkill, bossAi.chooseAction(noHistoryBoss));
 
-        ActionEvaluator failingEvaluator = new ActionEvaluator() {
-            @Override
-            public double score(BattleSnapshot snapshot, BattleAction action, PlayerPattern pattern, boolean hardMode) {
-                throw new IllegalStateException("Simulated evaluator error");
-            }
-        };
-
-        AdaptiveBattleAI ai = new AdaptiveBattleAI(
+        // 2. Failing evaluator triggers deterministic fallback without crash
+        AdaptiveBattleAI resilientAi = new AdaptiveBattleAI(
                 Difficulty.HARD,
+                false,
                 new DefaultPatternAnalyzer(),
-                failingEvaluator,
+                (snap, pat, prof) -> {
+                    throw new IllegalStateException("Simulated evaluator error");
+                },
                 new Random(1L)
         );
-        BattleSnapshot snapshot = new BattleSnapshot(
-                playerGrass,
-                enemyFire,
-                List.of(switchAction, skillAction),
-                1,
-                List.of(),
-                Difficulty.HARD
+        assertEquals(legalSkill, resilientAi.chooseAction(noHistoryBoss));
+
+        // 3. Empty legal actions reports error without fabricating illegal move
+        BattleSnapshot emptyLegal = new BattleSnapshot(player, enemy, List.of(), 1, BattleType.WILD, List.of(), List.of());
+        assertThrows(BattleException.class, () -> bossAi.chooseAction(emptyLegal));
+    }
+
+    @Test
+    void integratesWithDefaultBattleEngineAcrossWildNpcAndGymBattles() {
+        Random fixed = new Random(99L);
+        AdaptiveBattleAI adaptiveEngineAi = BattleAIFactory.adaptive();
+        DefaultBattleEngine engine = new DefaultBattleEngine(
+                new BattleRulePolicy(),
+                new InMemoryItemResolver(),
+                new StandardDamageCalculator((a, d, s) -> true, fixed, 0.0),
+                new DefaultTurnOrderResolver(fixed),
+                new StandardCaptureCalculator(fixed),
+                new StandardRunCalculator(fixed),
+                new StatusEffectProcessor(fixed),
+                new DefaultCaptureHandler(),
+                adaptiveEngineAi
         );
 
-        BattleAction chosen = ai.chooseAction(snapshot);
-        assertEquals(ActionType.SKILL, chosen.getType());
-        assertEquals(skillAction, chosen);
+        Skill flame = new Skill("flame", "Flame", Type.FIRE, 75, 100, 15, "");
+        Skill vine = new Skill("vine", "Vine", Type.GRASS, 45, 100, 20, "");
+        Skill hydro = new Skill("hydro", "Hydro", Type.WATER, 80, 100, 15, "");
+
+        Species fireSp = new Species("sp_f", "Pyro", new Stats(140, 100, 75, 95), List.of(Type.FIRE));
+        Species grassSp = new Species("sp_g", "Leafy", new Stats(110, 65, 65, 60), List.of(Type.GRASS));
+        Species waterSp = new Species("sp_w", "Aqua", new Stats(140, 95, 85, 80), List.of(Type.WATER));
+
+        Monster pMon = new Monster("p-1", fireSp, "Pyro", 20, 0, fireSp.getBaseStats(), List.of(flame));
+        Trainer player = new Trainer("tr-p", "Hero", new Team(List.of(pMon)), null, new Inventory(), 0, null);
+
+        // Tier 1: Wild battle
+        Monster wild = new Monster("w-1", grassSp, "WildLeaf", 10, 0, grassSp.getBaseStats(), List.of(vine));
+        Battle wildBattle = Battle.createWildBattle("b-wild", player, wild);
+        engine.startBattle(wildBattle);
+        BattleResult wildTurn = engine.resolveTurn(wildBattle, BattleAction.createSkillAction("p-1", "w-1", "flame"), null);
+        assertNotEquals(BattleOutcome.PLAYER_LOSE, wildTurn.getOutcome());
+
+        // Tier 2: NPC Trainer battle (passing null enemyAction invokes AdaptiveBattleAI inside engine)
+        pMon.fullRestore();
+        Monster npcMon = new Monster("n-1", waterSp, "NpcAqua", 18, 0, waterSp.getBaseStats(), List.of(hydro));
+        Inventory npcInv = new Inventory();
+        npcInv.addItem("potion", 1);
+        Trainer npc = new Trainer("tr-npc", "Scout", new Team(List.of(npcMon)), null, npcInv, 0, null);
+        Battle npcBattle = Battle.createTrainerBattle("b-npc", BattleType.TRAINER, player, npc);
+        engine.startBattle(npcBattle);
+        BattleResult npcTurn = engine.resolveTurn(npcBattle, BattleAction.createSkillAction("p-1", "n-1", "flame"), null);
+        assertEquals(BattleOutcome.ONGOING, npcTurn.getOutcome());
+        assertTrue(pMon.getCurrentHp() < pMon.getMaxHp(), "NPC AI should counter-attack Pyro with Hydro.");
+
+        // Tier 3: Gym battle with bench counter across multiple turns
+        pMon.fullRestore();
+        Skill lightFlame = new Skill("light_flame", "Flame", Type.FIRE, 60, 100, 15, "");
+        Monster pGymMon = new Monster("p-gym", fireSp, "Pyro", 20, 0, fireSp.getBaseStats(), List.of(lightFlame));
+        Trainer gymPlayer = new Trainer("tr-pgym", "Hero", new Team(List.of(pGymMon)), null, new Inventory(), 0, null);
+
+        Species tankGrassSp = new Species("sp_tg", "Bulba", new Stats(200, 65, 70, 60), List.of(Type.GRASS));
+        Monster gymLead = new Monster("g-1", tankGrassSp, "GymLeaf", 18, 0, tankGrassSp.getBaseStats(), List.of(vine));
+        Monster gymAce = new Monster("g-2", waterSp, "GymAce", 22, 0, waterSp.getBaseStats(), List.of(hydro));
+        Trainer gymLeader = new Trainer("tr-gym", "Leader Marina", new Team(List.of(gymLead, gymAce)), null, new Inventory(), 0, null);
+        Battle gymBattle = Battle.createTrainerBattle("b-gym", BattleType.GYM, gymPlayer, gymLeader);
+        engine.startBattle(gymBattle);
+
+        // Turn 1: Gym AI recognizes Grass-vs-Fire disadvantage and tactically switches to Water ace before Flame hits
+        BattleResult gymTurn1 = engine.resolveTurn(gymBattle, BattleAction.createSkillAction("p-gym", "g-1", "light_flame"), null);
+        assertFalse(gymLead.isFainted());
+        assertEquals(gymAce, gymBattle.getEnemyActiveMonster());
+        assertTrue(gymTurn1.getEvents().stream().anyMatch(e -> BattleEvent.TYPE_MONSTER_SWITCHED.equals(e.getEventType())));
+
+        // Turn 2: Water ace counter-attacks player's Fire monster with super-effective Hydro
+        int hpBeforeTurn2 = pGymMon.getCurrentHp();
+        BattleResult gymTurn2 = engine.resolveTurn(
+                gymBattle,
+                BattleAction.createSkillAction("p-gym", gymBattle.getEnemyActiveMonster().getId(), "light_flame"),
+                null
+        );
+        assertTrue(pGymMon.getCurrentHp() < hpBeforeTurn2);
+        assertEquals(BattleOutcome.ONGOING, gymTurn2.getOutcome());
     }
 }

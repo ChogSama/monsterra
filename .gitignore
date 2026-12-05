@@ -87,4 +87,11 @@ coverage/
 *.exec
 
 ### Runtime files
-*.pid
+*.pidrefs/
+refs/
+
+# Tài liệu tham khảo có bản quyền, không đưa lên repo
+refs/
+
+# Local preview screenshots / scratch outputs
+Claude outputs/

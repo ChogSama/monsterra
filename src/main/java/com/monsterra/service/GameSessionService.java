@@ -1,6 +1,7 @@
 package com.monsterra.service;
 
 import com.monsterra.ai.BattleAI;
+import com.monsterra.ai.BattleAIFactory;
 import com.monsterra.ai.BattleSnapshot;
 import com.monsterra.ai.Difficulty;
 import com.monsterra.battle.engine.DefaultBattleEngine;
@@ -64,7 +65,8 @@ public class GameSessionService {
     private GameState currentGameState;
     private Battle activeBattle;
     private final List<BattleEvent> activeBattleHistory = new ArrayList<>();
-    private Difficulty battleDifficulty = Difficulty.NORMAL;
+    private Difficulty battleDifficultyOverride;
+    private String activeSaveSlotId = "default";
 
     public GameSessionService(
             GameDataCatalog catalog,
@@ -105,21 +107,43 @@ public class GameSessionService {
     }
 
     public Difficulty getBattleDifficulty() {
-        return battleDifficulty;
+        return battleDifficultyOverride != null ? battleDifficultyOverride : Difficulty.NORMAL;
     }
 
     public void setBattleDifficulty(Difficulty battleDifficulty) {
-        this.battleDifficulty = battleDifficulty != null ? battleDifficulty : Difficulty.NORMAL;
+        this.battleDifficultyOverride = battleDifficulty;
+    }
+
+    public String getActiveSaveSlotId() {
+        return activeSaveSlotId;
     }
 
     public boolean hasSaveData() {
         return saveService.hasSaveData();
     }
 
+    public java.util.Optional<SaveService.SaveSummary> getSaveSummary(String saveId) {
+        return saveService.getSaveSummary(saveId);
+    }
+
+    public void deleteSaveSlot(String saveId) {
+        saveService.deleteSave(saveId);
+        if (Objects.equals(activeSaveSlotId, saveId)) {
+            returnToMainMenu();
+        }
+    }
+
     /**
-     * Starts a brand-new game session with a validated Trainer name and chosen Starter Species.
+     * Starts a brand-new game session in the default slot.
      */
     public GameState startNewGame(String trainerName, String starterSpeciesId) {
+        return startNewGame("default", trainerName, starterSpeciesId);
+    }
+
+    /**
+     * Starts a brand-new game session with a validated Trainer name, Starter Species, and save slot ID.
+     */
+    public GameState startNewGame(String saveSlotId, String trainerName, String starterSpeciesId) {
         if (trainerName == null || trainerName.isBlank()) {
             throw new GameException("Trainer name cannot be empty.");
         }
@@ -127,6 +151,7 @@ public class GameSessionService {
         if (trimmedName.length() > 24) {
             throw new GameException("Trainer name cannot exceed 24 characters.");
         }
+        String resolvedSlotId = (saveSlotId == null || saveSlotId.isBlank()) ? "default" : saveSlotId.trim();
 
         Species starterSpecies = catalog.getStarterSpecies().stream()
                 .filter(s -> s.getId().equals(starterSpeciesId))
@@ -159,8 +184,9 @@ public class GameSessionService {
                 System.currentTimeMillis()
         );
 
-        saveService.saveGame(newState);
+        saveService.saveGame(resolvedSlotId, newState);
 
+        this.activeSaveSlotId = resolvedSlotId;
         this.currentGameState = newState;
         this.activeBattle = null;
         this.activeBattleHistory.clear();
@@ -172,10 +198,12 @@ public class GameSessionService {
      * Loads an existing saved game into the active session without corrupting the current session on failure.
      */
     public GameState continueGame(String saveId) {
-        GameState loaded = saveService.loadGame(saveId);
+        String resolvedSlotId = (saveId == null || saveId.isBlank()) ? "default" : saveId.trim();
+        GameState loaded = saveService.loadGame(resolvedSlotId);
         if (loaded == null) {
             throw new GameException("Loaded game state cannot be null.");
         }
+        this.activeSaveSlotId = resolvedSlotId;
         this.currentGameState = loaded;
         this.activeBattle = null;
         this.activeBattleHistory.clear();
@@ -232,6 +260,25 @@ public class GameSessionService {
                         null,
                         "You explored " + area.getName() + ", but no wild monster appeared."
                 ));
+    }
+
+    /**
+     * Starts a Wild Battle spawned from the encounter table matching an overworld area identifier.
+     */
+    public Battle startWildBattleForOverworldArea(String overworldAreaId) {
+        ensureExploring();
+        ensureTeamAbleToBattle();
+
+        String mappedAreaId = (overworldAreaId != null && overworldAreaId.toLowerCase().contains("cave"))
+                ? "area_whispering_woods"
+                : "area_verdant_trail";
+        AreaDefinition area = catalog.findAreaById(mappedAreaId)
+                .orElseThrow(() -> new GameException("Encounter area not configured: " + mappedAreaId));
+        if (currentGameState.getWorldProgress().isAreaUnlocked(area.getId())) {
+            currentGameState.getWorldProgress().setCurrentAreaId(area.getId());
+        }
+        Monster wild = encounterService.spawnWildMonster(area);
+        return startWildBattle(wild);
     }
 
     /**
@@ -297,7 +344,7 @@ public class GameSessionService {
         this.applicationState = ApplicationState.EXPLORATION;
 
         if (currentGameState.getSettings().isAutoSaveEnabled()) {
-            saveService.saveGame(currentGameState);
+            saveService.saveGame(activeSaveSlotId, currentGameState);
         }
 
         return new TurnOutcome(result, rewardResult, evolvable, captured, recoveredFromDefeat, applicationState);
@@ -317,15 +364,11 @@ public class GameSessionService {
             return null;
         }
 
-        BattleSnapshot snapshot = new BattleSnapshot(
-                battle.getPlayerActiveMonster(),
-                battle.getEnemyActiveMonster(),
-                legalEnemy,
-                battle.getTurnNumber(),
-                activeBattleHistory,
-                battleDifficulty
-        );
-        return battleAI.chooseAction(snapshot);
+        BattleSnapshot snapshot = BattleSnapshot.fromBattle(battle, legalEnemy, activeBattleHistory);
+        BattleAI effectiveAi = battleDifficultyOverride != null
+                ? BattleAIFactory.forDifficulty(battleDifficultyOverride)
+                : battleAI;
+        return effectiveAi.chooseAction(snapshot);
     }
 
     private List<Monster> findEvolvableTeamMonsters() {
@@ -371,6 +414,16 @@ public class GameSessionService {
     }
 
     /**
+     * Adds obtained field items to the active Trainer's inventory during exploration.
+     */
+    public void addItemToInventory(String itemId, int quantity) {
+        ensureExploring();
+        if (itemId != null && !itemId.isBlank() && quantity > 0) {
+            currentGameState.getInventory().addItem(itemId, quantity);
+        }
+    }
+
+    /**
      * Restores HP, status, and PP for every owned Monster while exploring.
      */
     public void healTeam() {
@@ -396,7 +449,7 @@ public class GameSessionService {
         if (applicationState == ApplicationState.BATTLE || activeBattle != null) {
             throw new GameException("Cannot save game while an active battle is in progress.");
         }
-        saveService.saveGame(currentGameState);
+        saveService.saveGame(activeSaveSlotId, currentGameState);
     }
 
     /**

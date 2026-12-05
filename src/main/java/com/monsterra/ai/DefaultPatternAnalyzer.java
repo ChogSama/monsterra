@@ -1,114 +1,266 @@
 package com.monsterra.ai;
 
 import com.monsterra.model.battle.BattleEvent;
+import com.monsterra.model.monster.Monster;
+import com.monsterra.model.monster.Skill;
 import com.monsterra.model.monster.Type;
 
+import java.util.Collection;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 
 /**
- * Analyzes recent combat events to model player tendencies such as aggression,
- * switching frequency, and most-used skill.
+ * Default {@link PatternAnalyzer} that inspects recent observable {@link BattleEvent}s
+ * to model player tendencies (preferred skill, preferred elemental type, switch frequency,
+ * and aggression score) within a bounded history window.
  */
 public class DefaultPatternAnalyzer implements PatternAnalyzer {
+    public static final int DEFAULT_MAX_HISTORY_EVENTS = 30;
+    private static final String USED_MARKER = " used ";
 
-    private static final int MAX_HISTORY_WINDOW = 30;
+    private final int maxHistoryEvents;
+    private final Map<String, Skill> knownSkillsByName;
+
+    public DefaultPatternAnalyzer() {
+        this(DEFAULT_MAX_HISTORY_EVENTS, List.of());
+    }
+
+    public DefaultPatternAnalyzer(int maxHistoryEvents, Collection<Skill> knownSkills) {
+        this.maxHistoryEvents = Math.max(1, maxHistoryEvents);
+        this.knownSkillsByName = new HashMap<>();
+        registerSkills(knownSkills);
+    }
+
+    private void registerSkills(Collection<Skill> skills) {
+        if (skills == null) {
+            return;
+        }
+        for (Skill skill : skills) {
+            if (skill != null && skill.getName() != null) {
+                knownSkillsByName.put(normalizeKey(skill.getName()), skill);
+            }
+        }
+    }
 
     @Override
     public PlayerPattern analyze(List<BattleEvent> history) {
-        if (history == null || history.isEmpty()) {
-            return new PlayerPattern(null, null, 0.0, 0.5);
+        return analyze(history, Set.of(), Set.of(), Map.of());
+    }
+
+    /**
+     * Snapshot-aware analysis that excludes AI-owned monster events and uses observable
+     * active player skills to resolve skill IDs and elemental types accurately.
+     *
+     * @param snapshot read-only battle snapshot
+     * @return recognized player pattern (neutral pattern when history is insufficient)
+     */
+    public PlayerPattern analyze(BattleSnapshot snapshot) {
+        if (snapshot == null) {
+            return new PlayerPattern(null, null, 0.0, 0.0);
         }
 
-        int startIndex = Math.max(0, history.size() - MAX_HISTORY_WINDOW);
-        List<BattleEvent> window = history.subList(startIndex, history.size());
+        Set<String> playerIds = new HashSet<>();
+        Map<String, Skill> observableSkills = new HashMap<>(knownSkillsByName);
+        Monster player = snapshot.getPlayerMonster();
+        if (player != null) {
+            playerIds.add(player.getId());
+            for (Skill skill : player.getSkills()) {
+                if (skill != null && skill.getName() != null) {
+                    observableSkills.put(normalizeKey(skill.getName()), skill);
+                }
+            }
+        }
 
-        int skillCount = 0;
-        int switchCount = 0;
-        int itemCount = 0;
-        Map<String, Integer> skillNameCounts = new HashMap<>();
+        Set<String> enemyIds = new HashSet<>();
+        if (snapshot.getEnemyMonster() != null) {
+            enemyIds.add(snapshot.getEnemyMonster().getId());
+        }
+        for (Monster ally : snapshot.getEnemyTeam()) {
+            if (ally != null) {
+                enemyIds.add(ally.getId());
+            }
+        }
+
+        return analyze(snapshot.getBattleHistory(), playerIds, enemyIds, observableSkills);
+    }
+
+    /**
+     * Analyzes a bounded tail of {@code history}, optionally filtering by known side IDs
+     * and resolving skill metadata from {@code extraSkillsByName}.
+     */
+    public PlayerPattern analyze(
+            List<BattleEvent> history,
+            Set<String> playerMonsterIds,
+            Set<String> enemyMonsterIds,
+            Map<String, Skill> extraSkillsByName
+    ) {
+        if (history == null || history.isEmpty()) {
+            return new PlayerPattern(null, null, 0.0, 0.0);
+        }
+
+        Map<String, Skill> skillLookup = new HashMap<>(knownSkillsByName);
+        if (extraSkillsByName != null) {
+            skillLookup.putAll(extraSkillsByName);
+        }
+
+        int start = Math.max(0, history.size() - maxHistoryEvents);
+        List<BattleEvent> window = history.subList(start, history.size());
+
+        int skillUses = 0;
+        int switches = 0;
+        int items = 0;
+        int runs = 0;
+
+        Map<String, Integer> skillCounts = new HashMap<>();
+        Map<Type, Integer> typeCounts = new HashMap<>();
+        String mostRecentTopSkill = null;
+        Type mostRecentTopType = null;
+        int highestSkillCount = 0;
+        int highestTypeCount = 0;
 
         for (BattleEvent event : window) {
             if (event == null) {
                 continue;
             }
+            if (isEnemyEvent(event, playerMonsterIds, enemyMonsterIds)) {
+                continue;
+            }
+
             switch (event.getEventType()) {
                 case BattleEvent.TYPE_SKILL_USED -> {
-                    skillCount++;
-                    String skillName = extractSkillName(event.getDescription());
-                    if (skillName != null) {
-                        skillNameCounts.merge(skillName, 1, Integer::sum);
+                    skillUses++;
+                    String extractedName = extractSkillName(event.getDescription());
+                    if (extractedName != null) {
+                        Skill resolved = skillLookup.get(normalizeKey(extractedName));
+                        String skillKey = resolved != null ? resolved.getId() : extractedName;
+                        int count = skillCounts.merge(skillKey, 1, Integer::sum);
+                        if (count >= highestSkillCount) {
+                            highestSkillCount = count;
+                            mostRecentTopSkill = skillKey;
+                        }
+
+                        if (resolved != null) {
+                            int tCount = typeCounts.merge(resolved.getType(), 1, Integer::sum);
+                            if (tCount >= highestTypeCount) {
+                                highestTypeCount = tCount;
+                                mostRecentTopType = resolved.getType();
+                            }
+                        }
                     }
                 }
-                case BattleEvent.TYPE_MONSTER_SWITCHED -> switchCount++;
-                case BattleEvent.TYPE_ITEM_USED -> itemCount++;
+                case BattleEvent.TYPE_MONSTER_SWITCHED -> {
+                    if (isVoluntarySwitch(event)) {
+                        switches++;
+                    }
+                }
+                case BattleEvent.TYPE_ITEM_USED -> items++;
+                case BattleEvent.TYPE_RUN_ATTEMPTED -> runs++;
                 default -> {
-                    // Other informational events do not shift action-frequency ratios
+                    // Outcome/status log events do not represent separate player action choices.
                 }
             }
         }
 
-        int totalActions = skillCount + switchCount + itemCount;
-        if (totalActions == 0) {
-            return new PlayerPattern(null, null, 0.0, 0.5);
+        int totalDecisions = skillUses + switches + items + runs;
+        if (totalDecisions == 0) {
+            return new PlayerPattern(null, null, 0.0, 0.0);
         }
 
-        double switchFrequency = (double) switchCount / totalActions;
-        double aggressionScore = (double) skillCount / totalActions;
-        String preferredSkill = skillNameCounts.entrySet().stream()
-                .max(Map.Entry.comparingByValue())
-                .map(Map.Entry::getKey)
-                .orElse(null);
-
-        Type preferredType = inferTypeFromSkillName(preferredSkill);
-        return new PlayerPattern(preferredType, preferredSkill, switchFrequency, aggressionScore);
+        double switchFrequency = (double) switches / totalDecisions;
+        double aggressionScore = (double) skillUses / totalDecisions;
+        return new PlayerPattern(mostRecentTopType, mostRecentTopSkill, switchFrequency, aggressionScore);
     }
 
-    private static String extractSkillName(String description) {
-        if (description == null) {
-            return null;
+    /**
+     * Counts how many player decision events exist inside the current observation window.
+     */
+    public int countObservedPlayerActions(BattleSnapshot snapshot) {
+        if (snapshot == null || snapshot.getBattleHistory().isEmpty()) {
+            return 0;
         }
-        int usedIdx = description.indexOf(" used ");
-        if (usedIdx < 0) {
-            return null;
+        Set<String> playerIds = new HashSet<>();
+        if (snapshot.getPlayerMonster() != null) {
+            playerIds.add(snapshot.getPlayerMonster().getId());
         }
-        String tail = description.substring(usedIdx + " used ".length()).trim();
-        if (tail.endsWith("!")) {
-            tail = tail.substring(0, tail.length() - 1).trim();
+        Set<String> enemyIds = new HashSet<>();
+        if (snapshot.getEnemyMonster() != null) {
+            enemyIds.add(snapshot.getEnemyMonster().getId());
         }
-        return tail.isBlank() ? null : tail;
+        for (Monster ally : snapshot.getEnemyTeam()) {
+            if (ally != null) {
+                enemyIds.add(ally.getId());
+            }
+        }
+
+        List<BattleEvent> history = snapshot.getBattleHistory();
+        int start = Math.max(0, history.size() - maxHistoryEvents);
+        int count = 0;
+        for (BattleEvent event : history.subList(start, history.size())) {
+            if (event == null || isEnemyEvent(event, playerIds, enemyIds)) {
+                continue;
+            }
+            switch (event.getEventType()) {
+                case BattleEvent.TYPE_SKILL_USED, BattleEvent.TYPE_ITEM_USED, BattleEvent.TYPE_RUN_ATTEMPTED -> count++;
+                case BattleEvent.TYPE_MONSTER_SWITCHED -> {
+                    if (isVoluntarySwitch(event)) {
+                        count++;
+                    }
+                }
+                default -> {
+                    // Ignored
+                }
+            }
+        }
+        return count;
     }
 
-    private static Type inferTypeFromSkillName(String skillName) {
-        if (skillName == null) {
+    private boolean isEnemyEvent(BattleEvent event, Set<String> playerIds, Set<String> enemyIds) {
+        String source = event.getSourceMonsterId();
+        String target = event.getTargetMonsterId();
+        if (BattleEvent.TYPE_MONSTER_SWITCHED.equals(event.getEventType())) {
+            if (target != null && !enemyIds.isEmpty() && enemyIds.contains(target)) {
+                return true;
+            }
+            return source != null && !enemyIds.isEmpty() && enemyIds.contains(source);
+        }
+        if (source != null && !enemyIds.isEmpty() && enemyIds.contains(source)) {
+            return true;
+        }
+        // If playerIds is known and enemyIds wasn't complete, rely on enemyIds exclusion rather than
+        // dropping earlier switched-out player monsters whose IDs aren't currently active.
+        return false;
+    }
+
+    private boolean isVoluntarySwitch(BattleEvent event) {
+        String desc = event.getDescription();
+        if (desc == null || desc.isBlank()) {
+            return true;
+        }
+        String lower = desc.toLowerCase(Locale.ROOT);
+        // Forced replacement after faint emits "<Trainer> sent out <Monster>!"
+        return !lower.contains("sent out ");
+    }
+
+    static String extractSkillName(String description) {
+        if (description == null || description.isBlank()) {
             return null;
         }
-        String lower = skillName.toLowerCase();
-        if (lower.contains("flame") || lower.contains("ember") || lower.contains("fire") || lower.contains("blaze")) {
-            return Type.FIRE;
+        int markerIdx = description.indexOf(USED_MARKER);
+        if (markerIdx < 0) {
+            return null;
         }
-        if (lower.contains("aqua") || lower.contains("water") || lower.contains("hydro") || lower.contains("tidal")) {
-            return Type.WATER;
+        String raw = description.substring(markerIdx + USED_MARKER.length()).trim();
+        while (raw.endsWith("!") || raw.endsWith(".")) {
+            raw = raw.substring(0, raw.length() - 1).trim();
         }
-        if (lower.contains("leaf") || lower.contains("vine") || lower.contains("thorn") || lower.contains("grass")) {
-            return Type.GRASS;
-        }
-        if (lower.contains("spark") || lower.contains("thunder") || lower.contains("volt") || lower.contains("storm")) {
-            return Type.ELECTRIC;
-        }
-        if (lower.contains("rock") || lower.contains("quake") || lower.contains("earth") || lower.contains("stone")) {
-            return Type.EARTH;
-        }
-        if (lower.contains("gust") || lower.contains("wind") || lower.contains("aero") || lower.contains("gale")) {
-            return Type.AIR;
-        }
-        if (lower.contains("light") || lower.contains("flash") || lower.contains("radiant")) {
-            return Type.LIGHT;
-        }
-        if (lower.contains("shadow") || lower.contains("dark") || lower.contains("night")) {
-            return Type.DARK;
-        }
-        return null;
+        return raw.isEmpty() ? null : raw;
+    }
+
+    private static String normalizeKey(String name) {
+        return name.trim().toLowerCase(Locale.ROOT);
     }
 }

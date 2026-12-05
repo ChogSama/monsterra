@@ -115,6 +115,7 @@ public class SqliteSaveService implements SaveService {
     /**
      * Saves the given {@link GameState} into the specified save slot atomically.
      */
+    @Override
     public void saveGame(String saveId, GameState gameState) {
         String resolvedSaveId = normalizeSaveId(saveId);
         if (gameState == null || gameState.getTrainer() == null) {
@@ -232,6 +233,58 @@ public class SqliteSaveService implements SaveService {
             }
         } catch (SQLException ex) {
             throw new PersistenceException("Failed to read metadata for save slot '" + resolvedSaveId + "'.", ex);
+        }
+    }
+
+    @Override
+    public Optional<SaveSummary> getSaveSummary(String saveId) {
+        String resolvedSaveId = normalizeSaveId(saveId);
+        String sql = """
+                SELECT save_id, schema_version, trainer_name, current_area_id, save_timestamp, payload_json
+                FROM save_slots
+                WHERE save_id = ?
+                """;
+        try (Connection conn = openConnection(); PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, resolvedSaveId);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (!rs.next()) {
+                    return Optional.empty();
+                }
+                String payload = rs.getString("payload_json");
+                SaveSnapshotDto dto = gson.fromJson(payload, SaveSnapshotDto.class);
+                String leadSpeciesId = null;
+                String leadName = null;
+                int leadLevel = 1;
+                int badgeCount = 0;
+                if (dto != null && dto.trainer != null) {
+                    badgeCount = dto.trainer.badges != null ? dto.trainer.badges.size() : 0;
+                    if (dto.trainer.collection != null && !dto.trainer.collection.isEmpty()) {
+                        String leadId = (dto.trainer.teamMonsterIds != null && !dto.trainer.teamMonsterIds.isEmpty())
+                                ? dto.trainer.teamMonsterIds.getFirst()
+                                : dto.trainer.collection.getFirst().id;
+                        for (MonsterDto m : dto.trainer.collection) {
+                            if (m.id.equals(leadId)) {
+                                leadSpeciesId = m.speciesId;
+                                leadName = m.nickname != null && !m.nickname.isBlank() ? m.nickname : m.speciesId;
+                                leadLevel = m.level;
+                                break;
+                            }
+                        }
+                    }
+                }
+                return Optional.of(new SaveSummary(
+                        rs.getString("save_id"),
+                        rs.getString("trainer_name"),
+                        rs.getString("current_area_id"),
+                        leadSpeciesId,
+                        leadName,
+                        leadLevel,
+                        badgeCount,
+                        rs.getLong("save_timestamp")
+                ));
+            }
+        } catch (SQLException | JsonParseException ex) {
+            return Optional.empty();
         }
     }
 

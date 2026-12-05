@@ -77,17 +77,17 @@ class VerticalSliceIntegrationTest {
         GameSessionService session = createDeterministicSession(dbPath, 0.0);
 
         // IT-02: Invalid trainer names rejected cleanly
-        assertThrows(GameException.class, () -> session.startNewGame("   ", "sp_flametail"));
-        assertThrows(GameException.class, () -> session.startNewGame("ThisTrainerNameIsWayTooLongToBeValid", "sp_flametail"));
+        assertThrows(GameException.class, () -> session.startNewGame("   ", "sp_pyrodillo"));
+        assertThrows(GameException.class, () -> session.startNewGame("ThisTrainerNameIsWayTooLongToBeValid", "sp_pyrodillo"));
         assertNull(session.getCurrentGameState());
         assertEquals(ApplicationState.MAIN_MENU, session.getApplicationState());
 
         // IT-01: Valid New Game
-        GameState state = session.startNewGame("Hero", "sp_flametail");
+        GameState state = session.startNewGame("Hero", "sp_pyrodillo");
         assertEquals(ApplicationState.EXPLORATION, session.getApplicationState());
         assertEquals("Hero", state.getTrainer().getName());
         assertEquals(1, state.getTrainer().getTeam().size());
-        assertEquals("Flametail", state.getTrainer().getTeam().getActiveMonster().getSpecies().getName());
+        assertEquals("PYRODILLO", state.getTrainer().getTeam().getActiveMonster().getSpecies().getName());
         assertEquals(5, state.getTrainer().getTeam().getActiveMonster().getLevel());
         assertEquals(5, state.getInventory().getItemCount("potion"));
         assertEquals(5, state.getInventory().getItemCount("pokeball"));
@@ -100,7 +100,7 @@ class VerticalSliceIntegrationTest {
         Path dbPath = tempDir.resolve("it08.db");
         GameSessionService session = createDeterministicSession(dbPath, 0.0);
 
-        GameState initial = session.startNewGame("Lyra", "sp_flametail");
+        GameState initial = session.startNewGame("Lyra", "sp_pyrodillo");
         Monster starter = initial.getTrainer().getTeam().getActiveMonster();
         starter.setLevel(7);
         starter.setExperience(360); // Needs 375 for Lv. 8 -> 15 EXP away from Level 8 & evolution!
@@ -115,13 +115,18 @@ class VerticalSliceIntegrationTest {
         // Saving during active battle must be rejected (MODULE_CONTRACT §7.2)
         assertThrows(GameException.class, session::saveCurrentGame);
 
-        // Fight until victory using legal SKILL actions (with AI driving enemy turns)
+        // Fight until victory using the strongest legal SKILL (with AI driving enemy turns)
         GameSessionService.TurnOutcome finalOutcome = null;
         for (int turn = 0; turn < 20 && session.getApplicationState() == ApplicationState.BATTLE; turn++) {
             List<BattleAction> legal = session.getLegalPlayerActions();
+            Monster active = session.getActiveBattle().getPlayerActiveMonster();
             BattleAction bestSkill = legal.stream()
                     .filter(a -> a.getType() == ActionType.SKILL)
-                    .reduce((first, second) -> second)
+                    .max(java.util.Comparator.comparingInt(a -> active.getSkills().stream()
+                            .filter(skill -> skill.getId().equals(a.getSkillId()))
+                            .mapToInt(skill -> skill.getPower())
+                            .findFirst()
+                            .orElse(0)))
                     .orElseThrow();
             finalOutcome = session.executeBattleTurn(bestSkill);
         }
@@ -163,7 +168,7 @@ class VerticalSliceIntegrationTest {
     void it04FailedLoadDoesNotReplaceActiveSession() {
         Path dbPath = tempDir.resolve("it04.db");
         GameSessionService session = createDeterministicSession(dbPath, 0.0);
-        session.startNewGame("ActivePlayer", "sp_aquaguardian");
+        session.startNewGame("ActivePlayer", "sp_aquafin");
 
         assertThrows(PersistenceException.class, () -> session.continueGame("non-existent-slot"));
         assertNotNull(session.getCurrentGameState());
@@ -175,14 +180,14 @@ class VerticalSliceIntegrationTest {
     void it09TeamDefeatRecoversSafelyAtStarterCamp() {
         Path dbPath = tempDir.resolve("it09.db");
         GameSessionService session = createDeterministicSession(dbPath, 0.0);
-        GameState state = session.startNewGame("Kai", "sp_leafling");
+        GameState state = session.startNewGame("Kai", "sp_leafelin");
         session.moveToArea("area_whispering_woods");
 
         Monster starter = state.getTrainer().getTeam().getActiveMonster();
         starter.setCurrentHp(1); // Will faint on first hit
 
         GameDataCatalog catalog = session.getCatalog();
-        Species sp = catalog.getSpeciesRegistry().findById("sp_umbraling").orElseThrow();
+        Species sp = catalog.getSpeciesRegistry().findById("sp_noctraven").orElseThrow();
         MonsterFactory factory = new MonsterFactory(new DefaultProgressionService(catalog.getSpeciesRegistry()));
         Monster strongWild = factory.createMonster(sp, 10);
 
@@ -204,12 +209,12 @@ class VerticalSliceIntegrationTest {
     void it14AndIt15CaptureRoutesToTeamThenStorageWhenFull() {
         Path dbPath = tempDir.resolve("it15.db");
         GameSessionService session = createDeterministicSession(dbPath, 0.0);
-        GameState state = session.startNewGame("Mira", "sp_aquaguardian");
+        GameState state = session.startNewGame("Mira", "sp_aquafin");
         state.getInventory().addItem("master_orb", 2);
 
         GameDataCatalog catalog = session.getCatalog();
         MonsterFactory factory = new MonsterFactory(new DefaultProgressionService(catalog.getSpeciesRegistry()));
-        Species buglet = catalog.getSpeciesRegistry().findById("sp_buglet").orElseThrow();
+        Species buglet = catalog.getSpeciesRegistry().findById("sp_gloomlet").orElseThrow();
 
         // Fill active team to 6
         for (int i = 0; i < 5; i++) {

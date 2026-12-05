@@ -42,8 +42,8 @@ class SqliteSaveServiceTest {
 
         assertFalse(saveService.hasSaveData());
 
-        Species flametail = catalog.getSpeciesRegistry().findById("sp_flametail").orElseThrow();
-        Monster starter = factory.createMonster("m-starter", flametail, "Pyro", 6);
+        Species pyrodillo = catalog.getSpeciesRegistry().findById("sp_pyrodillo").orElseThrow();
+        Monster starter = factory.createMonster("m-starter", pyrodillo, "Pyro", 6);
         starter.setExperience(75);
         starter.setCurrentHp(42);
         starter.setStatusEffect(StatusEffect.BURN);

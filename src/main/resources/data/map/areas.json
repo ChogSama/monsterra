@@ -14,33 +14,33 @@
     {
       "id": "area_verdant_trail",
       "name": "Verdant Trail",
-      "description": "Sunlit grass paths inhabited by young wild monsters (Lv. 2-4).",
+      "description": "Sunlit grass paths in Monsterra Valley inhabited by wild monsters (Lv. 2-4).",
       "encounterRate": 0.75,
       "safeZone": false,
       "minLevel": 2,
       "maxLevel": 4,
       "unlockedByDefault": true,
       "encounters": [
-        { "speciesId": "sp_buglet", "weight": 40 },
-        { "speciesId": "sp_emberling", "weight": 25 },
-        { "speciesId": "sp_zephyrix", "weight": 20 },
-        { "speciesId": "sp_stormkit", "weight": 15 }
+        { "speciesId": "sp_crowkin", "weight": 35 },
+        { "speciesId": "sp_gloomlet", "weight": 30 },
+        { "speciesId": "sp_nyxkit", "weight": 20 },
+        { "speciesId": "sp_spindusk", "weight": 15 }
       ]
     },
     {
       "id": "area_whispering_woods",
-      "name": "Whispering Woods",
-      "description": "Dense ancient woodland with tougher wild encounters (Lv. 4-6).",
+      "name": "Whispering Woods & Cavern",
+      "description": "Deep forest and cavern depths with stronger wild encounters (Lv. 4-6).",
       "encounterRate": 0.85,
       "safeZone": false,
       "minLevel": 4,
       "maxLevel": 6,
       "unlockedByDefault": true,
       "encounters": [
-        { "speciesId": "sp_terrapup", "weight": 30 },
-        { "speciesId": "sp_stormkit", "weight": 25 },
-        { "speciesId": "sp_umbraling", "weight": 25 },
-        { "speciesId": "sp_emberling", "weight": 20 }
+        { "speciesId": "sp_lunarach", "weight": 30 },
+        { "speciesId": "sp_spindusk", "weight": 25 },
+        { "speciesId": "sp_nyxkit", "weight": 25 },
+        { "speciesId": "sp_wraithlux", "weight": 20 }
       ]
     }
   ]
