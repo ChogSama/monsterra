@@ -2,6 +2,8 @@ package com.monsterra.ui.navigation;
 
 import com.monsterra.controller.MainMenuController;
 import com.monsterra.model.world.GameSettings;
+import com.monsterra.service.ApplicationState;
+import com.monsterra.service.GameSessionService;
 import com.monsterra.ui.component.MenuMotion;
 import com.monsterra.ui.component.UiComponents;
 import com.monsterra.ui.overworld.OverworldEvents;
@@ -37,15 +39,22 @@ public class SceneNavigator {
     private final Region transitionVeil = new Region();
     private final StackPane modalHost = new StackPane();
     private final GameSettings settings;
+    private final GameSessionService sessionService;
 
     private boolean reducedMotion = false;
     private boolean transitioning = false;
     private double lastMusicVolume = 0.8;
     private double lastSfxVolume = 0.8;
-    private OverworldEvents overworldEvents = OverworldEvents.NONE;
+    private OverworldEvents overworldEvents;
 
     public SceneNavigator(GameSettings settings) {
+        this(settings, null);
+    }
+
+    public SceneNavigator(GameSettings settings, GameSessionService sessionService) {
         this.settings = settings;
+        this.sessionService = sessionService;
+        this.overworldEvents = sessionService != null ? createSessionOverworldBridge(sessionService) : OverworldEvents.NONE;
         shellRoot.getStyleClass().add("app-shell");
 
         transitionVeil.getStyleClass().add("transition-veil");
@@ -72,6 +81,29 @@ public class SceneNavigator {
 
     public GameSettings getSettings() {
         return settings;
+    }
+
+    public GameSessionService getSessionService() {
+        return sessionService;
+    }
+
+    private static OverworldEvents createSessionOverworldBridge(GameSessionService sessionService) {
+        return new OverworldEvents() {
+            @Override
+            public void onHeal() {
+                if (sessionService.getApplicationState() == ApplicationState.EXPLORATION) {
+                    sessionService.healTeam();
+                    sessionService.saveCurrentGame();
+                }
+            }
+
+            @Override
+            public void onItemObtained(String itemId, int quantity) {
+                if (sessionService.getApplicationState() == ApplicationState.EXPLORATION) {
+                    sessionService.addItemToInventory(itemId, quantity);
+                }
+            }
+        };
     }
 
     /** Gameplay hooks for the overworld (wild encounters, items, healing, shop, locations). */
@@ -159,6 +191,12 @@ public class SceneNavigator {
         closeModal();
         Runnable returnToOverworld = () -> navigateToGameWorld(
                 slotId, slotTitle, trainerName, starterName, starterElement, starterSpritePath);
+        if (sessionService != null && sessionService.getCurrentGameState() != null
+                && sessionService.getApplicationState() == ApplicationState.EXPLORATION) {
+            sessionService.startWildBattleForOverworldArea(areaId);
+            transitionTo(BattleScreen.createActiveBattle(this, sessionService, returnToOverworld));
+            return;
+        }
         transitionTo(BattleScreen.createWildBattle(
                 this, trainerName, starterName, starterElement, areaId, returnToOverworld));
     }

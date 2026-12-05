@@ -1,0 +1,281 @@
+{
+  "skills": [
+    {
+      "id": "sk_tackle",
+      "name": "Tackle",
+      "type": "EARTH",
+      "power": 40,
+      "accuracy": 100,
+      "maxPp": 35,
+      "priority": 0,
+      "description": "A sturdy full-body charge attack."
+    },
+    {
+      "id": "sk_quick_dash",
+      "name": "Quick Dash",
+      "type": "AIR",
+      "power": 40,
+      "accuracy": 100,
+      "maxPp": 30,
+      "priority": 1,
+      "description": "Strikes first with blinding speed."
+    },
+    {
+      "id": "sk_ember_spark",
+      "name": "Ember Spark",
+      "type": "FIRE",
+      "power": 45,
+      "accuracy": 100,
+      "maxPp": 25,
+      "priority": 0,
+      "description": "Launches hot cinders at the target."
+    },
+    {
+      "id": "sk_flame_burst",
+      "name": "Flame Burst",
+      "type": "FIRE",
+      "power": 65,
+      "accuracy": 95,
+      "maxPp": 15,
+      "priority": 0,
+      "description": "Engulfs the foe in a searing burst of flame."
+    },
+    {
+      "id": "sk_aqua_jet",
+      "name": "Aqua Jet",
+      "type": "WATER",
+      "power": 45,
+      "accuracy": 100,
+      "maxPp": 25,
+      "priority": 1,
+      "description": "Lunges forward wrapped in rushing water."
+    },
+    {
+      "id": "sk_tidal_pulse",
+      "name": "Tidal Pulse",
+      "type": "WATER",
+      "power": 65,
+      "accuracy": 95,
+      "maxPp": 15,
+      "priority": 0,
+      "description": "Fires a pressurized wave of water."
+    },
+    {
+      "id": "sk_leaf_cut",
+      "name": "Leaf Cut",
+      "type": "GRASS",
+      "power": 45,
+      "accuracy": 100,
+      "maxPp": 25,
+      "priority": 0,
+      "description": "Slashes the opponent with razor-sharp leaves."
+    },
+    {
+      "id": "sk_thorn_whip",
+      "name": "Thorn Whip",
+      "type": "GRASS",
+      "power": 65,
+      "accuracy": 95,
+      "maxPp": 15,
+      "priority": 0,
+      "description": "Strikes hard with thorny vines."
+    },
+    {
+      "id": "sk_volt_fang",
+      "name": "Volt Fang",
+      "type": "ELECTRIC",
+      "power": 50,
+      "accuracy": 95,
+      "maxPp": 20,
+      "priority": 0,
+      "description": "Bites with electrified fangs."
+    },
+    {
+      "id": "sk_stone_slam",
+      "name": "Stone Slam",
+      "type": "EARTH",
+      "power": 55,
+      "accuracy": 95,
+      "maxPp": 20,
+      "priority": 0,
+      "description": "Crashes down with heavy rock armor."
+    },
+    {
+      "id": "sk_gale_wing",
+      "name": "Gale Wing",
+      "type": "AIR",
+      "power": 50,
+      "accuracy": 100,
+      "maxPp": 20,
+      "priority": 0,
+      "description": "Whips up a slicing gust of wind."
+    },
+    {
+      "id": "sk_radiant_beam",
+      "name": "Radiant Beam",
+      "type": "LIGHT",
+      "power": 55,
+      "accuracy": 100,
+      "maxPp": 20,
+      "priority": 0,
+      "description": "Fires a focused beam of pure light."
+    },
+    {
+      "id": "sk_shadow_claw",
+      "name": "Shadow Claw",
+      "type": "DARK",
+      "power": 55,
+      "accuracy": 95,
+      "maxPp": 20,
+      "priority": 0,
+      "description": "Slashes with condensed dark energy."
+    }
+  ],
+  "starterSpeciesIds": [
+    "sp_aquafin",
+    "sp_pyrodillo",
+    "sp_leafelin"
+  ],
+  "species": [
+    {
+      "id": "sp_aquafin",
+      "name": "AQUAFIN",
+      "types": ["WATER"],
+      "baseStats": { "maxHp": 84, "attack": 56, "defense": 66, "specialAttack": 64, "specialDefense": 66, "speed": 58 },
+      "skillIds": ["sk_tackle", "sk_aqua_jet", "sk_tidal_pulse", "sk_quick_dash"],
+      "evolutionLevel": 8,
+      "targetSpeciesId": "sp_tidalon",
+      "description": "Agile water fin-drake that controls currents and defends steadily."
+    },
+    {
+      "id": "sp_tidalon",
+      "name": "TIDALON",
+      "types": ["WATER", "LIGHT"],
+      "baseStats": { "maxHp": 114, "attack": 78, "defense": 88, "specialAttack": 88, "specialDefense": 88, "speed": 72 },
+      "skillIds": ["sk_tackle", "sk_aqua_jet", "sk_tidal_pulse", "sk_radiant_beam"],
+      "evolutionLevel": 0,
+      "targetSpeciesId": null,
+      "description": "A noble sea guardian commanding surging coastal tides."
+    },
+    {
+      "id": "sp_pyrodillo",
+      "name": "PYRODILLO",
+      "types": ["FIRE"],
+      "baseStats": { "maxHp": 78, "attack": 66, "defense": 64, "specialAttack": 68, "specialDefense": 54, "speed": 52 },
+      "skillIds": ["sk_tackle", "sk_ember_spark", "sk_flame_burst", "sk_stone_slam"],
+      "evolutionLevel": 8,
+      "targetSpeciesId": "sp_ignisaur",
+      "description": "Armored fire pangolin unleashing searing heat in close combat."
+    },
+    {
+      "id": "sp_ignisaur",
+      "name": "IGNISAUR",
+      "types": ["FIRE", "EARTH"],
+      "baseStats": { "maxHp": 108, "attack": 88, "defense": 74, "specialAttack": 92, "specialDefense": 74, "speed": 80 },
+      "skillIds": ["sk_tackle", "sk_ember_spark", "sk_flame_burst", "sk_stone_slam"],
+      "evolutionLevel": 0,
+      "targetSpeciesId": null,
+      "description": "An armored volcanic drake whose footsteps shake the earth."
+    },
+    {
+      "id": "sp_leafelin",
+      "name": "LEAFELIN",
+      "types": ["GRASS"],
+      "baseStats": { "maxHp": 82, "attack": 58, "defense": 54, "specialAttack": 62, "specialDefense": 60, "speed": 66 },
+      "skillIds": ["sk_tackle", "sk_leaf_cut", "sk_thorn_whip", "sk_quick_dash"],
+      "evolutionLevel": 8,
+      "targetSpeciesId": "sp_thornex",
+      "description": "Swift forest lynx that weaves razor leaves through the canopy."
+    },
+    {
+      "id": "sp_thornex",
+      "name": "THORNEX",
+      "types": ["GRASS", "AIR"],
+      "baseStats": { "maxHp": 110, "attack": 82, "defense": 82, "specialAttack": 86, "specialDefense": 80, "speed": 84 },
+      "skillIds": ["sk_tackle", "sk_leaf_cut", "sk_thorn_whip", "sk_gale_wing"],
+      "evolutionLevel": 0,
+      "targetSpeciesId": null,
+      "description": "A swift woodland guardian crowned with emerald blades."
+    },
+    {
+      "id": "sp_crowkin",
+      "name": "CROWKIN",
+      "types": ["AIR", "DARK"],
+      "baseStats": { "maxHp": 64, "attack": 54, "defense": 44, "specialAttack": 56, "specialDefense": 46, "speed": 74 },
+      "skillIds": ["sk_quick_dash", "sk_gale_wing", "sk_shadow_claw"],
+      "evolutionLevel": 10,
+      "targetSpeciesId": "sp_noctraven",
+      "description": "A keen valley corvid that swoops down from sunlit treetops."
+    },
+    {
+      "id": "sp_noctraven",
+      "name": "NOCTRAVEN",
+      "types": ["AIR", "DARK"],
+      "baseStats": { "maxHp": 92, "attack": 78, "defense": 62, "specialAttack": 82, "specialDefense": 66, "speed": 96 },
+      "skillIds": ["sk_quick_dash", "sk_gale_wing", "sk_shadow_claw"],
+      "evolutionLevel": 0,
+      "targetSpeciesId": null,
+      "description": "A dusk-winged sentinel ruling the mountain cliffs."
+    },
+    {
+      "id": "sp_gloomlet",
+      "name": "GLOOMLET",
+      "types": ["GRASS", "DARK"],
+      "baseStats": { "maxHp": 70, "attack": 48, "defense": 52, "specialAttack": 58, "specialDefense": 54, "speed": 46 },
+      "skillIds": ["sk_tackle", "sk_leaf_cut", "sk_shadow_claw"],
+      "evolutionLevel": 0,
+      "targetSpeciesId": null,
+      "description": "A mossy forest sprite found in deep tall grass."
+    },
+    {
+      "id": "sp_nyxkit",
+      "name": "NYXKIT",
+      "types": ["ELECTRIC", "DARK"],
+      "baseStats": { "maxHp": 68, "attack": 58, "defense": 46, "specialAttack": 62, "specialDefense": 48, "speed": 74 },
+      "skillIds": ["sk_quick_dash", "sk_volt_fang", "sk_shadow_claw"],
+      "evolutionLevel": 10,
+      "targetSpeciesId": "sp_umbralynx",
+      "description": "A spark-furred shadow cub darting through twilight trails."
+    },
+    {
+      "id": "sp_umbralynx",
+      "name": "UMBRALYNX",
+      "types": ["ELECTRIC", "DARK"],
+      "baseStats": { "maxHp": 96, "attack": 84, "defense": 66, "specialAttack": 88, "specialDefense": 68, "speed": 98 },
+      "skillIds": ["sk_quick_dash", "sk_volt_fang", "sk_shadow_claw"],
+      "evolutionLevel": 0,
+      "targetSpeciesId": null,
+      "description": "A lightning-fast panther cloaked in static shadows."
+    },
+    {
+      "id": "sp_lunarach",
+      "name": "LUNARACH",
+      "types": ["EARTH", "DARK"],
+      "baseStats": { "maxHp": 76, "attack": 60, "defense": 64, "specialAttack": 48, "specialDefense": 56, "speed": 52 },
+      "skillIds": ["sk_tackle", "sk_stone_slam", "sk_shadow_claw"],
+      "evolutionLevel": 0,
+      "targetSpeciesId": null,
+      "description": "A cavern-dwelling arachnid whose carapace gleams like moonstone."
+    },
+    {
+      "id": "sp_spindusk",
+      "name": "SPINDUSK",
+      "types": ["EARTH", "ELECTRIC"],
+      "baseStats": { "maxHp": 74, "attack": 58, "defense": 62, "specialAttack": 56, "specialDefense": 54, "speed": 58 },
+      "skillIds": ["sk_tackle", "sk_stone_slam", "sk_volt_fang"],
+      "evolutionLevel": 0,
+      "targetSpeciesId": null,
+      "description": "A crystal spinneret monster nesting inside glowing caves."
+    },
+    {
+      "id": "sp_wraithlux",
+      "name": "WRAITHLUX",
+      "types": ["LIGHT", "DARK"],
+      "baseStats": { "maxHp": 84, "attack": 66, "defense": 60, "specialAttack": 86, "specialDefense": 74, "speed": 76 },
+      "skillIds": ["sk_radiant_beam", "sk_shadow_claw", "sk_quick_dash"],
+      "evolutionLevel": 0,
+      "targetSpeciesId": null,
+      "description": "An ancient spirit of balanced light and shadow guarding the ruins."
+    }
+  ]
+}

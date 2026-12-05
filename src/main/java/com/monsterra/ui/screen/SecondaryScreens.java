@@ -1,6 +1,12 @@
 package com.monsterra.ui.screen;
 
+import com.monsterra.model.GameState;
+import com.monsterra.model.monster.Monster;
+import com.monsterra.model.monster.Type;
 import com.monsterra.model.world.GameSettings;
+import com.monsterra.service.EvolutionResult;
+import com.monsterra.service.GameSessionService;
+import com.monsterra.service.SaveService;
 import com.monsterra.ui.component.IconFactory;
 import com.monsterra.ui.component.MenuMotion;
 import com.monsterra.ui.component.UiComponents;
@@ -89,6 +95,7 @@ public final class SecondaryScreens {
     }
 
     private static final class StarterOption {
+        final String speciesId;
         final String name;
         final String element;
         final String pillClass;
@@ -100,6 +107,7 @@ public final class SecondaryScreens {
         final String desc;
 
         StarterOption(
+                String speciesId,
                 String name,
                 String element,
                 String pillClass,
@@ -110,6 +118,7 @@ public final class SecondaryScreens {
                 int spd,
                 String desc
         ) {
+            this.speciesId = speciesId;
             this.name = name;
             this.element = element;
             this.pillClass = pillClass;
@@ -126,13 +135,61 @@ public final class SecondaryScreens {
 
     private static List<SaveSlotViewModel> createInitialSlots() {
         List<SaveSlotViewModel> list = new ArrayList<>();
-        SaveSlotViewModel s1 = new SaveSlotViewModel("slot-1", "Ô LƯU 01");
-        s1.populate("Minh", "LEAFELIN", "HỆ CỎ", "/media/image/monsters/leafelin/front.png",
-                "Thung Lũng Hoàng Hôn • Cấp độ 12 • 2 Huy hiệu • 03:45");
-        list.add(s1);
+        list.add(new SaveSlotViewModel("slot-1", "Ô LƯU 01"));
         list.add(new SaveSlotViewModel("slot-2", "Ô LƯU 02"));
         list.add(new SaveSlotViewModel("slot-3", "Ô LƯU 03"));
         return list;
+    }
+
+    private static void syncSlotsFromSession(SceneNavigator navigator) {
+        GameSessionService sessionService = navigator.getSessionService();
+        if (sessionService == null) {
+            return;
+        }
+        for (SaveSlotViewModel slot : SAVE_SLOTS) {
+            SaveService.SaveSummary summary = sessionService.getSaveSummary(slot.slotId).orElse(null);
+            if (summary == null) {
+                slot.clear();
+            } else {
+                String elementLabel = elementLabelForSpecies(summary.leadSpeciesId());
+                String spritePath = spritePathForSpecies(summary.leadSpeciesId());
+                String starterDisplay = summary.leadMonsterName() != null ? summary.leadMonsterName() : "MONSTER";
+                String meta = String.format(
+                        "%s • Cấp độ %d • %d Huy hiệu",
+                        summary.currentAreaId(),
+                        summary.leadLevel(),
+                        summary.badgeCount()
+                );
+                slot.populate(summary.trainerName(), starterDisplay, elementLabel, spritePath, meta);
+            }
+        }
+    }
+
+    static String spritePathForSpecies(String speciesId) {
+        if (speciesId == null) {
+            return "/media/image/monsters/leafelin/front.png";
+        }
+        String lower = speciesId.toLowerCase();
+        if (lower.contains("aquafin") || lower.contains("tidalon")) return "/media/image/monsters/aquafin/front.png";
+        if (lower.contains("pyrodillo") || lower.contains("ignisaur")) return "/media/image/monsters/pyrodillo/front.png";
+        if (lower.contains("leafelin") || lower.contains("thornex")) return "/media/image/monsters/leafelin/front.png";
+        if (lower.contains("crowkin")) return "/media/image/monsters/crowkin/front.png";
+        if (lower.contains("noctraven")) return "/media/image/monsters/noctraven/front.png";
+        if (lower.contains("gloomlet")) return "/media/image/monsters/gloomlet/front.png";
+        if (lower.contains("lunarach")) return "/media/image/monsters/lunarach/front.png";
+        if (lower.contains("nyxkit")) return "/media/image/monsters/nyxkit/front.png";
+        if (lower.contains("spindusk")) return "/media/image/monsters/spindusk/front.png";
+        if (lower.contains("umbralynx")) return "/media/image/monsters/umbralynx/front.png";
+        if (lower.contains("wraithlux")) return "/media/image/monsters/wraithlux/front.png";
+        return "/media/image/monsters/leafelin/front.png";
+    }
+
+    static String elementLabelForSpecies(String speciesId) {
+        if (speciesId == null) return "HỆ CỎ";
+        String lower = speciesId.toLowerCase();
+        if (lower.contains("aquafin") || lower.contains("tidalon")) return "HỆ NƯỚC";
+        if (lower.contains("pyrodillo") || lower.contains("ignisaur")) return "HỆ LỬA";
+        return "HỆ CỎ";
     }
 
     private static SaveSlotViewModel findSlot(String slotId) {
@@ -151,6 +208,7 @@ public final class SecondaryScreens {
        1. NEW GAME — Save Slot Selection (Empty -> Onboarding, Occupied -> RPG Modal)
        ====================================================================== */
     public static Node createNewGameScreen(SceneNavigator navigator) {
+        syncSlotsFromSession(navigator);
         Label subtitle = new Label("Chọn một ô lưu trữ rồi bấm Xác nhận. Ô trống sẽ tạo hành trình mới; ô đã có dữ liệu sẽ mở tùy chọn.");
         subtitle.setWrapText(true);
         subtitle.getStyleClass().add("body-text");
@@ -202,6 +260,9 @@ public final class SecondaryScreens {
                 navigator.navigateToCharacterSetup(slot.slotId, slot.slotLabel, false);
             } else {
                 openOccupiedSlotModal(navigator, slot, () -> {
+                    if (navigator.getSessionService() != null) {
+                        navigator.getSessionService().deleteSaveSlot(slot.slotId);
+                    }
                     slot.clear();
                     selectedSlotRef.set(null);
                     selectedCardRef.set(null);
@@ -348,6 +409,9 @@ public final class SecondaryScreens {
                 navigator,
                 () -> {
                     navigator.closeModal();
+                    if (navigator.getSessionService() != null) {
+                        navigator.getSessionService().continueGame(slot.slotId);
+                    }
                     navigator.navigateToGameWorld(
                             slot.slotId,
                             slot.displayTitle(),
@@ -458,13 +522,22 @@ public final class SecondaryScreens {
                     if (trainerName.isEmpty() || starter == null) {
                         return;
                     }
+                    if (navigator.getSessionService() != null) {
+                        try {
+                            navigator.getSessionService().startNewGame(slotId, trainerName, starter.speciesId);
+                        } catch (RuntimeException ex) {
+                            feedbackBanner.getStyleClass().setAll("inline-banner", "banner-error");
+                            feedbackBanner.setText(ex.getMessage());
+                            return;
+                        }
+                    }
                     SaveSlotViewModel slot = findSlot(slotId);
                     slot.populate(
                             trainerName,
                             starter.name,
                             starter.element,
                             starter.spritePath,
-                            "Thung Lũng Hoàng Hôn • Cấp độ 1 • 0 Huy hiệu • Mới tạo"
+                            "Thung Lũng Hoàng Hôn • Cấp độ 5 • 0 Huy hiệu • Mới tạo"
                     );
                     navigator.navigateToGameWorld(
                             slot.slotId,
@@ -498,6 +571,7 @@ public final class SecondaryScreens {
 
         List<StarterOption> starters = List.of(
                 new StarterOption(
+                        "sp_aquafin",
                         "AQUAFIN",
                         "HỆ NƯỚC",
                         "pill-water",
@@ -506,6 +580,7 @@ public final class SecondaryScreens {
                         "Cá heo nước linh hoạt, kiểm soát dòng chảy và phòng thủ bền bỉ."
                 ),
                 new StarterOption(
+                        "sp_pyrodillo",
                         "PYRODILLO",
                         "HỆ LỬA",
                         "pill-fire",
@@ -514,6 +589,7 @@ public final class SecondaryScreens {
                         "Giáp lửa kiên cố, bùng nổ sát thương nhiệt áp đảo cận chiến."
                 ),
                 new StarterOption(
+                        "sp_leafelin",
                         "LEAFELIN",
                         "HỆ CỎ",
                         "pill-leaf",
@@ -737,6 +813,7 @@ public final class SecondaryScreens {
        2. CONTINUE / BAG — Save Slots RPG Window
        ====================================================================== */
     public static Node createContinueScreen(SceneNavigator navigator) {
+        syncSlotsFromSession(navigator);
         Label feedback = new Label("Chọn một ô lưu hợp lệ để tiếp tục chuyến thám hiểm.");
         feedback.getStyleClass().addAll("inline-banner", "banner-info");
         feedback.setMaxWidth(Double.MAX_VALUE);
@@ -744,24 +821,44 @@ public final class SecondaryScreens {
         StackPane slotListHost = new StackPane();
 
         Runnable showDefaultSlots = () -> {
-            VBox slot1 = createInteractiveEntry(
-                    "Ô LƯU 01 — Thung Lũng Hoàng Hôn",
-                    "Cấp độ 12 • 2 Huy hiệu • Thời lượng 03:45",
-                    "HỢP LỆ",
-                    "pill-success",
-                    () -> {
-                        feedback.getStyleClass().setAll("inline-banner", "banner-success");
-                        feedback.setText("Đang mở Ô lưu 01 — Thung Lũng Hoàng Hôn...");
-                    }
-            );
-            VBox emptySlot2 = UiComponents.createStateView(
-                    StateKind.EMPTY,
-                    "Ô LƯU 02 — CHƯA CÓ DỮ LIỆU",
-                    "Ô lưu trữ này hiện đang trống. Bạn có thể khởi tạo hành trình mới từ màn hình Chơi Ngay.",
-                    "TẠO HÀNH TRÌNH MỚI",
-                    navigator::navigateToNewGame
-            );
-            slotListHost.getChildren().setAll(new VBox(12, slot1, emptySlot2));
+            VBox slotsBox = new VBox(12);
+            for (SaveSlotViewModel slot : SAVE_SLOTS) {
+                if (slot.occupied) {
+                    slotsBox.getChildren().add(createInteractiveEntry(
+                            slot.displayTitle(),
+                            slot.summaryMeta,
+                            "HỢP LỆ",
+                            "pill-success",
+                            () -> {
+                                try {
+                                    if (navigator.getSessionService() != null) {
+                                        navigator.getSessionService().continueGame(slot.slotId);
+                                    }
+                                    navigator.navigateToGameWorld(
+                                            slot.slotId,
+                                            slot.displayTitle(),
+                                            slot.trainerName,
+                                            slot.starterName,
+                                            slot.starterElement,
+                                            slot.starterSpritePath
+                                    );
+                                } catch (RuntimeException ex) {
+                                    feedback.getStyleClass().setAll("inline-banner", "banner-error");
+                                    feedback.setText("Lỗi tải dữ liệu: " + ex.getMessage());
+                                }
+                            }
+                    ));
+                } else {
+                    slotsBox.getChildren().add(UiComponents.createStateView(
+                            StateKind.EMPTY,
+                            slot.slotLabel + " — CHƯA CÓ DỮ LIỆU",
+                            "Ô lưu trữ này hiện đang trống. Bạn có thể khởi tạo hành trình mới từ màn hình Chơi Ngay.",
+                            "TẠO HÀNH TRÌNH MỚI",
+                            () -> navigator.navigateToCharacterSetup(slot.slotId, slot.slotLabel, false)
+                    ));
+                }
+            }
+            slotListHost.getChildren().setAll(slotsBox);
         };
         showDefaultSlots.run();
 
@@ -902,12 +999,44 @@ public final class SecondaryScreens {
         subtitle.setWrapText(true);
         subtitle.getStyleClass().add("body-text");
 
-        VBox list = new VBox(12,
-                createInteractiveEntry("#001 SPROUTLE — Hệ Cỏ", "HP 48 • ATK 46 • SPD 52 • Rừng Ngọc Lục Bảo", "ĐÃ KHÁM PHÁ", "pill-success", () -> {}),
-                createInteractiveEntry("#002 SHROOMIE — Hệ Nấm", "HP 56 • ATK 42 • SPD 38 • Thung Lũng Hoàng Hôn", "ĐÃ KHÁM PHÁ", "pill-success", () -> {}),
-                UiComponents.createStateView(StateKind.EMPTY, "CHƯA KHÁM PHÁ THÊM LOÀI MỚI",
-                        "Hãy bước vào hành trình từ nút CHƠI NGAY để thu phục thêm quái thú mới.", null, null)
-        );
+        VBox list = new VBox(12);
+        GameSessionService session = navigator.getSessionService();
+        if (session != null && session.getCurrentGameState() != null) {
+            GameState state = session.getCurrentGameState();
+            for (Monster m : state.getTrainer().getCollection()) {
+                String meta = String.format(
+                        "Lv.%d • HP %d/%d • EXP %d • Hệ: %s",
+                        m.getLevel(),
+                        m.getCurrentHp(),
+                        m.getMaxHp(),
+                        m.getExperience(),
+                        m.getTypes().stream().map(Type::name).reduce((a, b) -> a + "/" + b).orElse("-")
+                );
+                boolean canEvolve = session.canMonsterEvolve(m);
+                list.getChildren().add(createInteractiveEntry(
+                        m.getNickname() + " (" + m.getSpecies().getName() + ")",
+                        meta,
+                        canEvolve ? "TIẾN HÓA!" : (state.getTrainer().getTeam().containsMonster(m) ? "ĐỘI HÌNH" : "KHO LƯU"),
+                        canEvolve ? "pill-warning" : "pill-success",
+                        () -> {
+                            if (canEvolve) {
+                                EvolutionResult res = session.confirmEvolution(m.getId());
+                                if (res.isSuccess()) {
+                                    session.saveCurrentGame();
+                                    navigator.navigateToCollection();
+                                }
+                            }
+                        }
+                ));
+            }
+        } else {
+            list.getChildren().addAll(
+                    createInteractiveEntry("#001 SPROUTLE — Hệ Cỏ", "HP 48 • ATK 46 • SPD 52 • Rừng Ngọc Lục Bảo", "ĐÃ KHÁM PHÁ", "pill-success", () -> {}),
+                    createInteractiveEntry("#002 SHROOMIE — Hệ Nấm", "HP 56 • ATK 42 • SPD 38 • Thung Lũng Hoàng Hôn", "ĐÃ KHÁM PHÁ", "pill-success", () -> {}),
+                    UiComponents.createStateView(StateKind.EMPTY, "CHƯA KHÁM PHÁ THÊM LOÀI MỚI",
+                            "Hãy bước vào hành trình từ nút CHƠI NGAY để thu phục thêm quái thú mới.", null, null)
+            );
+        }
 
         VBox inner = new VBox(16,
                 IconFactory.createRibbonBanner("BỘ SƯU TẬP", 270),

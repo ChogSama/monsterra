@@ -1,0 +1,47 @@
+{
+  "areas": [
+    {
+      "id": "area_starter",
+      "name": "Starter Camp",
+      "description": "A peaceful base camp with healing springs. Safe from wild monsters.",
+      "encounterRate": 0.0,
+      "safeZone": true,
+      "minLevel": 1,
+      "maxLevel": 1,
+      "unlockedByDefault": true,
+      "encounters": []
+    },
+    {
+      "id": "area_verdant_trail",
+      "name": "Verdant Trail",
+      "description": "Sunlit grass paths in Monsterra Valley inhabited by wild monsters (Lv. 2-4).",
+      "encounterRate": 0.75,
+      "safeZone": false,
+      "minLevel": 2,
+      "maxLevel": 4,
+      "unlockedByDefault": true,
+      "encounters": [
+        { "speciesId": "sp_crowkin", "weight": 35 },
+        { "speciesId": "sp_gloomlet", "weight": 30 },
+        { "speciesId": "sp_nyxkit", "weight": 20 },
+        { "speciesId": "sp_spindusk", "weight": 15 }
+      ]
+    },
+    {
+      "id": "area_whispering_woods",
+      "name": "Whispering Woods & Cavern",
+      "description": "Deep forest and cavern depths with stronger wild encounters (Lv. 4-6).",
+      "encounterRate": 0.85,
+      "safeZone": false,
+      "minLevel": 4,
+      "maxLevel": 6,
+      "unlockedByDefault": true,
+      "encounters": [
+        { "speciesId": "sp_lunarach", "weight": 30 },
+        { "speciesId": "sp_spindusk", "weight": 25 },
+        { "speciesId": "sp_nyxkit", "weight": 25 },
+        { "speciesId": "sp_wraithlux", "weight": 20 }
+      ]
+    }
+  ]
+}
