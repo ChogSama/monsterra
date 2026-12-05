@@ -46,7 +46,7 @@
 
 * `Tier rules`:
   * Each  monster belongs to exactly one of the following five tiers: `Common`, `Elite`, `Epic`, `Legendary`, `Mythical`.
-  * A monster's tier dictates its Team Cost and Total Base Core Stats
+  * A monster's tier dictates its pand Total Base Core Stats
   * For wild/enemy monsters, the tier also determines their Encounter Rate, Base Catch Rate, Gold reward, as well as the drop rate and quantity of EXP Candies and Ascension Materials upon victory.
   * Tier Multiplier (TM):
 
@@ -60,7 +60,7 @@
 
 * `Type rules`: Every monster belongs to **exactly one type** out of the 6 types (`Normal`, `Fire`, `Water`, `Grass`, `Light`, `Dark`).
   * Each  monster belongs to exactly one of the following six types: `Normal`, `Fire`, `Water`, `Grass`, `Light`, `Dark`.
-  * A monster's type dictates the types of its Basic Attack, Special Skill, and Ultimate Skill
+  * A monster's type dictates the types of its Basic Attack, Signature Skill
   * For wild/enemy monsters, their type also determines which Type Stone is dropped upon victory.
 
 * `Species rules`:
@@ -158,18 +158,6 @@ $$ k = \max(0, A - 2)$$
 | **Phase 5** *(A5)* | **35%** | **210%** |
 
 #### 2.3.2 Skill Rules
-
-Signature Skill của normal thường có dmg multiplier cao hơn/ self buff mạnh hơn
-* **Species Skill :**
-  đc chọn trong **Species Skill Pool**, nếu gây sát thương và dùng quái Normal thì + 20% hệ số sát thương
-  * Mở khóa 1 Species Skill trong **Species Skill Pool** bằng 2 cách : đánh quái rớt / dùng species shard/Universal Shard + gold để mua, Universal Shard kiếm = cách đổi species shard theo tỉ lệ nhất định, chủ yếu dùng đổi Species Skill của mất con tier 5
-  * Out of combat, players can freely assign **any unlocked Active Skill from other monsters of the same `Species`** into the 4th slot (**Species Skill**).
-  * Inherited skills retain their original elemental type and Cooldown duration.
-### Cooldown
-- -1 mỗi khi end turn
-- k trên sẫn vẫn trừ
-- Reset sau trận đấu
-- turn đầu luôn hồi chiêu luôn
 
 ##### 2.3.2.1 Skill Template
 Every skill must follow the standardized Skill Template

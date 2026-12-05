@@ -1,6 +1,6 @@
 package com.monsterra.monster;
 
-import com.monsterra.model.monster.Stats;
+import com.monsterra.domain.model.monster.Stats;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;

@@ -1,7 +1,7 @@
 package com.monsterra.battle;
 
-import com.monsterra.model.battle.ActionType;
-import com.monsterra.model.battle.BattleAction;
+import com.monsterra.domain.model.battle.ActionType;
+import com.monsterra.domain.model.battle.BattleAction;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;

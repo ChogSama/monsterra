@@ -41,35 +41,35 @@ MONSTERRA/
 java/com/monsterra/
 ├── application/            # The orchestration layer responsible for executing game use cases
 │   ├── port/               # Output interfaces implemented by infrastructure
-│   ├── state/              # Application state machine managing screen transitions and game loop lifecycle
 │   └── usecase/            # Orchestrating player actions and game flows
 │
-├──common/                  # The shared kernel layer responsible for providing cross-cutting utilities, constants, event bus, and base abstractions used across all layers.
-│   ├── base/               # Base abstractions, generic wrappers, and GameException
-│   ├── constant/           # Global constants and default configuration values
-│   ├── event/              # Event bus and base event abstractions
-│   └── until/              # Stateless cross-cutting utilities
+├── common/                 # Cross-layer values without gameplay or UI behavior
+│   └── settings/           # Runtime settings shared by application and UI
 │
-├── domain/                 # The core layer responsible for encapsulating the game state, entities, value objects, and core gameplay mechanics.
-│   ├── event/              # Domain events published when domain state changes
-│   ├── mechanic/           # Gameplay logic, rules & formulas
-│   ├── model/              # Game entities & value objects
-│   └── state/              # Aggregate game state & world snapshot
+├── domain/                 # Game entities, state, and pure gameplay rules
+│   ├── exception/          # Domain errors and invalid-action failures
+│   ├── mechanic/
+│   │   ├── battle/         # Engine, rules, calculators, and AI policies
+│   │   │   └── ai/         # Battle AI policies and player-pattern analysis
+│   │   ├── collection/     # Team and collection rules
+│   │   ├── progression/    # EXP, level-up, stat, and evolution rules
+│   │   └── reward/         # Battle EXP and money formulas
+│   ├── model/              # Battle, gym, item, monster, and player entities
+│   └── state/              # Persistent game state and world progress
 │
-├── infra/                  # The supporting layer responsible for technical capabilities, data persistence, and resource management.
-│   ├── media/              # Loading and caching media assets
-│   ├── loader/             # Loading static data
-│   └── persistence/        # Loading and saving dynamic data
+├── infra/                  # Technical implementations of application ports
+│   ├── loader/             # JSON species loader and in-memory registry
+│   └── persistence/        # SQLite/Gson save adapter for runtime state
 │
 ├── Main.java               # The composition root responsible for initializing dependencies, wiring all architectural layers together, and bootstrapping the game lifecycle.
 │
 └── ui/                     # The presentation layer responsible for user interaction, rendering the game interface, and managing UI state.
     ├── component/          # Reusable UI widgets & HUD elements
     ├── controller/         # Controllers handling layout events and forwarding user actions to use cases
-    ├── input/              # Input handlers mapping keyboard and mouse events to commands
-    ├── renderer/           # 2D Canvas rendering for maps, sprites, camera, and visual effects (VFX)
-    ├── screen/             # Game screens and scene navigation
-    └── viewmodel/          # Holds state adapters for reactive UI data binding
+    ├── navigation/         # Scene transitions and application-use-case wiring
+    ├── overworld/          # Overworld presentation, map controls, and rendering
+    ├── screen/             # Game screens and presentation logic
+    └── theme/              # JavaFX theme and font setup
 ```
 
 ### 3.3. Resources Structure (`MONSTERRA/src/main/resources`)
@@ -77,12 +77,9 @@ java/com/monsterra/
 ```text
 resources/             # Static assets
 ├── data/              # Static data assets without database
-│   ├── entity/
+│   ├── entity/         # Bundled species catalog (species.json)
 │   ├── map/
 │   └── rule/
-├── database/          # Embedded database
-│   ├── schema/        # DDL scripts defining database tables, indexes, and constraints
-    └── seed/          # DML scripts populating initial static game records
 ├── media/             # Media assets
 │   ├── audio/         # Background musics (BGM) and sound effects (SFX)
 │   ├── font/
@@ -98,7 +95,7 @@ resources/             # Static assets
 ## 4. Dependency Rules
 
 1. **Strict Unidirectional Dependencies:**
-   * `ui/` ➔ depends on `application/`, `domain/` (read-only), and `common/`.
+   * `ui/` ➔ depends on `application/` contracts and `common/`; screens do not call domain mechanics directly.
    * `application/` ➔ depends on `domain/` and `common/`.
    * `infra/` ➔ implements interfaces from `application/port/` and depends on `domain/` and `common/`.
    * `domain/` ➔ depends **only** on `common/` and standard Java libraries (`java.*`). **Zero imports from `javafx.*`, `infra/`, `application/`, or `ui/`.**
@@ -107,4 +104,16 @@ resources/             # Static assets
    * All concrete implementations in `infra/` are instantiated in `Main.java` and injected into `application/` and `ui/` via constructor injection.
 3. **Read-Only Classpath Resources:**
    * Everything inside `src/main/resources/` is strictly read-only at runtime. Dynamic runtime files (SQLite database files, save slots, user configuration) are persisted externally to the local filesystem via `infra/persistence/`.
+4. **Static and Dynamic Data:**
+   * Bundled species definitions are loaded through `infra/loader/` and exposed through `application/port/SpeciesRegistry`; persistence is accessed through `application/port/SavePort`.
+   * The save adapter stores complete `domain/state/GameState` snapshots by slot ID and returns missing slots as empty results; application use cases, not JavaFX screens, create/load/delete save records.
+
+---
+
+## 5. AI Architecture
+
+1. **AI Placement:** Battle AI is gameplay decision logic, so it belongs inside `domain/mechanic/battle/ai/`, not in a separate architectural layer. It may use domain battle state, snapshots, legal actions, and rules to choose an action.
+2. **Layer Boundaries:** Domain AI policies must remain deterministic where practical and depend only on `domain/`, `common/`, and standard Java libraries. They must not depend on JavaFX, UI controllers, application use cases, or infrastructure implementations.
+3. **Invocation:** The battle mechanic or engine invokes the AI policy with the relevant battle state and legal actions, then applies the selected action through normal domain rules. `application/` may coordinate the use case, but should not contain tactical decision rules.
+4. **External AI Technology:** If an AI requires a remote service, a machine-learning runtime, or loading model files, keep the domain-facing contract in the appropriate inner layer and put the technical adapter/model-loading implementation in `infra/`. The domain must not depend on those technologies directly.
 

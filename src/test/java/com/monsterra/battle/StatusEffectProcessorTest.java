@@ -1,12 +1,12 @@
 package com.monsterra.battle;
 
-import com.monsterra.battle.rules.StatusEffectProcessor;
-import com.monsterra.model.battle.BattleEvent;
-import com.monsterra.model.monster.Monster;
-import com.monsterra.model.monster.Species;
-import com.monsterra.model.monster.Stats;
-import com.monsterra.model.monster.StatusEffect;
-import com.monsterra.model.monster.Type;
+import com.monsterra.domain.mechanic.battle.rules.StatusEffectProcessor;
+import com.monsterra.domain.model.battle.BattleEvent;
+import com.monsterra.domain.model.monster.Monster;
+import com.monsterra.domain.model.monster.Species;
+import com.monsterra.domain.model.monster.Stats;
+import com.monsterra.domain.model.monster.StatusEffect;
+import com.monsterra.domain.model.monster.Type;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;

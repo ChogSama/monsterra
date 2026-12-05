@@ -1,26 +1,28 @@
 package com.monsterra.integration;
 
-import com.monsterra.ai.AdaptiveBattleAI;
-import com.monsterra.ai.Difficulty;
-import com.monsterra.battle.engine.DefaultBattleEngine;
-import com.monsterra.exception.GameException;
-import com.monsterra.exception.PersistenceException;
-import com.monsterra.model.GameState;
-import com.monsterra.model.battle.ActionType;
-import com.monsterra.model.battle.BattleAction;
-import com.monsterra.model.battle.BattleOutcome;
-import com.monsterra.model.monster.Monster;
-import com.monsterra.model.monster.Species;
-import com.monsterra.persistence.SqliteSaveService;
-import com.monsterra.service.ApplicationState;
-import com.monsterra.service.BattleRewardService;
-import com.monsterra.service.CollectionService;
-import com.monsterra.service.DefaultProgressionService;
-import com.monsterra.service.EncounterService;
-import com.monsterra.service.EvolutionResult;
-import com.monsterra.service.GameDataCatalog;
-import com.monsterra.service.GameSessionService;
-import com.monsterra.service.MonsterFactory;
+import com.monsterra.application.port.GameCatalog;
+import com.monsterra.application.session.ApplicationState;
+import com.monsterra.application.session.GameSessionUseCase;
+import com.monsterra.application.usecase.BattleRewardUseCase;
+import com.monsterra.application.usecase.CollectionService;
+import com.monsterra.application.usecase.EncounterService;
+import com.monsterra.application.usecase.ProgressionUseCase;
+import com.monsterra.domain.exception.GameException;
+import com.monsterra.domain.exception.PersistenceException;
+import com.monsterra.domain.mechanic.battle.ai.AdaptiveBattleAI;
+import com.monsterra.domain.mechanic.battle.ai.Difficulty;
+import com.monsterra.domain.mechanic.battle.engine.DefaultBattleEngine;
+import com.monsterra.domain.mechanic.progression.DefaultProgressionService;
+import com.monsterra.domain.mechanic.progression.EvolutionResult;
+import com.monsterra.domain.mechanic.progression.MonsterFactory;
+import com.monsterra.domain.model.battle.ActionType;
+import com.monsterra.domain.model.battle.BattleAction;
+import com.monsterra.domain.model.battle.BattleOutcome;
+import com.monsterra.domain.model.monster.Monster;
+import com.monsterra.domain.model.monster.Species;
+import com.monsterra.domain.state.GameState;
+import com.monsterra.infra.loader.JsonGameCatalog;
+import com.monsterra.infra.persistence.SqliteSaveAdapter;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -39,11 +41,12 @@ class VerticalSliceIntegrationTest {
     @TempDir
     Path tempDir;
 
-    private GameSessionService createDeterministicSession(Path dbPath, double encounterRoll) {
-        GameDataCatalog catalog = GameDataCatalog.loadDefault();
-        DefaultProgressionService progression = new DefaultProgressionService(catalog.getSpeciesRegistry());
+    private GameSessionUseCase createDeterministicSession(Path dbPath, double encounterRoll) {
+        JsonGameCatalog catalog = JsonGameCatalog.loadDefault();
+        DefaultProgressionService progression = new DefaultProgressionService();
+        ProgressionUseCase progressionUseCase = new ProgressionUseCase(progression, catalog.getSpeciesRegistry());
         CollectionService collection = new CollectionService();
-        BattleRewardService reward = new BattleRewardService(progression);
+        BattleRewardUseCase reward = new BattleRewardUseCase(progressionUseCase);
 
         Random fixedRandom = new Random(12345L) {
             @Override
@@ -54,18 +57,18 @@ class VerticalSliceIntegrationTest {
 
         DefaultBattleEngine battleEngine = new DefaultBattleEngine(fixedRandom);
         AdaptiveBattleAI ai = new AdaptiveBattleAI(Difficulty.NORMAL, fixedRandom);
-        SqliteSaveService saveService = new SqliteSaveService(dbPath, catalog, progression);
+        SqliteSaveAdapter saveAdapter = new SqliteSaveAdapter(dbPath, catalog, progression);
         MonsterFactory factory = new MonsterFactory(progression);
         EncounterService encounter = new EncounterService(catalog.getSpeciesRegistry(), factory, fixedRandom);
 
-        return new GameSessionService(
+        return new GameSessionUseCase(
                 catalog,
-                progression,
+                progressionUseCase,
                 collection,
                 reward,
                 battleEngine,
                 ai,
-                saveService,
+                saveAdapter,
                 encounter,
                 factory
         );
@@ -74,7 +77,7 @@ class VerticalSliceIntegrationTest {
     @Test
     void it01AndIt02NewGameValidationAndInitialization() {
         Path dbPath = tempDir.resolve("it01.db");
-        GameSessionService session = createDeterministicSession(dbPath, 0.0);
+        GameSessionUseCase session = createDeterministicSession(dbPath, 0.0);
 
         // IT-02: Invalid trainer names rejected cleanly
         assertThrows(GameException.class, () -> session.startNewGame("   ", "sp_pyrodillo"));
@@ -98,7 +101,7 @@ class VerticalSliceIntegrationTest {
     @Test
     void it06ToIt08AndIt03FullVerticalSliceExploreBattleProgressionSaveAndContinue() {
         Path dbPath = tempDir.resolve("it08.db");
-        GameSessionService session = createDeterministicSession(dbPath, 0.0);
+        GameSessionUseCase session = createDeterministicSession(dbPath, 0.0);
 
         GameState initial = session.startNewGame("Lyra", "sp_pyrodillo");
         Monster starter = initial.getTrainer().getTeam().getActiveMonster();
@@ -107,16 +110,16 @@ class VerticalSliceIntegrationTest {
 
         // IT-06 & IT-07: Move to Verdant Trail and trigger wild encounter
         session.moveToArea("area_verdant_trail");
-        GameSessionService.ExploreResult explore = session.exploreCurrentArea();
+        GameSessionUseCase.ExploreResult explore = session.exploreCurrentArea();
         assertTrue(explore.encounterTriggered());
         assertEquals(ApplicationState.BATTLE, session.getApplicationState());
         assertNotNull(session.getActiveBattle());
 
-        // Saving during active battle must be rejected (MODULE_CONTRACT §7.2)
+        // Saving during active battle must be rejected (MODULE_CONTRACT 7.2)
         assertThrows(GameException.class, session::saveCurrentGame);
 
         // Fight until victory using the strongest legal SKILL (with AI driving enemy turns)
-        GameSessionService.TurnOutcome finalOutcome = null;
+        GameSessionUseCase.TurnOutcome finalOutcome = null;
         for (int turn = 0; turn < 20 && session.getApplicationState() == ApplicationState.BATTLE; turn++) {
             List<BattleAction> legal = session.getLegalPlayerActions();
             Monster active = session.getActiveBattle().getPlayerActiveMonster();
@@ -150,8 +153,8 @@ class VerticalSliceIntegrationTest {
 
         session.saveCurrentGame();
 
-        // IT-03: Restore into a brand-new GameSessionService ("Continue" after restart)
-        GameSessionService restartedSession = createDeterministicSession(dbPath, 0.0);
+        // IT-03: Restore into a brand-new GameSessionUseCase ("Continue" after restart)
+        GameSessionUseCase restartedSession = createDeterministicSession(dbPath, 0.0);
         GameState restored = restartedSession.continueGame(null);
 
         assertEquals(ApplicationState.EXPLORATION, restartedSession.getApplicationState());
@@ -167,7 +170,7 @@ class VerticalSliceIntegrationTest {
     @Test
     void it04FailedLoadDoesNotReplaceActiveSession() {
         Path dbPath = tempDir.resolve("it04.db");
-        GameSessionService session = createDeterministicSession(dbPath, 0.0);
+        GameSessionUseCase session = createDeterministicSession(dbPath, 0.0);
         session.startNewGame("ActivePlayer", "sp_aquafin");
 
         assertThrows(PersistenceException.class, () -> session.continueGame("non-existent-slot"));
@@ -179,17 +182,17 @@ class VerticalSliceIntegrationTest {
     @Test
     void it09TeamDefeatRecoversSafelyAtStarterCamp() {
         Path dbPath = tempDir.resolve("it09.db");
-        GameSessionService session = createDeterministicSession(dbPath, 0.0);
+        GameSessionUseCase session = createDeterministicSession(dbPath, 0.0);
         GameState state = session.startNewGame("Kai", "sp_leafelin");
         session.moveToArea("area_whispering_woods");
 
         Monster starter = state.getTrainer().getTeam().getActiveMonster();
         starter.setCurrentHp(1); // Will faint on first hit
 
-        GameDataCatalog catalog = session.getCatalog();
-        Species sp = catalog.getSpeciesRegistry().findById("sp_noctraven").orElseThrow();
-        MonsterFactory factory = new MonsterFactory(new DefaultProgressionService(catalog.getSpeciesRegistry()));
-        Monster strongWild = factory.createMonster(sp, 10);
+        GameCatalog catalog = session.getCatalog();
+        Species species = catalog.getSpeciesRegistry().findById("sp_noctraven").orElseThrow();
+        MonsterFactory factory = new MonsterFactory(new DefaultProgressionService());
+        Monster strongWild = factory.createMonster(species, 10);
 
         session.startWildBattle(strongWild);
         BattleAction tackle = session.getLegalPlayerActions().stream()
@@ -197,7 +200,7 @@ class VerticalSliceIntegrationTest {
                 .findFirst()
                 .orElseThrow();
 
-        GameSessionService.TurnOutcome outcome = session.executeBattleTurn(tackle);
+        GameSessionUseCase.TurnOutcome outcome = session.executeBattleTurn(tackle);
         assertEquals(BattleOutcome.PLAYER_LOSE, outcome.battleResult().getOutcome());
         assertTrue(outcome.recoveredFromDefeat());
         assertEquals(ApplicationState.EXPLORATION, outcome.applicationState());
@@ -208,12 +211,12 @@ class VerticalSliceIntegrationTest {
     @Test
     void it14AndIt15CaptureRoutesToTeamThenStorageWhenFull() {
         Path dbPath = tempDir.resolve("it15.db");
-        GameSessionService session = createDeterministicSession(dbPath, 0.0);
+        GameSessionUseCase session = createDeterministicSession(dbPath, 0.0);
         GameState state = session.startNewGame("Mira", "sp_aquafin");
         state.getInventory().addItem("master_orb", 2);
 
-        GameDataCatalog catalog = session.getCatalog();
-        MonsterFactory factory = new MonsterFactory(new DefaultProgressionService(catalog.getSpeciesRegistry()));
+        GameCatalog catalog = session.getCatalog();
+        MonsterFactory factory = new MonsterFactory(new DefaultProgressionService());
         Species buglet = catalog.getSpeciesRegistry().findById("sp_gloomlet").orElseThrow();
 
         // Fill active team to 6
@@ -231,7 +234,7 @@ class VerticalSliceIntegrationTest {
                 "master_orb"
         );
 
-        GameSessionService.TurnOutcome outcome = session.executeBattleTurn(throwMasterOrb);
+        GameSessionUseCase.TurnOutcome outcome = session.executeBattleTurn(throwMasterOrb);
         assertTrue(outcome.captured());
         assertEquals(BattleOutcome.PLAYER_WIN, outcome.battleResult().getOutcome());
         assertEquals(6, state.getTrainer().getTeam().size());

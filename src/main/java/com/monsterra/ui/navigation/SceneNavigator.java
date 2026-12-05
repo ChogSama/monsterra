@@ -1,9 +1,9 @@
 package com.monsterra.ui.navigation;
 
-import com.monsterra.controller.MainMenuController;
-import com.monsterra.model.world.GameSettings;
-import com.monsterra.service.ApplicationState;
-import com.monsterra.service.GameSessionService;
+import com.monsterra.ui.controller.MainMenuController;
+import com.monsterra.common.settings.GameSettings;
+import com.monsterra.application.session.ApplicationState;
+import com.monsterra.application.session.GameSessionUseCase;
 import com.monsterra.ui.component.MenuMotion;
 import com.monsterra.ui.component.UiComponents;
 import com.monsterra.ui.overworld.OverworldEvents;
@@ -39,7 +39,7 @@ public class SceneNavigator {
     private final Region transitionVeil = new Region();
     private final StackPane modalHost = new StackPane();
     private final GameSettings settings;
-    private final GameSessionService sessionService;
+    private final GameSessionUseCase sessionService;
 
     private boolean reducedMotion = false;
     private boolean transitioning = false;
@@ -51,7 +51,7 @@ public class SceneNavigator {
         this(settings, null);
     }
 
-    public SceneNavigator(GameSettings settings, GameSessionService sessionService) {
+    public SceneNavigator(GameSettings settings, GameSessionUseCase sessionService) {
         this.settings = settings;
         this.sessionService = sessionService;
         this.overworldEvents = sessionService != null ? createSessionOverworldBridge(sessionService) : OverworldEvents.NONE;
@@ -83,11 +83,11 @@ public class SceneNavigator {
         return settings;
     }
 
-    public GameSessionService getSessionService() {
+    public GameSessionUseCase getSessionService() {
         return sessionService;
     }
 
-    private static OverworldEvents createSessionOverworldBridge(GameSessionService sessionService) {
+    private static OverworldEvents createSessionOverworldBridge(GameSessionUseCase sessionService) {
         return new OverworldEvents() {
             @Override
             public void onHeal() {
@@ -162,7 +162,7 @@ public class SceneNavigator {
     }
 
     public void navigateToGameWorld(String slotId, String slotTitle) {
-        navigateToGameWorld(slotId, slotTitle, "Huấn luyện viên", "LEAFELIN", "HỆ CỎ",
+        navigateToGameWorld(slotId, slotTitle, "Huáº¥n luyá»‡n viÃªn", "LEAFELIN", "Há»† Cá»Ž",
                 "/media/image/monsters/leafelin/front.png");
     }
 
@@ -223,35 +223,35 @@ public class SceneNavigator {
 
     public void openHelpDialog() {
         Label body = new Label(
-                "PHÍM TẮT ĐIỀU HƯỚNG:\n" +
-                "  [1] - [4]      Chọn nhanh mục tại Menu chính\n" +
-                "  [↑] / [↓]      Di chuyển giữa các điều khiển\n" +
-                "  [Enter]        Xác nhận lựa chọn đang tập trung\n" +
-                "  [M]            Bật / tắt nhanh toàn bộ âm thanh\n" +
-                "  [H] / [F1]     Mở hộp thoại hướng dẫn này\n" +
-                "  [Esc]          Đóng hộp thoại hoặc quay lại Menu\n\n" +
-                "MONSTERRA hỗ trợ đầy đủ thao tác chuột và bàn phím theo chuẩn desktop."
+                "PHÃM Táº®T ÄIá»€U HÆ¯á»šNG:\n" +
+                "  [1] - [4]      Chá»n nhanh má»¥c táº¡i Menu chÃ­nh\n" +
+                "  [â†‘] / [â†“]      Di chuyá»ƒn giá»¯a cÃ¡c Ä‘iá»u khiá»ƒn\n" +
+                "  [Enter]        XÃ¡c nháº­n lá»±a chá»n Ä‘ang táº­p trung\n" +
+                "  [M]            Báº­t / táº¯t nhanh toÃ n bá»™ Ã¢m thanh\n" +
+                "  [H] / [F1]     Má»Ÿ há»™p thoáº¡i hÆ°á»›ng dáº«n nÃ y\n" +
+                "  [Esc]          ÄÃ³ng há»™p thoáº¡i hoáº·c quay láº¡i Menu\n\n" +
+                "MONSTERRA há»— trá»£ Ä‘áº§y Ä‘á»§ thao tÃ¡c chuá»™t vÃ  bÃ n phÃ­m theo chuáº©n desktop."
         );
         body.setWrapText(true);
         body.getStyleClass().add("body-text");
 
-        Button closeBtn = UiComponents.createButton("ĐÓNG [ESC]", "btn-primary", this::closeModal);
-        VBox dialog = UiComponents.createDialog("HƯỚNG DẪN & PHÍM TẮT", "ESC", body, closeBtn);
+        Button closeBtn = UiComponents.createButton("ÄÃ“NG [ESC]", "btn-primary", this::closeModal);
+        VBox dialog = UiComponents.createDialog("HÆ¯á»šNG DáºªN & PHÃM Táº®T", "ESC", body, closeBtn);
         showModal(dialog, closeBtn);
     }
 
     public void openExitConfirmationDialog() {
         Label body = new Label(
-                "Bạn có chắc chắn muốn đóng ứng dụng MONSTERRA?\n" +
-                "Mọi thay đổi chưa được lưu sẽ không được giữ lại."
+                "Báº¡n cÃ³ cháº¯c cháº¯n muá»‘n Ä‘Ã³ng á»©ng dá»¥ng MONSTERRA?\n" +
+                "Má»i thay Ä‘á»•i chÆ°a Ä‘Æ°á»£c lÆ°u sáº½ khÃ´ng Ä‘Æ°á»£c giá»¯ láº¡i."
         );
         body.setWrapText(true);
         body.getStyleClass().add("body-text");
 
-        Button stayBtn = UiComponents.createButton("Ở LẠI [ESC]", "btn-secondary", this::closeModal);
-        Button quitBtn = UiComponents.createButton("THOÁT ỨNG DỤNG", "btn-danger", Platform::exit);
+        Button stayBtn = UiComponents.createButton("á»ž Láº I [ESC]", "btn-secondary", this::closeModal);
+        Button quitBtn = UiComponents.createButton("THOÃT á»¨NG Dá»¤NG", "btn-danger", Platform::exit);
 
-        VBox dialog = UiComponents.createDialog("XÁC NHẬN THOÁT", "ESC", body, stayBtn, quitBtn);
+        VBox dialog = UiComponents.createDialog("XÃC NHáº¬N THOÃT", "ESC", body, stayBtn, quitBtn);
         showModal(dialog, stayBtn);
     }
 

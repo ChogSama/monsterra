@@ -1,6 +1,6 @@
 package com.monsterra.ui.screen;
 
-import com.monsterra.model.world.Direction;
+import com.monsterra.ui.overworld.Direction;
 import com.monsterra.ui.component.IconFactory;
 import com.monsterra.ui.navigation.SceneNavigator;
 import com.monsterra.ui.overworld.DialoguePager;

@@ -1,11 +1,11 @@
 package com.monsterra.progression;
 
-import com.monsterra.model.monster.Monster;
-import com.monsterra.model.monster.Species;
-import com.monsterra.model.monster.Stats;
-import com.monsterra.model.monster.Type;
-import com.monsterra.service.EvolutionResult;
-import com.monsterra.service.LevelUpResult;
+import com.monsterra.domain.model.monster.Monster;
+import com.monsterra.domain.model.monster.Species;
+import com.monsterra.domain.model.monster.Stats;
+import com.monsterra.domain.model.monster.Type;
+import com.monsterra.domain.mechanic.progression.EvolutionResult;
+import com.monsterra.domain.mechanic.progression.LevelUpResult;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;

@@ -1,12 +1,12 @@
 package com.monsterra.ui.screen;
 
-import com.monsterra.model.GameState;
-import com.monsterra.model.monster.Monster;
-import com.monsterra.model.monster.Type;
-import com.monsterra.model.world.GameSettings;
-import com.monsterra.service.EvolutionResult;
-import com.monsterra.service.GameSessionService;
-import com.monsterra.service.SaveService;
+import com.monsterra.domain.state.GameState;
+import com.monsterra.domain.model.monster.Monster;
+import com.monsterra.domain.model.monster.Type;
+import com.monsterra.common.settings.GameSettings;
+import com.monsterra.domain.mechanic.progression.EvolutionResult;
+import com.monsterra.application.session.GameSessionUseCase;
+import com.monsterra.application.port.SavePort;
 import com.monsterra.ui.component.IconFactory;
 import com.monsterra.ui.component.MenuMotion;
 import com.monsterra.ui.component.UiComponents;
@@ -51,7 +51,7 @@ public final class SecondaryScreens {
     private static final Interpolator EASE_OUT = Interpolator.SPLINE(0.22, 1.0, 0.36, 1.0);
 
     /**
-     * UI-only mock state for the 3 Save Slots (teammates can bind real SaveService later).
+     * UI-only mock state for the 3 Save Slots (teammates can bind real SavePort later).
      */
     private static final class SaveSlotViewModel {
         final String slotId;
@@ -84,13 +84,13 @@ public final class SecondaryScreens {
             this.starterName = null;
             this.starterElement = null;
             this.starterSpritePath = null;
-            this.summaryMeta = "Chưa có dữ liệu lưu • Sẵn sàng khởi tạo hành trình mới tại MONSTERRA";
+            this.summaryMeta = "ChÆ°a cÃ³ dá»¯ liá»‡u lÆ°u â€¢ Sáºµn sÃ ng khá»Ÿi táº¡o hÃ nh trÃ¬nh má»›i táº¡i MONSTERRA";
         }
 
         String displayTitle() {
             return occupied
-                    ? slotLabel + " — " + trainerName + " (" + starterName + ")"
-                    : slotLabel + " — Trống";
+                    ? slotLabel + " â€” " + trainerName + " (" + starterName + ")"
+                    : slotLabel + " â€” Trá»‘ng";
         }
     }
 
@@ -135,19 +135,19 @@ public final class SecondaryScreens {
 
     private static List<SaveSlotViewModel> createInitialSlots() {
         List<SaveSlotViewModel> list = new ArrayList<>();
-        list.add(new SaveSlotViewModel("slot-1", "Ô LƯU 01"));
-        list.add(new SaveSlotViewModel("slot-2", "Ô LƯU 02"));
-        list.add(new SaveSlotViewModel("slot-3", "Ô LƯU 03"));
+        list.add(new SaveSlotViewModel("slot-1", "Ã” LÆ¯U 01"));
+        list.add(new SaveSlotViewModel("slot-2", "Ã” LÆ¯U 02"));
+        list.add(new SaveSlotViewModel("slot-3", "Ã” LÆ¯U 03"));
         return list;
     }
 
     private static void syncSlotsFromSession(SceneNavigator navigator) {
-        GameSessionService sessionService = navigator.getSessionService();
+        GameSessionUseCase sessionService = navigator.getSessionService();
         if (sessionService == null) {
             return;
         }
         for (SaveSlotViewModel slot : SAVE_SLOTS) {
-            SaveService.SaveSummary summary = sessionService.getSaveSummary(slot.slotId).orElse(null);
+            SavePort.SaveSummary summary = sessionService.getSaveSummary(slot.slotId).orElse(null);
             if (summary == null) {
                 slot.clear();
             } else {
@@ -155,7 +155,7 @@ public final class SecondaryScreens {
                 String spritePath = spritePathForSpecies(summary.leadSpeciesId());
                 String starterDisplay = summary.leadMonsterName() != null ? summary.leadMonsterName() : "MONSTER";
                 String meta = String.format(
-                        "%s • Cấp độ %d • %d Huy hiệu",
+                        "%s â€¢ Cáº¥p Ä‘á»™ %d â€¢ %d Huy hiá»‡u",
                         summary.currentAreaId(),
                         summary.leadLevel(),
                         summary.badgeCount()
@@ -185,11 +185,11 @@ public final class SecondaryScreens {
     }
 
     static String elementLabelForSpecies(String speciesId) {
-        if (speciesId == null) return "HỆ CỎ";
+        if (speciesId == null) return "Há»† Cá»Ž";
         String lower = speciesId.toLowerCase();
-        if (lower.contains("aquafin") || lower.contains("tidalon")) return "HỆ NƯỚC";
-        if (lower.contains("pyrodillo") || lower.contains("ignisaur")) return "HỆ LỬA";
-        return "HỆ CỎ";
+        if (lower.contains("aquafin") || lower.contains("tidalon")) return "Há»† NÆ¯á»šC";
+        if (lower.contains("pyrodillo") || lower.contains("ignisaur")) return "Há»† Lá»¬A";
+        return "Há»† Cá»Ž";
     }
 
     private static SaveSlotViewModel findSlot(String slotId) {
@@ -205,15 +205,15 @@ public final class SecondaryScreens {
     }
 
     /* ======================================================================
-       1. NEW GAME — Save Slot Selection (Empty -> Onboarding, Occupied -> RPG Modal)
+       1. NEW GAME â€” Save Slot Selection (Empty -> Onboarding, Occupied -> RPG Modal)
        ====================================================================== */
     public static Node createNewGameScreen(SceneNavigator navigator) {
         syncSlotsFromSession(navigator);
-        Label subtitle = new Label("Chọn một ô lưu trữ rồi bấm Xác nhận. Ô trống sẽ tạo hành trình mới; ô đã có dữ liệu sẽ mở tùy chọn.");
+        Label subtitle = new Label("Chá»n má»™t Ã´ lÆ°u trá»¯ rá»“i báº¥m XÃ¡c nháº­n. Ã” trá»‘ng sáº½ táº¡o hÃ nh trÃ¬nh má»›i; Ã´ Ä‘Ã£ cÃ³ dá»¯ liá»‡u sáº½ má»Ÿ tÃ¹y chá»n.");
         subtitle.setWrapText(true);
         subtitle.getStyleClass().add("body-text");
 
-        Label feedbackBanner = new Label("Nhấp chọn một ô Save Slot bên dưới để kích hoạt nút Xác nhận.");
+        Label feedbackBanner = new Label("Nháº¥p chá»n má»™t Ã´ Save Slot bÃªn dÆ°á»›i Ä‘á»ƒ kÃ­ch hoáº¡t nÃºt XÃ¡c nháº­n.");
         feedbackBanner.setWrapText(true);
         feedbackBanner.getStyleClass().addAll("inline-banner", "banner-info");
         feedbackBanner.setMaxWidth(Double.MAX_VALUE);
@@ -224,7 +224,7 @@ public final class SecondaryScreens {
         slotList.setFillWidth(true);
 
         Button confirmBtn = createPlaqueActionButton(
-                "XÁC NHẬN",
+                "XÃC NHáº¬N",
                 "/media/image/ui/btn_play_wood.png",
                 216, 62,
                 18.0,
@@ -243,7 +243,7 @@ public final class SecondaryScreens {
                             selectedCardRef.set(null);
                             rebuildSaveSlotCards(slotList, selectedCardRef, selectedSlotRef, null, feedbackBanner);
                             feedbackBanner.getStyleClass().setAll("inline-banner", "banner-success");
-                            feedbackBanner.setText("Đã xóa dữ liệu tại " + slot.slotLabel + ". Ô này hiện đã trống!");
+                            feedbackBanner.setText("ÄÃ£ xÃ³a dá»¯ liá»‡u táº¡i " + slot.slotLabel + ". Ã” nÃ y hiá»‡n Ä‘Ã£ trá»‘ng!");
                         });
                     }
                 }
@@ -269,7 +269,7 @@ public final class SecondaryScreens {
                     confirmBtn.setDisable(true);
                     rebuildSaveSlotCards(slotList, selectedCardRef, selectedSlotRef, confirmBtn, feedbackBanner);
                     feedbackBanner.getStyleClass().setAll("inline-banner", "banner-success");
-                    feedbackBanner.setText("Đã xóa dữ liệu tại " + slot.slotLabel + ". Ô lưu này hiện đã trống!");
+                    feedbackBanner.setText("ÄÃ£ xÃ³a dá»¯ liá»‡u táº¡i " + slot.slotLabel + ". Ã” lÆ°u nÃ y hiá»‡n Ä‘Ã£ trá»‘ng!");
                 });
             }
         });
@@ -283,7 +283,7 @@ public final class SecondaryScreens {
         actionBar.setAlignment(Pos.CENTER);
 
         VBox inner = new VBox(15,
-                IconFactory.createRibbonBanner("CHỌN Ô LƯU", 270),
+                IconFactory.createRibbonBanner("CHá»ŒN Ã” LÆ¯U", 270),
                 subtitle,
                 slotList,
                 feedbackBanner,
@@ -322,7 +322,7 @@ public final class SecondaryScreens {
         HBox.setHgrow(spacer, Priority.ALWAYS);
 
         Label badge = UiComponents.createStatusPill(
-                slot.occupied ? "ĐÃ CÓ DỮ LIỆU" : "Ô TRỐNG",
+                slot.occupied ? "ÄÃƒ CÃ“ Dá»® LIá»†U" : "Ã” TRá»NG",
                 slot.occupied ? "pill-warning" : "pill-success"
         );
         HBox topRow = new HBox(10, titleLabel, spacer, badge);
@@ -360,10 +360,10 @@ public final class SecondaryScreens {
             }
             if (slot.occupied) {
                 feedbackBanner.getStyleClass().setAll("inline-banner", "banner-info");
-                feedbackBanner.setText("Đã chọn " + slot.slotLabel + " (đã có dữ liệu). Bấm [XÁC NHẬN] để chọn Tiếp tục, Ghi đè hoặc Xóa ô lưu.");
+                feedbackBanner.setText("ÄÃ£ chá»n " + slot.slotLabel + " (Ä‘Ã£ cÃ³ dá»¯ liá»‡u). Báº¥m [XÃC NHáº¬N] Ä‘á»ƒ chá»n Tiáº¿p tá»¥c, Ghi Ä‘Ã¨ hoáº·c XÃ³a Ã´ lÆ°u.");
             } else {
                 feedbackBanner.getStyleClass().setAll("inline-banner", "banner-success");
-                feedbackBanner.setText("Đã chọn " + slot.slotLabel + " (ô trống). Bấm [XÁC NHẬN] để nhập tên & chọn quái thú khởi đầu!");
+                feedbackBanner.setText("ÄÃ£ chá»n " + slot.slotLabel + " (Ã´ trá»‘ng). Báº¥m [XÃC NHáº¬N] Ä‘á»ƒ nháº­p tÃªn & chá»n quÃ¡i thÃº khá»Ÿi Ä‘áº§u!");
             }
         };
 
@@ -378,7 +378,7 @@ public final class SecondaryScreens {
     }
 
     /* ======================================================================
-       1A. RPG PARCHMENT MODAL — Occupied Save Slot (Tiếp tục / Ghi đè / Xóa ô lưu)
+       1A. RPG PARCHMENT MODAL â€” Occupied Save Slot (Tiáº¿p tá»¥c / Ghi Ä‘Ã¨ / XÃ³a Ã´ lÆ°u)
        ====================================================================== */
     private static void openOccupiedSlotModal(
             SceneNavigator navigator,
@@ -390,7 +390,7 @@ public final class SecondaryScreens {
         Label slotHeading = new Label(slot.displayTitle());
         slotHeading.getStyleClass().add("rpg-card-title");
 
-        Label slotDesc = new Label(slot.summaryMeta + "\nBạn muốn xử lý ô lưu trữ này như thế nào?");
+        Label slotDesc = new Label(slot.summaryMeta + "\nBáº¡n muá»‘n xá»­ lÃ½ Ã´ lÆ°u trá»¯ nÃ y nhÆ° tháº¿ nÃ o?");
         slotDesc.setWrapText(true);
         slotDesc.getStyleClass().add("body-text");
 
@@ -402,7 +402,7 @@ public final class SecondaryScreens {
         summaryBox.getStyleClass().add("selectable-card");
 
         Button continueBtn = createPlaqueActionButton(
-                "TIẾP TỤC",
+                "TIáº¾P Tá»¤C",
                 "/media/image/ui/btn_play_wood.png",
                 172, 54,
                 15.0,
@@ -424,7 +424,7 @@ public final class SecondaryScreens {
         );
 
         Button overwriteBtn = createPlaqueActionButton(
-                "GHI ĐÈ",
+                "GHI ÄÃˆ",
                 "/media/image/ui/btn_stone_wide.png",
                 154, 52,
                 15.0,
@@ -436,7 +436,7 @@ public final class SecondaryScreens {
         );
 
         Button deleteBtn = createPlaqueActionButton(
-                "XÓA Ô LƯU",
+                "XÃ“A Ã” LÆ¯U",
                 "/media/image/ui/btn_danger.png",
                 164, 52,
                 14.5,
@@ -450,10 +450,10 @@ public final class SecondaryScreens {
         HBox mainActions = new HBox(10, continueBtn, overwriteBtn, deleteBtn);
         mainActions.setAlignment(Pos.CENTER);
 
-        Button cancelBtn = UiComponents.createButton("HỦY [ESC]", "btn-utility", navigator::closeModal);
+        Button cancelBtn = UiComponents.createButton("Há»¦Y [ESC]", "btn-utility", navigator::closeModal);
 
         VBox modalInner = new VBox(16,
-                IconFactory.createRibbonBanner("XÁC NHẬN Ô LƯU", 260),
+                IconFactory.createRibbonBanner("XÃC NHáº¬N Ã” LÆ¯U", 260),
                 summaryBox,
                 mainActions,
                 cancelBtn
@@ -470,7 +470,7 @@ public final class SecondaryScreens {
     }
 
     /* ======================================================================
-       1B. CHARACTER SETUP — Trainer Name + 3 Starters (Water / Fire / Leaf)
+       1B. CHARACTER SETUP â€” Trainer Name + 3 Starters (Water / Fire / Leaf)
        ====================================================================== */
     public static Node createCharacterSetupScreen(
             SceneNavigator navigator,
@@ -479,16 +479,16 @@ public final class SecondaryScreens {
             boolean overwrite
     ) {
         Label subtitle = new Label(overwrite
-                ? "Tạo hồ sơ mới để ghi đè " + slotLabel + ": nhập tên Huấn luyện viên và chọn 1 quái thú khởi đầu."
-                : "Khởi tạo hành trình tại " + slotLabel + ": nhập tên Huấn luyện viên và chọn 1 quái thú đồng hành.");
+                ? "Táº¡o há»“ sÆ¡ má»›i Ä‘á»ƒ ghi Ä‘Ã¨ " + slotLabel + ": nháº­p tÃªn Huáº¥n luyá»‡n viÃªn vÃ  chá»n 1 quÃ¡i thÃº khá»Ÿi Ä‘áº§u."
+                : "Khá»Ÿi táº¡o hÃ nh trÃ¬nh táº¡i " + slotLabel + ": nháº­p tÃªn Huáº¥n luyá»‡n viÃªn vÃ  chá»n 1 quÃ¡i thÃº Ä‘á»“ng hÃ nh.");
         subtitle.setWrapText(true);
         subtitle.getStyleClass().add("body-text");
 
-        Label namePrompt = new Label("TÊN HUẤN LUYỆN VIÊN:");
+        Label namePrompt = new Label("TÃŠN HUáº¤N LUYá»†N VIÃŠN:");
         namePrompt.getStyleClass().add("rpg-card-title");
 
         TextField nameField = new TextField();
-        nameField.setPromptText("Nhập tên của bạn (tối đa 16 ký tự)...");
+        nameField.setPromptText("Nháº­p tÃªn cá»§a báº¡n (tá»‘i Ä‘a 16 kÃ½ tá»±)...");
         nameField.getStyleClass().add("rpg-text-field");
         nameField.setPrefWidth(320);
         HBox.setHgrow(nameField, Priority.ALWAYS);
@@ -502,7 +502,7 @@ public final class SecondaryScreens {
         nameRow.setAlignment(Pos.CENTER_LEFT);
         nameRow.getStyleClass().add("selectable-card");
 
-        Label feedbackBanner = new Label("Hãy nhập tên Huấn luyện viên và chọn một trong 3 quái thú Hệ Nước, Hệ Lửa hoặc Hệ Cỏ.");
+        Label feedbackBanner = new Label("HÃ£y nháº­p tÃªn Huáº¥n luyá»‡n viÃªn vÃ  chá»n má»™t trong 3 quÃ¡i thÃº Há»‡ NÆ°á»›c, Há»‡ Lá»­a hoáº·c Há»‡ Cá».");
         feedbackBanner.setWrapText(true);
         feedbackBanner.getStyleClass().addAll("inline-banner", "banner-info");
         feedbackBanner.setMaxWidth(Double.MAX_VALUE);
@@ -511,7 +511,7 @@ public final class SecondaryScreens {
         AtomicReference<VBox> selectedCardRef = new AtomicReference<>();
 
         Button enterGameBtn = createPlaqueActionButton(
-                "VÀO GAME",
+                "VÃ€O GAME",
                 "/media/image/ui/btn_play_wood.png",
                 216, 62,
                 18.0,
@@ -537,7 +537,7 @@ public final class SecondaryScreens {
                             starter.name,
                             starter.element,
                             starter.spritePath,
-                            "Thung Lũng Hoàng Hôn • Cấp độ 5 • 0 Huy hiệu • Mới tạo"
+                            "Thung LÅ©ng HoÃ ng HÃ´n â€¢ Cáº¥p Ä‘á»™ 5 â€¢ 0 Huy hiá»‡u â€¢ Má»›i táº¡o"
                     );
                     navigator.navigateToGameWorld(
                             slot.slotId,
@@ -558,12 +558,12 @@ public final class SecondaryScreens {
             enterGameBtn.setDisable(!ready);
             if (ready) {
                 feedbackBanner.getStyleClass().setAll("inline-banner", "banner-success");
-                feedbackBanner.setText("Sẵn sàng! Huấn luyện viên " + trainerName + " đồng hành cùng "
-                        + starter.name + " (" + starter.element + "). Bấm [VÀO GAME]!");
+                feedbackBanner.setText("Sáºµn sÃ ng! Huáº¥n luyá»‡n viÃªn " + trainerName + " Ä‘á»“ng hÃ nh cÃ¹ng "
+                        + starter.name + " (" + starter.element + "). Báº¥m [VÃ€O GAME]!");
             } else if (starter != null) {
                 feedbackBanner.getStyleClass().setAll("inline-banner", "banner-info");
-                feedbackBanner.setText("Đã chọn " + starter.name + " (" + starter.element
-                        + "). Hãy nhập tên Huấn luyện viên ở phía trên để vào game.");
+                feedbackBanner.setText("ÄÃ£ chá»n " + starter.name + " (" + starter.element
+                        + "). HÃ£y nháº­p tÃªn Huáº¥n luyá»‡n viÃªn á»Ÿ phÃ­a trÃªn Ä‘á»ƒ vÃ o game.");
             }
         };
 
@@ -573,29 +573,29 @@ public final class SecondaryScreens {
                 new StarterOption(
                         "sp_aquafin",
                         "AQUAFIN",
-                        "HỆ NƯỚC",
+                        "Há»† NÆ¯á»šC",
                         "pill-water",
                         "/media/image/monsters/aquafin/front.png",
                         50, 46, 50, 48,
-                        "Cá heo nước linh hoạt, kiểm soát dòng chảy và phòng thủ bền bỉ."
+                        "CÃ¡ heo nÆ°á»›c linh hoáº¡t, kiá»ƒm soÃ¡t dÃ²ng cháº£y vÃ  phÃ²ng thá»§ bá»n bá»‰."
                 ),
                 new StarterOption(
                         "sp_pyrodillo",
                         "PYRODILLO",
-                        "HỆ LỬA",
+                        "Há»† Lá»¬A",
                         "pill-fire",
                         "/media/image/monsters/pyrodillo/front.png",
                         48, 56, 54, 42,
-                        "Giáp lửa kiên cố, bùng nổ sát thương nhiệt áp đảo cận chiến."
+                        "GiÃ¡p lá»­a kiÃªn cá»‘, bÃ¹ng ná»• sÃ¡t thÆ°Æ¡ng nhiá»‡t Ã¡p Ä‘áº£o cáº­n chiáº¿n."
                 ),
                 new StarterOption(
                         "sp_leafelin",
                         "LEAFELIN",
-                        "HỆ CỎ",
+                        "Há»† Cá»Ž",
                         "pill-leaf",
                         "/media/image/monsters/leafelin/front.png",
                         52, 48, 44, 54,
-                        "Mèo rừng nhanh nhẹn, tự hồi phục ổn định trong rừng sâu."
+                        "MÃ¨o rá»«ng nhanh nháº¹n, tá»± há»“i phá»¥c á»•n Ä‘á»‹nh trong rá»«ng sÃ¢u."
                 )
         );
 
@@ -612,7 +612,7 @@ public final class SecondaryScreens {
         }
 
         Button backBtn = createPlaqueActionButton(
-                "QUAY LẠI",
+                "QUAY Láº I",
                 "/media/image/ui/btn_stone_wide.png",
                 172, 52,
                 15.0,
@@ -625,7 +625,7 @@ public final class SecondaryScreens {
         actionBar.setAlignment(Pos.CENTER);
 
         VBox inner = new VBox(14,
-                IconFactory.createRibbonBanner(overwrite ? "GHI ĐÈ Ô LƯU" : "KHỞI TẠO HÀNH TRÌNH", 300),
+                IconFactory.createRibbonBanner(overwrite ? "GHI ÄÃˆ Ã” LÆ¯U" : "KHá»žI Táº O HÃ€NH TRÃŒNH", 300),
                 subtitle,
                 nameRow,
                 grid,
@@ -733,7 +733,7 @@ public final class SecondaryScreens {
     }
 
     /* ======================================================================
-       1C. GAME WORLD ENTRY — Active Save Slot Session Screen
+       1C. GAME WORLD ENTRY â€” Active Save Slot Session Screen
        ====================================================================== */
     public static Node createGameWorldScreen(
             SceneNavigator navigator,
@@ -744,14 +744,14 @@ public final class SecondaryScreens {
             String starterElement,
             String starterSpritePath
     ) {
-        Label slotPill = UiComponents.createStatusPill("ĐANG CHƠI • " + slotId.toUpperCase(), "pill-success");
+        Label slotPill = UiComponents.createStatusPill("ÄANG CHÆ I â€¢ " + slotId.toUpperCase(), "pill-success");
 
-        Label welcomeTitle = new Label("CHÀO MỪNG " + trainerName.toUpperCase() + " ĐẾN VỚI MONSTERRA");
+        Label welcomeTitle = new Label("CHÃ€O Má»ªNG " + trainerName.toUpperCase() + " Äáº¾N Vá»šI MONSTERRA");
         welcomeTitle.getStyleClass().add("rpg-card-title");
         welcomeTitle.setWrapText(true);
 
-        Label slotDetail = new Label("Hồ sơ hoạt động: " + slotTitle
-                + "\nQuái thú đồng hành: " + starterName + " (" + starterElement + ") — Đã sẵn sàng khám phá bản đồ & chiến đấu!");
+        Label slotDetail = new Label("Há»“ sÆ¡ hoáº¡t Ä‘á»™ng: " + slotTitle
+                + "\nQuÃ¡i thÃº Ä‘á»“ng hÃ nh: " + starterName + " (" + starterElement + ") â€” ÄÃ£ sáºµn sÃ ng khÃ¡m phÃ¡ báº£n Ä‘á»“ & chiáº¿n Ä‘áº¥u!");
         slotDetail.setWrapText(true);
         slotDetail.getStyleClass().add("body-text");
 
@@ -764,13 +764,13 @@ public final class SecondaryScreens {
         heroCard.setAlignment(Pos.CENTER_LEFT);
         heroCard.getStyleClass().add("selectable-card");
 
-        Label statusBanner = new Label("Tiến trình của " + trainerName + " đang được gắn với " + slotTitle + ".");
+        Label statusBanner = new Label("Tiáº¿n trÃ¬nh cá»§a " + trainerName + " Ä‘ang Ä‘Æ°á»£c gáº¯n vá»›i " + slotTitle + ".");
         statusBanner.setWrapText(true);
         statusBanner.getStyleClass().addAll("inline-banner", "banner-success");
         statusBanner.setMaxWidth(Double.MAX_VALUE);
 
         Button collectionBtn = createPlaqueActionButton(
-                "BỘ SƯU TẬP",
+                "Bá»˜ SÆ¯U Táº¬P",
                 "/media/image/ui/btn_stone_wide.png",
                 190, 52,
                 15.0,
@@ -778,7 +778,7 @@ public final class SecondaryScreens {
                 navigator::navigateToCollection
         );
         Button settingsBtn = createPlaqueActionButton(
-                "CÀI ĐẶT",
+                "CÃ€I Äáº¶T",
                 "/media/image/ui/btn_stone_wide.png",
                 160, 52,
                 15.0,
@@ -786,7 +786,7 @@ public final class SecondaryScreens {
                 navigator::navigateToSettings
         );
         Button menuBtn = createPlaqueActionButton(
-                "VỀ MENU",
+                "Vá»€ MENU",
                 "/media/image/ui/btn_play_wood.png",
                 180, 56,
                 16.0,
@@ -798,7 +798,7 @@ public final class SecondaryScreens {
         actionBar.setAlignment(Pos.CENTER);
 
         VBox inner = new VBox(16,
-                IconFactory.createRibbonBanner("VÀO GAME", 270),
+                IconFactory.createRibbonBanner("VÃ€O GAME", 270),
                 heroCard,
                 statusBanner,
                 actionBar
@@ -810,11 +810,11 @@ public final class SecondaryScreens {
     }
 
     /* ======================================================================
-       2. CONTINUE / BAG — Save Slots RPG Window
+       2. CONTINUE / BAG â€” Save Slots RPG Window
        ====================================================================== */
     public static Node createContinueScreen(SceneNavigator navigator) {
         syncSlotsFromSession(navigator);
-        Label feedback = new Label("Chọn một ô lưu hợp lệ để tiếp tục chuyến thám hiểm.");
+        Label feedback = new Label("Chá»n má»™t Ã´ lÆ°u há»£p lá»‡ Ä‘á»ƒ tiáº¿p tá»¥c chuyáº¿n thÃ¡m hiá»ƒm.");
         feedback.getStyleClass().addAll("inline-banner", "banner-info");
         feedback.setMaxWidth(Double.MAX_VALUE);
 
@@ -827,7 +827,7 @@ public final class SecondaryScreens {
                     slotsBox.getChildren().add(createInteractiveEntry(
                             slot.displayTitle(),
                             slot.summaryMeta,
-                            "HỢP LỆ",
+                            "Há»¢P Lá»†",
                             "pill-success",
                             () -> {
                                 try {
@@ -844,16 +844,16 @@ public final class SecondaryScreens {
                                     );
                                 } catch (RuntimeException ex) {
                                     feedback.getStyleClass().setAll("inline-banner", "banner-error");
-                                    feedback.setText("Lỗi tải dữ liệu: " + ex.getMessage());
+                                    feedback.setText("Lá»—i táº£i dá»¯ liá»‡u: " + ex.getMessage());
                                 }
                             }
                     ));
                 } else {
                     slotsBox.getChildren().add(UiComponents.createStateView(
                             StateKind.EMPTY,
-                            slot.slotLabel + " — CHƯA CÓ DỮ LIỆU",
-                            "Ô lưu trữ này hiện đang trống. Bạn có thể khởi tạo hành trình mới từ màn hình Chơi Ngay.",
-                            "TẠO HÀNH TRÌNH MỚI",
+                            slot.slotLabel + " â€” CHÆ¯A CÃ“ Dá»® LIá»†U",
+                            "Ã” lÆ°u trá»¯ nÃ y hiá»‡n Ä‘ang trá»‘ng. Báº¡n cÃ³ thá»ƒ khá»Ÿi táº¡o hÃ nh trÃ¬nh má»›i tá»« mÃ n hÃ¬nh ChÆ¡i Ngay.",
+                            "Táº O HÃ€NH TRÃŒNH Má»šI",
                             () -> navigator.navigateToCharacterSetup(slot.slotId, slot.slotLabel, false)
                     ));
                 }
@@ -862,21 +862,21 @@ public final class SecondaryScreens {
         };
         showDefaultSlots.run();
 
-        Button normalBtn = UiComponents.createButton("HỒ SƠ LƯU", "btn-utility", showDefaultSlots);
-        Button loadingBtn = UiComponents.createButton("TRẠNG THÁI TẢI", "btn-utility", () ->
+        Button normalBtn = UiComponents.createButton("Há»’ SÆ  LÆ¯U", "btn-utility", showDefaultSlots);
+        Button loadingBtn = UiComponents.createButton("TRáº NG THÃI Táº¢I", "btn-utility", () ->
                 slotListHost.getChildren().setAll(UiComponents.createStateView(
                         StateKind.LOADING,
-                        "ĐANG ĐỌC DỮ LIỆU LƯU TRỮ...",
-                        "Đang kiểm tra tính toàn vẹn của các tệp lưu cục bộ.",
+                        "ÄANG Äá»ŒC Dá»® LIá»†U LÆ¯U TRá»®...",
+                        "Äang kiá»ƒm tra tÃ­nh toÃ n váº¹n cá»§a cÃ¡c tá»‡p lÆ°u cá»¥c bá»™.",
                         null, null
                 ))
         );
-        Button errorBtn = UiComponents.createButton("TRẠNG THÁI LỖI", "btn-utility", () ->
+        Button errorBtn = UiComponents.createButton("TRáº NG THÃI Lá»–I", "btn-utility", () ->
                 slotListHost.getChildren().setAll(UiComponents.createStateView(
                         StateKind.ERROR,
-                        "KHÔNG THỂ ĐỌC TỆP LƯU",
-                        "Tệp lưu trữ bị gián đoạn hoặc không truy cập được. Hãy thử tải lại.",
-                        "THỬ LẠI",
+                        "KHÃ”NG THá»‚ Äá»ŒC Tá»†P LÆ¯U",
+                        "Tá»‡p lÆ°u trá»¯ bá»‹ giÃ¡n Ä‘oáº¡n hoáº·c khÃ´ng truy cáº­p Ä‘Æ°á»£c. HÃ£y thá»­ táº£i láº¡i.",
+                        "THá»¬ Láº I",
                         showDefaultSlots
                 ))
         );
@@ -884,7 +884,7 @@ public final class SecondaryScreens {
         stateToolbar.setAlignment(Pos.CENTER);
 
         VBox inner = new VBox(15,
-                IconFactory.createRibbonBanner("HÀNH TRANG", 270),
+                IconFactory.createRibbonBanner("HÃ€NH TRANG", 270),
                 stateToolbar,
                 slotListHost,
                 feedback,
@@ -897,16 +897,16 @@ public final class SecondaryScreens {
     }
 
     /* ======================================================================
-       3. SETTINGS — RPG Preferences Window
+       3. SETTINGS â€” RPG Preferences Window
        ====================================================================== */
     public static Node createSettingsScreen(SceneNavigator navigator, GameSettings settings) {
-        Label statusBanner = new Label("Mọi thay đổi được áp dụng tức thì cho phiên hiện tại.");
+        Label statusBanner = new Label("Má»i thay Ä‘á»•i Ä‘Æ°á»£c Ã¡p dá»¥ng tá»©c thÃ¬ cho phiÃªn hiá»‡n táº¡i.");
         statusBanner.getStyleClass().addAll("inline-banner", "banner-info");
         statusBanner.setMaxWidth(Double.MAX_VALUE);
 
         Runnable markSaved = () -> {
             statusBanner.getStyleClass().setAll("inline-banner", "banner-success");
-            statusBanner.setText("Đã cập nhật cài đặt thành công.");
+            statusBanner.setText("ÄÃ£ cáº­p nháº­t cÃ i Ä‘áº·t thÃ nh cÃ´ng.");
         };
 
         Label musicValue = new Label(formatPercent(settings.getMusicVolume()));
@@ -928,13 +928,13 @@ public final class SecondaryScreens {
         });
 
         VBox audioCol = new VBox(14,
-                UiComponents.createSectionHeader("ÂM THANH"),
-                createSliderRow("Nhạc nền (BGM)", musicValue, musicSlider),
-                createSliderRow("Hiệu ứng (SFX)", sfxValue, sfxSlider)
+                UiComponents.createSectionHeader("Ã‚M THANH"),
+                createSliderRow("Nháº¡c ná»n (BGM)", musicValue, musicSlider),
+                createSliderRow("Hiá»‡u á»©ng (SFX)", sfxValue, sfxSlider)
         );
         audioCol.getStyleClass().add("surface-recessed");
 
-        CheckBox autoSaveCheck = new CheckBox("Tự động lưu sau mỗi trận đấu");
+        CheckBox autoSaveCheck = new CheckBox("Tá»± Ä‘á»™ng lÆ°u sau má»—i tráº­n Ä‘áº¥u");
         autoSaveCheck.getStyleClass().add("retro-checkbox");
         autoSaveCheck.setSelected(settings.isAutoSaveEnabled());
         autoSaveCheck.selectedProperty().addListener((obs, oldV, newV) -> {
@@ -942,7 +942,7 @@ public final class SecondaryScreens {
             markSaved.run();
         });
 
-        CheckBox reducedMotionCheck = new CheckBox("Giảm chuyển động (Reduced Motion)");
+        CheckBox reducedMotionCheck = new CheckBox("Giáº£m chuyá»ƒn Ä‘á»™ng (Reduced Motion)");
         reducedMotionCheck.getStyleClass().add("retro-checkbox");
         reducedMotionCheck.setSelected(navigator.isReducedMotion());
         reducedMotionCheck.selectedProperty().addListener((obs, oldV, newV) -> {
@@ -950,17 +950,17 @@ public final class SecondaryScreens {
             markSaved.run();
         });
 
-        Button resetBtn = UiComponents.createButton("KHÔI PHỤC MẶC ĐỊNH", "btn-secondary", () -> {
+        Button resetBtn = UiComponents.createButton("KHÃ”I PHá»¤C Máº¶C Äá»ŠNH", "btn-secondary", () -> {
             musicSlider.setValue(0.8);
             sfxSlider.setValue(0.8);
             autoSaveCheck.setSelected(true);
             reducedMotionCheck.setSelected(false);
             statusBanner.getStyleClass().setAll("inline-banner", "banner-info");
-            statusBanner.setText("Đã khôi phục cấu hình mặc định (BGM 80%, SFX 80%).");
+            statusBanner.setText("ÄÃ£ khÃ´i phá»¥c cáº¥u hÃ¬nh máº·c Ä‘á»‹nh (BGM 80%, SFX 80%).");
         });
 
         VBox systemCol = new VBox(14,
-                UiComponents.createSectionHeader("HỆ THỐNG"),
+                UiComponents.createSectionHeader("Há»† THá»NG"),
                 autoSaveCheck,
                 reducedMotionCheck,
                 resetBtn
@@ -980,7 +980,7 @@ public final class SecondaryScreens {
         formGrid.add(systemCol, 1, 0);
 
         VBox inner = new VBox(16,
-                IconFactory.createRibbonBanner("CÀI ĐẶT", 250),
+                IconFactory.createRibbonBanner("CÃ€I Äáº¶T", 250),
                 formGrid,
                 statusBanner,
                 createBackPlaqueButton(navigator)
@@ -992,20 +992,20 @@ public final class SecondaryScreens {
     }
 
     /* ======================================================================
-       4. COLLECTION — Monster Encyclopedia RPG Window
+       4. COLLECTION â€” Monster Encyclopedia RPG Window
        ====================================================================== */
     public static Node createCollectionScreen(SceneNavigator navigator) {
-        Label subtitle = new Label("Các loài quái thú và huy hiệu đã thu thập trong thung lũng MONSTERRA.");
+        Label subtitle = new Label("CÃ¡c loÃ i quÃ¡i thÃº vÃ  huy hiá»‡u Ä‘Ã£ thu tháº­p trong thung lÅ©ng MONSTERRA.");
         subtitle.setWrapText(true);
         subtitle.getStyleClass().add("body-text");
 
         VBox list = new VBox(12);
-        GameSessionService session = navigator.getSessionService();
+        GameSessionUseCase session = navigator.getSessionService();
         if (session != null && session.getCurrentGameState() != null) {
             GameState state = session.getCurrentGameState();
             for (Monster m : state.getTrainer().getCollection()) {
                 String meta = String.format(
-                        "Lv.%d • HP %d/%d • EXP %d • Hệ: %s",
+                        "Lv.%d â€¢ HP %d/%d â€¢ EXP %d â€¢ Há»‡: %s",
                         m.getLevel(),
                         m.getCurrentHp(),
                         m.getMaxHp(),
@@ -1016,7 +1016,7 @@ public final class SecondaryScreens {
                 list.getChildren().add(createInteractiveEntry(
                         m.getNickname() + " (" + m.getSpecies().getName() + ")",
                         meta,
-                        canEvolve ? "TIẾN HÓA!" : (state.getTrainer().getTeam().containsMonster(m) ? "ĐỘI HÌNH" : "KHO LƯU"),
+                        canEvolve ? "TIáº¾N HÃ“A!" : (state.getTrainer().getTeam().containsMonster(m) ? "Äá»˜I HÃŒNH" : "KHO LÆ¯U"),
                         canEvolve ? "pill-warning" : "pill-success",
                         () -> {
                             if (canEvolve) {
@@ -1031,15 +1031,15 @@ public final class SecondaryScreens {
             }
         } else {
             list.getChildren().addAll(
-                    createInteractiveEntry("#001 SPROUTLE — Hệ Cỏ", "HP 48 • ATK 46 • SPD 52 • Rừng Ngọc Lục Bảo", "ĐÃ KHÁM PHÁ", "pill-success", () -> {}),
-                    createInteractiveEntry("#002 SHROOMIE — Hệ Nấm", "HP 56 • ATK 42 • SPD 38 • Thung Lũng Hoàng Hôn", "ĐÃ KHÁM PHÁ", "pill-success", () -> {}),
-                    UiComponents.createStateView(StateKind.EMPTY, "CHƯA KHÁM PHÁ THÊM LOÀI MỚI",
-                            "Hãy bước vào hành trình từ nút CHƠI NGAY để thu phục thêm quái thú mới.", null, null)
+                    createInteractiveEntry("#001 SPROUTLE â€” Há»‡ Cá»", "HP 48 â€¢ ATK 46 â€¢ SPD 52 â€¢ Rá»«ng Ngá»c Lá»¥c Báº£o", "ÄÃƒ KHÃM PHÃ", "pill-success", () -> {}),
+                    createInteractiveEntry("#002 SHROOMIE â€” Há»‡ Náº¥m", "HP 56 â€¢ ATK 42 â€¢ SPD 38 â€¢ Thung LÅ©ng HoÃ ng HÃ´n", "ÄÃƒ KHÃM PHÃ", "pill-success", () -> {}),
+                    UiComponents.createStateView(StateKind.EMPTY, "CHÆ¯A KHÃM PHÃ THÃŠM LOÃ€I Má»šI",
+                            "HÃ£y bÆ°á»›c vÃ o hÃ nh trÃ¬nh tá»« nÃºt CHÆ I NGAY Ä‘á»ƒ thu phá»¥c thÃªm quÃ¡i thÃº má»›i.", null, null)
             );
         }
 
         VBox inner = new VBox(16,
-                IconFactory.createRibbonBanner("BỘ SƯU TẬP", 270),
+                IconFactory.createRibbonBanner("Bá»˜ SÆ¯U Táº¬P", 270),
                 subtitle,
                 list,
                 createBackPlaqueButton(navigator)
@@ -1051,26 +1051,26 @@ public final class SecondaryScreens {
     }
 
     /* ======================================================================
-       5. SHOP — Forest Outpost Supply Shop RPG Window
+       5. SHOP â€” Forest Outpost Supply Shop RPG Window
        ====================================================================== */
     public static Node createShopScreen(SceneNavigator navigator) {
-        Label banner = new Label("Chọn vật phẩm để xem công dụng cho chuyến thám hiểm.");
+        Label banner = new Label("Chá»n váº­t pháº©m Ä‘á»ƒ xem cÃ´ng dá»¥ng cho chuyáº¿n thÃ¡m hiá»ƒm.");
         banner.getStyleClass().addAll("inline-banner", "banner-info");
         banner.setMaxWidth(Double.MAX_VALUE);
 
         VBox list = new VBox(12,
-                createInteractiveEntry("BÌNH HỒI PHỤC (+30 HP)", "Hồi phục sinh lực cho quái thú trong trận chiến.", "50 VÀNG", "pill-warning", () -> {
+                createInteractiveEntry("BÃŒNH Há»’I PHá»¤C (+30 HP)", "Há»“i phá»¥c sinh lá»±c cho quÃ¡i thÃº trong tráº­n chiáº¿n.", "50 VÃ€NG", "pill-warning", () -> {
                     banner.getStyleClass().setAll("inline-banner", "banner-success");
-                    banner.setText("Đã xem: Bình Hồi Phục (+30 HP) — Giá 50 Vàng.");
+                    banner.setText("ÄÃ£ xem: BÃ¬nh Há»“i Phá»¥c (+30 HP) â€” GiÃ¡ 50 VÃ ng.");
                 }),
-                createInteractiveEntry("CẦU THU PHỤC CƠ BẢN", "Dùng để thu phục quái thú hoang dã trong rừng.", "100 VÀNG", "pill-warning", () -> {
+                createInteractiveEntry("Cáº¦U THU PHá»¤C CÆ  Báº¢N", "DÃ¹ng Ä‘á»ƒ thu phá»¥c quÃ¡i thÃº hoang dÃ£ trong rá»«ng.", "100 VÃ€NG", "pill-warning", () -> {
                     banner.getStyleClass().setAll("inline-banner", "banner-success");
-                    banner.setText("Đã xem: Cầu Thu Phục Cơ Bản — Giá 100 Vàng.");
+                    banner.setText("ÄÃ£ xem: Cáº§u Thu Phá»¥c CÆ¡ Báº£n â€” GiÃ¡ 100 VÃ ng.");
                 })
         );
 
         VBox inner = new VBox(16,
-                IconFactory.createRibbonBanner("CỬA HÀNG", 260),
+                IconFactory.createRibbonBanner("Cá»¬A HÃ€NG", 260),
                 list,
                 banner,
                 createBackPlaqueButton(navigator)
@@ -1149,7 +1149,7 @@ public final class SecondaryScreens {
 
     private static Button createBackPlaqueButton(SceneNavigator navigator) {
         return createPlaqueActionButton(
-                "QUAY LẠI",
+                "QUAY Láº I",
                 "/media/image/ui/btn_stone_wide.png",
                 196, 54,
                 16.5,

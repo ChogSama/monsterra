@@ -1,6 +1,6 @@
 package com.monsterra.monster;
 
-import com.monsterra.model.monster.*;
+import com.monsterra.domain.model.monster.*;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
