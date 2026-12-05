@@ -1,15 +1,16 @@
 package com.monsterra.model;
 
-import com.monsterra.model.item.Inventory;
-import com.monsterra.model.item.Item;
-import com.monsterra.model.item.ItemType;
-import com.monsterra.model.monster.Monster;
-import com.monsterra.model.monster.Species;
-import com.monsterra.model.monster.Stats;
-import com.monsterra.model.monster.Type;
-import com.monsterra.model.player.Trainer;
-import com.monsterra.model.world.GameSettings;
-import com.monsterra.model.world.WorldProgress;
+import com.monsterra.common.settings.GameSettings;
+import com.monsterra.domain.model.item.Inventory;
+import com.monsterra.domain.model.item.Item;
+import com.monsterra.domain.model.item.ItemType;
+import com.monsterra.domain.model.monster.Monster;
+import com.monsterra.domain.model.monster.Species;
+import com.monsterra.domain.model.monster.Stats;
+import com.monsterra.domain.model.monster.Type;
+import com.monsterra.domain.model.player.Trainer;
+import com.monsterra.domain.state.GameState;
+import com.monsterra.domain.state.WorldProgress;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;

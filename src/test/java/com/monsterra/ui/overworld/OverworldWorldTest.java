@@ -1,6 +1,5 @@
 package com.monsterra.ui.overworld;
 
-import com.monsterra.model.world.Direction;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;

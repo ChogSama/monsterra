@@ -1,10 +1,11 @@
 package com.monsterra.ui.navigation;
 
-import com.monsterra.controller.MainMenuController;
-import com.monsterra.model.world.GameSettings;
+import com.monsterra.application.usecase.BattleUseCase;
+import com.monsterra.application.usecase.SaveGameUseCase;
+import com.monsterra.common.settings.GameSettings;
 import com.monsterra.ui.component.MenuMotion;
 import com.monsterra.ui.component.UiComponents;
-import com.monsterra.ui.overworld.OverworldEvents;
+import com.monsterra.ui.controller.MainMenuController;
 import com.monsterra.ui.screen.BattleScreen;
 import com.monsterra.ui.screen.OverworldScreen;
 import com.monsterra.ui.screen.SecondaryScreens;
@@ -25,6 +26,7 @@ import javafx.util.Duration;
 
 import java.io.IOException;
 import java.net.URL;
+import java.util.Objects;
 
 /**
  * Single-shell desktop navigator providing calm, purposeful transitions (150ms fade),
@@ -37,15 +39,21 @@ public class SceneNavigator {
     private final Region transitionVeil = new Region();
     private final StackPane modalHost = new StackPane();
     private final GameSettings settings;
+    private final BattleUseCase battleUseCase;
+    private final SaveGameUseCase saveGameUseCase;
 
     private boolean reducedMotion = false;
     private boolean transitioning = false;
     private double lastMusicVolume = 0.8;
     private double lastSfxVolume = 0.8;
-    private OverworldEvents overworldEvents = OverworldEvents.NONE;
-
-    public SceneNavigator(GameSettings settings) {
-        this.settings = settings;
+    public SceneNavigator(
+            GameSettings settings,
+            BattleUseCase battleUseCase,
+            SaveGameUseCase saveGameUseCase
+    ) {
+        this.settings = Objects.requireNonNull(settings, "Game settings cannot be null.");
+        this.battleUseCase = Objects.requireNonNull(battleUseCase, "Battle use case cannot be null.");
+        this.saveGameUseCase = Objects.requireNonNull(saveGameUseCase, "Save game use case cannot be null.");
         shellRoot.getStyleClass().add("app-shell");
 
         transitionVeil.getStyleClass().add("transition-veil");
@@ -74,14 +82,6 @@ public class SceneNavigator {
         return settings;
     }
 
-    /** Gameplay hooks for the overworld (wild encounters, items, healing, shop, locations). */
-    public OverworldEvents getOverworldEvents() {
-        return overworldEvents;
-    }
-
-    public void setOverworldEvents(OverworldEvents events) {
-        this.overworldEvents = events == null ? OverworldEvents.NONE : events;
-    }
 
     public boolean isReducedMotion() {
         return reducedMotion;
@@ -120,13 +120,14 @@ public class SceneNavigator {
 
     public void navigateToNewGame() {
         closeModal();
-        transitionTo(SecondaryScreens.createNewGameScreen(this));
+        transitionTo(SecondaryScreens.createNewGameScreen(this, saveGameUseCase));
     }
 
     public void navigateToCharacterSetup(String slotId, String slotLabel, boolean overwrite) {
         closeModal();
         OverworldScreen.resetSession(slotId);
-        transitionTo(SecondaryScreens.createCharacterSetupScreen(this, slotId, slotLabel, overwrite));
+        transitionTo(SecondaryScreens.createCharacterSetupScreen(
+                this, saveGameUseCase, slotId, slotLabel, overwrite));
     }
 
     public void navigateToGameWorld(String slotId, String slotTitle) {
@@ -160,12 +161,12 @@ public class SceneNavigator {
         Runnable returnToOverworld = () -> navigateToGameWorld(
                 slotId, slotTitle, trainerName, starterName, starterElement, starterSpritePath);
         transitionTo(BattleScreen.createWildBattle(
-                this, trainerName, starterName, starterElement, areaId, returnToOverworld));
+                this, battleUseCase, slotId, trainerName, starterName, starterElement, areaId, returnToOverworld));
     }
 
     public void navigateToContinue() {
         closeModal();
-        transitionTo(SecondaryScreens.createContinueScreen(this));
+        transitionTo(SecondaryScreens.createContinueScreen(this, saveGameUseCase));
     }
 
     public void navigateToSettings() {

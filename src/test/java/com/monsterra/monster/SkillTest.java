@@ -1,7 +1,7 @@
 package com.monsterra.monster;
 
-import com.monsterra.model.monster.Skill;
-import com.monsterra.model.monster.Type;
+import com.monsterra.domain.model.monster.Skill;
+import com.monsterra.domain.model.monster.Type;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;

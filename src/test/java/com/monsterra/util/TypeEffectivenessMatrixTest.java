@@ -1,6 +1,7 @@
 package com.monsterra.util;
 
-import com.monsterra.model.monster.Type;
+import com.monsterra.domain.mechanic.battle.calculator.TypeEffectivenessMatrix;
+import com.monsterra.domain.model.monster.Type;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -30,6 +31,8 @@ public class TypeEffectivenessMatrixTest {
 
         // Neutral
         assertEquals(1.0, TypeEffectivenessMatrix.getMultiplier(Type.AIR, Type.EARTH));
+        assertEquals(1.0, TypeEffectivenessMatrix.getMultiplier(Type.NORMAL, Type.FIRE));
+        assertEquals(1.0, TypeEffectivenessMatrix.getMultiplier(Type.FIRE, Type.NORMAL));
     }
 
     @Test

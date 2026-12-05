@@ -1,10 +1,14 @@
 package com.monsterra.service;
 
-import com.monsterra.model.monster.Monster;
-import com.monsterra.model.monster.Skill;
-import com.monsterra.model.monster.Species;
-import com.monsterra.model.monster.Stats;
-import com.monsterra.model.monster.Type;
+import com.monsterra.application.usecase.ProgressionUseCase;
+import com.monsterra.domain.mechanic.progression.DefaultProgressionService;
+import com.monsterra.domain.mechanic.progression.EvolutionResult;
+import com.monsterra.domain.model.monster.Monster;
+import com.monsterra.domain.model.monster.Skill;
+import com.monsterra.domain.model.monster.Species;
+import com.monsterra.domain.model.monster.Stats;
+import com.monsterra.domain.model.monster.Type;
+import com.monsterra.infra.loader.InMemorySpeciesRegistry;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -20,7 +24,7 @@ class DefaultProgressionServiceEvolutionTest {
 
     private Species baseSpecies;
     private Species evolvedSpecies;
-    private DefaultProgressionService service;
+    private ProgressionUseCase service;
 
     @BeforeEach
     void setUp() {
@@ -30,7 +34,10 @@ class DefaultProgressionServiceEvolutionTest {
         evolvedSpecies = new Species(
                 "sp-evolved", "Blaze", new Stats(150, 80, 60, 90), List.of(Type.FIRE),
                 List.of(), 0, null, "Evolved form");
-        service = new DefaultProgressionService(new InMemorySpeciesRegistry(List.of(baseSpecies, evolvedSpecies)));
+        service = new ProgressionUseCase(
+                new DefaultProgressionService(),
+                new InMemorySpeciesRegistry(List.of(baseSpecies, evolvedSpecies))
+        );
     }
 
     @Test
@@ -85,8 +92,10 @@ class DefaultProgressionServiceEvolutionTest {
         Species smallerEvolution = new Species(
                 "sp-smaller", "Cinder", new Stats(50, 40, 30, 50), List.of(Type.FIRE),
                 List.of(), 0, null, "Smaller evolved form");
-        DefaultProgressionService shrinkingService = new DefaultProgressionService(
-                new InMemorySpeciesRegistry(List.of(shrinkingBase, smallerEvolution)));
+        ProgressionUseCase shrinkingService = new ProgressionUseCase(
+                new DefaultProgressionService(),
+                new InMemorySpeciesRegistry(List.of(shrinkingBase, smallerEvolution))
+        );
         Monster monster = new Monster("m-1", shrinkingBase, 16);
         monster.setCurrentHp(100);
 
@@ -101,8 +110,10 @@ class DefaultProgressionServiceEvolutionTest {
         Species orphan = new Species(
                 "sp-orphan", "Orphan", new Stats(100, 50, 40, 60), List.of(Type.FIRE),
                 List.of(), 10, "sp-missing", "Broken evolution data");
-        DefaultProgressionService orphanService = new DefaultProgressionService(
-                new InMemorySpeciesRegistry(List.of(orphan)));
+        ProgressionUseCase orphanService = new ProgressionUseCase(
+                new DefaultProgressionService(),
+                new InMemorySpeciesRegistry(List.of(orphan))
+        );
         Monster monster = new Monster("m-2", orphan, 20);
 
         assertFalse(orphanService.canEvolve(monster));
@@ -119,6 +130,19 @@ class DefaultProgressionServiceEvolutionTest {
 
         assertFalse(service.canEvolve(monster));
         assertFalse(service.evolve(monster).isSuccess());
+    }
+
+    @Test
+    void cannotEvolveIntoSpeciesNotConfiguredAsTarget() {
+        Species unrelatedSpecies = new Species(
+                "sp-unrelated", "Unrelated", new Stats(90, 45, 45, 45), List.of(Type.WATER)
+        );
+        Monster monster = new Monster("m-4", baseSpecies, 16);
+        DefaultProgressionService progressionService = new DefaultProgressionService();
+
+        assertFalse(progressionService.canEvolve(monster, unrelatedSpecies));
+        assertFalse(progressionService.evolve(monster, unrelatedSpecies).isSuccess());
+        assertSame(baseSpecies, monster.getSpecies());
     }
 
     @Test

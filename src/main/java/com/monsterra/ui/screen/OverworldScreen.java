@@ -1,6 +1,6 @@
 package com.monsterra.ui.screen;
 
-import com.monsterra.model.world.Direction;
+import com.monsterra.ui.overworld.Direction;
 import com.monsterra.ui.component.IconFactory;
 import com.monsterra.ui.navigation.SceneNavigator;
 import com.monsterra.ui.overworld.DialoguePager;
@@ -85,7 +85,7 @@ public final class OverworldScreen {
             String starterSpritePath
     ) {
         return create(navigator, slotId, slotTitle, trainerName, starterName, starterElement,
-                starterSpritePath, navigator.getOverworldEvents());
+                starterSpritePath, OverworldEvents.NONE);
     }
 
     public static Node create(

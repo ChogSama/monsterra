@@ -1,7 +1,5 @@
 package com.monsterra.ui.overworld;
 
-import com.monsterra.model.world.Direction;
-
 /**
  * Anything placed on the overworld grid: buildings, signs, NPCs, obstacles, pickups
  * and the player. Holds only presentation-independent state; the renderer maps

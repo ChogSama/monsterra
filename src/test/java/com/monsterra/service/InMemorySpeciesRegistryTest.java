@@ -1,8 +1,10 @@
 package com.monsterra.service;
 
-import com.monsterra.model.monster.Species;
-import com.monsterra.model.monster.Stats;
-import com.monsterra.model.monster.Type;
+import com.monsterra.application.port.SpeciesRegistry;
+import com.monsterra.domain.model.monster.Species;
+import com.monsterra.domain.model.monster.Stats;
+import com.monsterra.domain.model.monster.Type;
+import com.monsterra.infra.loader.InMemorySpeciesRegistry;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;

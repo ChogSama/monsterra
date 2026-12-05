@@ -1,6 +1,8 @@
 package com.monsterra.ui.screen;
 
-import com.monsterra.model.world.GameSettings;
+import com.monsterra.application.usecase.SaveGameUseCase;
+import com.monsterra.application.usecase.SavedGameSummary;
+import com.monsterra.common.settings.GameSettings;
 import com.monsterra.ui.component.IconFactory;
 import com.monsterra.ui.component.MenuMotion;
 import com.monsterra.ui.component.UiComponents;
@@ -33,6 +35,7 @@ import javafx.util.Duration;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.concurrent.atomic.AtomicReference;
 
 /**
@@ -44,9 +47,6 @@ public final class SecondaryScreens {
 
     private static final Interpolator EASE_OUT = Interpolator.SPLINE(0.22, 1.0, 0.36, 1.0);
 
-    /**
-     * UI-only mock state for the 3 Save Slots (teammates can bind real SaveService later).
-     */
     private static final class SaveSlotViewModel {
         final String slotId;
         final String slotLabel;
@@ -63,13 +63,17 @@ public final class SecondaryScreens {
             clear();
         }
 
-        void populate(String trainerName, String starterName, String starterElement, String starterSpritePath, String meta) {
+        void populate(SavedGameSummary summary) {
             this.occupied = true;
-            this.trainerName = trainerName;
-            this.starterName = starterName;
-            this.starterElement = starterElement;
-            this.starterSpritePath = starterSpritePath;
-            this.summaryMeta = meta;
+            this.trainerName = summary.trainerName();
+            this.starterName = summary.starterName();
+            this.starterElement = elementLabel(summary.starterElement());
+            this.starterSpritePath = "/media/image/monsters/" + summary.starterSpeciesId() + "/front.png";
+            String areaName = "area_starter".equals(summary.areaId())
+                    ? "Thung Lũng Hoàng Hôn"
+                    : summary.areaId();
+            this.summaryMeta = areaName + " • Cấp độ " + summary.level() + " • "
+                    + summary.badgeCount() + " Huy hiệu";
         }
 
         void clear() {
@@ -122,26 +126,26 @@ public final class SecondaryScreens {
         }
     }
 
-    private static final List<SaveSlotViewModel> SAVE_SLOTS = createInitialSlots();
-
-    private static List<SaveSlotViewModel> createInitialSlots() {
+    private static List<SaveSlotViewModel> createSaveSlots(SaveGameUseCase saveGameUseCase) {
         List<SaveSlotViewModel> list = new ArrayList<>();
-        SaveSlotViewModel s1 = new SaveSlotViewModel("slot-1", "Ô LƯU 01");
-        s1.populate("Minh", "LEAFELIN", "HỆ CỎ", "/media/image/monsters/leafelin/front.png",
-                "Thung Lũng Hoàng Hôn • Cấp độ 12 • 2 Huy hiệu • 03:45");
-        list.add(s1);
-        list.add(new SaveSlotViewModel("slot-2", "Ô LƯU 02"));
-        list.add(new SaveSlotViewModel("slot-3", "Ô LƯU 03"));
+        String[] slotIds = {"slot-1", "slot-2", "slot-3"};
+        for (int i = 0; i < slotIds.length; i++) {
+            SaveSlotViewModel slot = new SaveSlotViewModel(
+                    slotIds[i], String.format(Locale.ROOT, "Ô LƯU %02d", i + 1));
+            saveGameUseCase.findSave(slot.slotId).ifPresent(slot::populate);
+            list.add(slot);
+        }
         return list;
     }
 
-    private static SaveSlotViewModel findSlot(String slotId) {
-        for (SaveSlotViewModel slot : SAVE_SLOTS) {
-            if (slot.slotId.equals(slotId)) {
-                return slot;
-            }
-        }
-        return SAVE_SLOTS.get(0);
+
+    private static String elementLabel(String elementCode) {
+        return switch (elementCode) {
+            case "WATER" -> "HỆ NƯỚC";
+            case "FIRE" -> "HỆ LỬA";
+            case "GRASS" -> "HỆ CỎ";
+            default -> "HỆ THƯỜNG";
+        };
     }
 
     private SecondaryScreens() {
@@ -150,7 +154,7 @@ public final class SecondaryScreens {
     /* ======================================================================
        1. NEW GAME — Save Slot Selection (Empty -> Onboarding, Occupied -> RPG Modal)
        ====================================================================== */
-    public static Node createNewGameScreen(SceneNavigator navigator) {
+    public static Node createNewGameScreen(SceneNavigator navigator, SaveGameUseCase saveGameUseCase) {
         Label subtitle = new Label("Chọn một ô lưu trữ rồi bấm Xác nhận. Ô trống sẽ tạo hành trình mới; ô đã có dữ liệu sẽ mở tùy chọn.");
         subtitle.setWrapText(true);
         subtitle.getStyleClass().add("body-text");
@@ -164,6 +168,7 @@ public final class SecondaryScreens {
         AtomicReference<VBox> selectedCardRef = new AtomicReference<>();
         VBox slotList = new VBox(12);
         slotList.setFillWidth(true);
+        List<SaveSlotViewModel> saveSlots = createSaveSlots(saveGameUseCase);
 
         Button confirmBtn = createPlaqueActionButton(
                 "XÁC NHẬN",
@@ -179,11 +184,12 @@ public final class SecondaryScreens {
                     if (!slot.occupied) {
                         navigator.navigateToCharacterSetup(slot.slotId, slot.slotLabel, false);
                     } else {
-                        openOccupiedSlotModal(navigator, slot, () -> {
+                        openOccupiedSlotModal(navigator, saveGameUseCase, slot, () -> {
+                            saveGameUseCase.deleteSave(slot.slotId);
                             slot.clear();
                             selectedSlotRef.set(null);
                             selectedCardRef.set(null);
-                            rebuildSaveSlotCards(slotList, selectedCardRef, selectedSlotRef, null, feedbackBanner);
+                            rebuildSaveSlotCards(slotList, saveSlots, selectedCardRef, selectedSlotRef, null, feedbackBanner);
                             feedbackBanner.getStyleClass().setAll("inline-banner", "banner-success");
                             feedbackBanner.setText("Đã xóa dữ liệu tại " + slot.slotLabel + ". Ô này hiện đã trống!");
                         });
@@ -201,19 +207,20 @@ public final class SecondaryScreens {
             if (!slot.occupied) {
                 navigator.navigateToCharacterSetup(slot.slotId, slot.slotLabel, false);
             } else {
-                openOccupiedSlotModal(navigator, slot, () -> {
+                openOccupiedSlotModal(navigator, saveGameUseCase, slot, () -> {
+                    saveGameUseCase.deleteSave(slot.slotId);
                     slot.clear();
                     selectedSlotRef.set(null);
                     selectedCardRef.set(null);
                     confirmBtn.setDisable(true);
-                    rebuildSaveSlotCards(slotList, selectedCardRef, selectedSlotRef, confirmBtn, feedbackBanner);
+                    rebuildSaveSlotCards(slotList, saveSlots, selectedCardRef, selectedSlotRef, confirmBtn, feedbackBanner);
                     feedbackBanner.getStyleClass().setAll("inline-banner", "banner-success");
                     feedbackBanner.setText("Đã xóa dữ liệu tại " + slot.slotLabel + ". Ô lưu này hiện đã trống!");
                 });
             }
         });
 
-        rebuildSaveSlotCards(slotList, selectedCardRef, selectedSlotRef, confirmBtn, feedbackBanner);
+        rebuildSaveSlotCards(slotList, saveSlots, selectedCardRef, selectedSlotRef, confirmBtn, feedbackBanner);
 
         Button backBtn = createBackPlaqueButton(navigator);
         Region spacer = new Region();
@@ -236,13 +243,14 @@ public final class SecondaryScreens {
 
     private static void rebuildSaveSlotCards(
             VBox slotList,
+            List<SaveSlotViewModel> saveSlots,
             AtomicReference<VBox> selectedCardRef,
             AtomicReference<SaveSlotViewModel> selectedSlotRef,
             Button confirmBtn,
             Label feedbackBanner
     ) {
         slotList.getChildren().clear();
-        for (SaveSlotViewModel slot : SAVE_SLOTS) {
+        for (SaveSlotViewModel slot : saveSlots) {
             slotList.getChildren().add(createSaveSlotCard(slot, selectedCardRef, selectedSlotRef, confirmBtn, feedbackBanner));
         }
     }
@@ -321,6 +329,7 @@ public final class SecondaryScreens {
        ====================================================================== */
     private static void openOccupiedSlotModal(
             SceneNavigator navigator,
+            SaveGameUseCase saveGameUseCase,
             SaveSlotViewModel slot,
             Runnable onDeleteSlot
     ) {
@@ -348,14 +357,14 @@ public final class SecondaryScreens {
                 navigator,
                 () -> {
                     navigator.closeModal();
-                    navigator.navigateToGameWorld(
+                    saveGameUseCase.findSave(slot.slotId).ifPresent(savedGame -> navigator.navigateToGameWorld(
                             slot.slotId,
                             slot.displayTitle(),
-                            slot.trainerName,
-                            slot.starterName,
-                            slot.starterElement,
-                            slot.starterSpritePath
-                    );
+                            savedGame.trainerName(),
+                            savedGame.starterName(),
+                            elementLabel(savedGame.starterElement()),
+                            "/media/image/monsters/" + savedGame.starterSpeciesId() + "/front.png"
+                    ));
                 }
         );
 
@@ -410,6 +419,7 @@ public final class SecondaryScreens {
        ====================================================================== */
     public static Node createCharacterSetupScreen(
             SceneNavigator navigator,
+            SaveGameUseCase saveGameUseCase,
             String slotId,
             String slotLabel,
             boolean overwrite
@@ -458,20 +468,25 @@ public final class SecondaryScreens {
                     if (trainerName.isEmpty() || starter == null) {
                         return;
                     }
-                    SaveSlotViewModel slot = findSlot(slotId);
-                    slot.populate(
-                            trainerName,
-                            starter.name,
-                            starter.element,
-                            starter.spritePath,
-                            "Thung Lũng Hoàng Hôn • Cấp độ 1 • 0 Huy hiệu • Mới tạo"
-                    );
+                    SavedGameSummary savedGame;
+                    try {
+                        savedGame = saveGameUseCase.createNewGame(
+                                slotId,
+                                trainerName,
+                                starter.name.toLowerCase(Locale.ROOT),
+                                navigator.getSettings()
+                        );
+                    } catch (RuntimeException exception) {
+                        feedbackBanner.getStyleClass().setAll("inline-banner", "banner-error");
+                        feedbackBanner.setText("Không thể tạo hồ sơ lưu. " + exception.getMessage());
+                        return;
+                    }
                     navigator.navigateToGameWorld(
-                            slot.slotId,
-                            slot.displayTitle(),
-                            trainerName,
-                            starter.name,
-                            starter.element,
+                            slotId,
+                            slotLabel,
+                            savedGame.trainerName(),
+                            savedGame.starterName(),
+                            elementLabel(savedGame.starterElement()),
                             starter.spritePath
                     );
                 }
@@ -736,7 +751,7 @@ public final class SecondaryScreens {
     /* ======================================================================
        2. CONTINUE / BAG — Save Slots RPG Window
        ====================================================================== */
-    public static Node createContinueScreen(SceneNavigator navigator) {
+    public static Node createContinueScreen(SceneNavigator navigator, SaveGameUseCase saveGameUseCase) {
         Label feedback = new Label("Chọn một ô lưu hợp lệ để tiếp tục chuyến thám hiểm.");
         feedback.getStyleClass().addAll("inline-banner", "banner-info");
         feedback.setMaxWidth(Double.MAX_VALUE);
@@ -744,24 +759,38 @@ public final class SecondaryScreens {
         StackPane slotListHost = new StackPane();
 
         Runnable showDefaultSlots = () -> {
-            VBox slot1 = createInteractiveEntry(
-                    "Ô LƯU 01 — Thung Lũng Hoàng Hôn",
-                    "Cấp độ 12 • 2 Huy hiệu • Thời lượng 03:45",
-                    "HỢP LỆ",
-                    "pill-success",
-                    () -> {
-                        feedback.getStyleClass().setAll("inline-banner", "banner-success");
-                        feedback.setText("Đang mở Ô lưu 01 — Thung Lũng Hoàng Hôn...");
-                    }
-            );
-            VBox emptySlot2 = UiComponents.createStateView(
-                    StateKind.EMPTY,
-                    "Ô LƯU 02 — CHƯA CÓ DỮ LIỆU",
-                    "Ô lưu trữ này hiện đang trống. Bạn có thể khởi tạo hành trình mới từ màn hình Chơi Ngay.",
-                    "TẠO HÀNH TRÌNH MỚI",
-                    navigator::navigateToNewGame
-            );
-            slotListHost.getChildren().setAll(new VBox(12, slot1, emptySlot2));
+            List<Node> entries = new ArrayList<>();
+            for (SaveSlotViewModel slot : createSaveSlots(saveGameUseCase)) {
+                if (slot.occupied) {
+                    entries.add(createInteractiveEntry(
+                            slot.displayTitle(),
+                            slot.summaryMeta,
+                            "HỢP LỆ",
+                            "pill-success",
+                            () -> saveGameUseCase.findSave(slot.slotId).ifPresent(savedGame -> {
+                                feedback.getStyleClass().setAll("inline-banner", "banner-success");
+                                feedback.setText("Đang mở " + slot.slotLabel + " — " + savedGame.starterName() + "...");
+                                navigator.navigateToGameWorld(
+                                        slot.slotId,
+                                        slot.displayTitle(),
+                                        savedGame.trainerName(),
+                                        savedGame.starterName(),
+                                        elementLabel(savedGame.starterElement()),
+                                        "/media/image/monsters/" + savedGame.starterSpeciesId() + "/front.png"
+                                );
+                            })
+                    ));
+                } else {
+                    entries.add(UiComponents.createStateView(
+                            StateKind.EMPTY,
+                            slot.slotLabel + " — CHƯA CÓ DỮ LIỆU",
+                            "Ô lưu trữ này hiện đang trống. Bạn có thể tạo hành trình mới tại đây.",
+                            "TẠO HÀNH TRÌNH MỚI",
+                            () -> navigator.navigateToCharacterSetup(slot.slotId, slot.slotLabel, false)
+                    ));
+                }
+            }
+            slotListHost.getChildren().setAll(new VBox(12, entries.toArray(Node[]::new)));
         };
         showDefaultSlots.run();
 

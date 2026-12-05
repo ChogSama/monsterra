@@ -1,0 +1,47 @@
+[
+  {
+    "id": "aquafin",
+    "name": "AQUAFIN",
+    "baseStats": {"maxHp": 50, "attack": 25, "defense": 25, "specialAttack": 25, "specialDefense": 25, "speed": 25},
+    "types": ["WATER"],
+    "learnableSkills": [
+      {"id": "aquafin-move-0", "name": "Tia Nước", "type": "WATER", "power": 40, "accuracy": 100, "pp": 25, "maxPp": 25, "priority": 0, "description": ""},
+      {"id": "aquafin-move-1", "name": "Sóng Xoáy", "type": "WATER", "power": 55, "accuracy": 100, "pp": 15, "maxPp": 15, "priority": 0, "description": ""},
+      {"id": "aquafin-move-2", "name": "Vây Bạc", "type": "NORMAL", "power": 45, "accuracy": 100, "pp": 20, "maxPp": 20, "priority": 0, "description": ""},
+      {"id": "aquafin-move-3", "name": "Bọt Biển", "type": "WATER", "power": 35, "accuracy": 100, "pp": 30, "maxPp": 30, "priority": 0, "description": ""}
+    ],
+    "evolutionLevel": 0,
+    "targetSpeciesId": null,
+    "description": ""
+  },
+  {
+    "id": "pyrodillo",
+    "name": "PYRODILLO",
+    "baseStats": {"maxHp": 48, "attack": 24, "defense": 24, "specialAttack": 24, "specialDefense": 24, "speed": 24},
+    "types": ["FIRE"],
+    "learnableSkills": [
+      {"id": "pyrodillo-move-0", "name": "Tia Lửa", "type": "FIRE", "power": 40, "accuracy": 100, "pp": 25, "maxPp": 25, "priority": 0, "description": ""},
+      {"id": "pyrodillo-move-1", "name": "Lăn Giáp Nhiệt", "type": "FIRE", "power": 60, "accuracy": 100, "pp": 12, "maxPp": 12, "priority": 0, "description": ""},
+      {"id": "pyrodillo-move-2", "name": "Vuốt Sắt", "type": "NORMAL", "power": 45, "accuracy": 100, "pp": 25, "maxPp": 25, "priority": 0, "description": ""},
+      {"id": "pyrodillo-move-3", "name": "Húc Mạnh", "type": "NORMAL", "power": 50, "accuracy": 100, "pp": 20, "maxPp": 20, "priority": 0, "description": ""}
+    ],
+    "evolutionLevel": 0,
+    "targetSpeciesId": null,
+    "description": ""
+  },
+  {
+    "id": "leafelin",
+    "name": "LEAFELIN",
+    "baseStats": {"maxHp": 52, "attack": 26, "defense": 26, "specialAttack": 26, "specialDefense": 26, "speed": 26},
+    "types": ["GRASS"],
+    "learnableSkills": [
+      {"id": "leafelin-move-0", "name": "Lá Sắc", "type": "GRASS", "power": 45, "accuracy": 100, "pp": 25, "maxPp": 25, "priority": 0, "description": ""},
+      {"id": "leafelin-move-1", "name": "Quất Dây Leo", "type": "GRASS", "power": 55, "accuracy": 100, "pp": 15, "maxPp": 15, "priority": 0, "description": ""},
+      {"id": "leafelin-move-2", "name": "Cào Nhanh", "type": "NORMAL", "power": 40, "accuracy": 100, "pp": 30, "maxPp": 30, "priority": 0, "description": ""},
+      {"id": "leafelin-move-3", "name": "Hấp Thụ", "type": "GRASS", "power": 35, "accuracy": 100, "pp": 20, "maxPp": 20, "priority": 0, "description": ""}
+    ],
+    "evolutionLevel": 0,
+    "targetSpeciesId": null,
+    "description": ""
+  }
+]

@@ -1,12 +1,12 @@
 package com.monsterra.ui.screen;
 
+import com.monsterra.application.usecase.BattleUseCase;
 import com.monsterra.ui.component.IconFactory;
 import com.monsterra.ui.component.UiComponents;
 import com.monsterra.ui.navigation.SceneNavigator;
 import javafx.animation.Animation;
 import javafx.animation.KeyFrame;
 import javafx.animation.KeyValue;
-import javafx.animation.PauseTransition;
 import javafx.animation.SequentialTransition;
 import javafx.animation.Timeline;
 import javafx.animation.TranslateTransition;
@@ -43,7 +43,7 @@ import java.util.Random;
  * - 64x64 front.png (enemy) & back.png (player) sprites scaled at integer 3x (192x192, setSmooth(false))
  * - 9-sliced panel_dialog.png (8px corners, 3x scale) for Enemy HUD, Player HUD, Message Box & Command/Move Panels
  * - Animated HP bar (Green -> Amber -> Red), EXP bar, attack lunge, defender flash/shake & typewriter battle log
- * - Clean UI/UX architecture ready to bind to BattleEngine via BattleCallbacks
+ * - Uses application battle commands while retaining JavaFX presentation and input handling
  */
 public final class BattleScreen {
 
@@ -103,6 +103,8 @@ public final class BattleScreen {
 
     public static Node createWildBattle(
             SceneNavigator navigator,
+            BattleUseCase battleUseCase,
+            String saveId,
             String trainerName,
             String playerStarterName,
             String playerStarterElement,
@@ -111,16 +113,23 @@ public final class BattleScreen {
     ) {
         CombatantVm player = buildStarterVm(playerStarterName, playerStarterElement, 5);
         CombatantVm enemy = buildWildOpponentVm(player.speciesKey, areaId);
-        return create(navigator, trainerName, player, enemy, onReturnToOverworld);
+        return create(navigator, battleUseCase, saveId, trainerName, player, enemy, onReturnToOverworld);
     }
 
     public static Node create(
             SceneNavigator navigator,
+            BattleUseCase battleUseCase,
+            String saveId,
             String trainerName,
             CombatantVm player,
             CombatantVm enemy,
             Runnable onReturnToOverworld
     ) {
+        BattleUseCase.BattleView initialBattle = battleUseCase.startWildBattle(
+                saveId, trainerName, toSetup(player), toSetup(enemy));
+        syncCombatant(player, initialBattle.player());
+        syncCombatant(enemy, initialBattle.opponent());
+
         Image arenaBg = IconFactory.load("/media/image/battle/battle_bg_grass.png");
         Image enemyImg = IconFactory.load("/media/image/monsters/" + enemy.speciesKey + "/front.png");
         Image playerImg = IconFactory.load("/media/image/monsters/" + player.speciesKey + "/back.png");
@@ -393,43 +402,38 @@ public final class BattleScreen {
             switch (cmdIndex[0]) {
                 case 0 -> showMoveMenuRef[0].run();
                 case 1 -> {
-                    // Quick UI Bag action: heal with Potion or attempt Capture Orb
                     mode[0] = UiMode.ANIMATING;
+                    BattleUseCase.BattleView turn;
                     if (player.hp < player.maxHp && potionsLeft[0] > 0) {
-                        potionsLeft[0]--;
-                        int healAmt = Math.min(player.maxHp - player.hp, 20);
-                        player.hp += healAmt;
-                        animateHpBar(playerHpBar, playerHpNum, player.hp, player.maxHp, navigator.isReducedMotion(), () -> {
-                            mode[0] = UiMode.MESSAGE_WAIT;
-                            say.accept(trainerName + " dùng Bình Hồi Phục! " + player.name + " hồi " + healAmt
-                                    + " HP (còn " + potionsLeft[0] + " bình).", () -> executeEnemyCounterTurn(
-                                    navigator, player, enemy, playerView, enemyView, playerHpBar, playerHpNum,
-                                    mode, say, showCommandMenuRef[0], onReturnToOverworld
-                            ));
-                        });
+                        turn = battleUseCase.submit(BattleUseCase.BattleCommand.item("potion"));
                     } else if (orbsLeft[0] > 0) {
-                        orbsLeft[0]--;
-                        double hpFactor = 1.0 - ((double) enemy.hp / enemy.maxHp);
-                        boolean caught = hpFactor >= 0.45 || RNG.nextDouble() < 0.35;
-                        mode[0] = UiMode.MESSAGE_WAIT;
-                        if (caught) {
-                            say.accept(trainerName + " ném Bóng MONSTERRA! Chúc mừng, bạn đã thu phục được "
-                                    + enemy.name + "!", () -> {
-                                mode[0] = UiMode.BATTLE_OVER;
-                                onReturnToOverworld.run();
-                            });
-                        } else {
-                            say.accept(trainerName + " ném Bóng MONSTERRA nhưng " + enemy.name
-                                    + " đã thoát ra! (Hãy làm yếu nó thêm — còn " + orbsLeft[0] + " bóng).", () ->
-                                    executeEnemyCounterTurn(
-                                            navigator, player, enemy, playerView, enemyView, playerHpBar, playerHpNum,
-                                            mode, say, showCommandMenuRef[0], onReturnToOverworld
-                                    ));
-                        }
+                        turn = battleUseCase.submit(BattleUseCase.BattleCommand.item("capture-orb"));
                     } else {
                         mode[0] = UiMode.MESSAGE_WAIT;
                         say.accept("Túi đồ hiện không còn vật phẩm dùng trong trận!", showCommandMenuRef[0]);
+                        return;
                     }
+                    syncCombatant(player, turn.player());
+                    syncCombatant(enemy, turn.opponent());
+                    potionsLeft[0] = turn.potions();
+                    orbsLeft[0] = turn.captureOrbs();
+                    if (!turn.actionAccepted()) {
+                        mode[0] = UiMode.MESSAGE_WAIT;
+                        say.accept(battleMessage(turn, "Không thể sử dụng vật phẩm này."), showCommandMenuRef[0]);
+                        return;
+                    }
+                    say.accept(battleMessage(turn, "Hành động đã hoàn tất."), null);
+                    playAttackSequence(playerView, enemyView, +20.0, navigator.isReducedMotion(), () ->
+                            animateHpBar(enemyHpBar, enemyHpNum, enemy.hp, enemy.maxHp, navigator.isReducedMotion(), () ->
+                                    animateHpBar(playerHpBar, playerHpNum, player.hp, player.maxHp,
+                                            navigator.isReducedMotion(), () -> {
+                                                if (!showTerminalMessage(turn, player, enemy, mode, say,
+                                                        onReturnToOverworld)) {
+                                                    showCommandMenuRef[0].run();
+                                                }
+                                            })
+                            )
+                    );
                 }
                 case 2 -> {
                     mode[0] = UiMode.MESSAGE_WAIT;
@@ -437,11 +441,28 @@ public final class BattleScreen {
                             + player.hp + "/" + player.maxHp + " HP). Chưa có quái thú dự bị để đổi!", showCommandMenuRef[0]);
                 }
                 case 3 -> {
-                    mode[0] = UiMode.MESSAGE_WAIT;
-                    say.accept(trainerName + " và " + player.name + " đã rút lui an toàn khỏi trận đấu!", () -> {
-                        mode[0] = UiMode.BATTLE_OVER;
-                        onReturnToOverworld.run();
-                    });
+                    mode[0] = UiMode.ANIMATING;
+                    BattleUseCase.BattleView turn = battleUseCase.submit(BattleUseCase.BattleCommand.run());
+                    syncCombatant(player, turn.player());
+                    syncCombatant(enemy, turn.opponent());
+                    if (!turn.actionAccepted()) {
+                        mode[0] = UiMode.MESSAGE_WAIT;
+                        say.accept(battleMessage(turn, "Không thể chạy khỏi trận đấu."), showCommandMenuRef[0]);
+                        return;
+                    }
+                    say.accept(battleMessage(turn, "Đang thử chạy trốn."), null);
+                    playAttackSequence(enemyView, playerView, -20.0, navigator.isReducedMotion(), () ->
+                            animateHpBar(playerHpBar, playerHpNum, player.hp, player.maxHp,
+                                    navigator.isReducedMotion(), () ->
+                                            animateHpBar(enemyHpBar, enemyHpNum, enemy.hp, enemy.maxHp,
+                                                    navigator.isReducedMotion(), () -> {
+                                                        if (!showTerminalMessage(turn, player, enemy, mode, say,
+                                                                onReturnToOverworld)) {
+                                                            showCommandMenuRef[0].run();
+                                                        }
+                                                    })
+                            )
+                    );
                 }
             }
         };
@@ -577,50 +598,45 @@ public final class BattleScreen {
             if (mode[0] != UiMode.MOVE_MENU) {
                 return;
             }
-            MoveSpec move = player.moves.get(idx);
-            if (player.currentPp[idx] <= 0) {
+            BattleUseCase.BattleView turn = battleUseCase.submit(BattleUseCase.BattleCommand.skill(idx));
+            syncCombatant(player, turn.player());
+            syncCombatant(enemy, turn.opponent());
+            syncMoveCursors.run();
+            if (!turn.actionAccepted()) {
                 mode[0] = UiMode.MESSAGE_WAIT;
-                say.accept("Chiêu " + move.name() + " đã hết PP! Hãy chọn chiêu khác.", showMoveMenuRef[0]);
+                say.accept(battleMessage(turn, "Không thể sử dụng chiêu thức này."), showMoveMenuRef[0]);
                 return;
             }
-            player.currentPp[idx]--;
-            syncMoveCursors.run();
             mode[0] = UiMode.ANIMATING;
             rightPanelHost.getChildren().setAll(cmdPanel);
-
-            double mult = typeMultiplier(move.element(), enemy.element);
-            int baseDmg = Math.max(6, (int) Math.round((move.power() * 0.28 + 4) * mult));
-            int dmg = Math.max(4, baseDmg + RNG.nextInt(4) - 1);
-            enemy.hp = Math.max(0, enemy.hp - dmg);
-
-            String effText = mult > 1.2 ? " Rất hiệu quả!" : (mult < 0.8 ? " Không hiệu quả lắm..." : "");
-            say.accept(player.name + " dùng " + move.name() + "!" + effText, null);
-
+            say.accept(battleMessage(turn, "Lượt đấu đã được xử lý."), null);
             playAttackSequence(playerView, enemyView, +28.0, navigator.isReducedMotion(), () ->
-                    animateHpBar(enemyHpBar, enemyHpNum, enemy.hp, enemy.maxHp, navigator.isReducedMotion(), () -> {
-                        if (enemy.hp <= 0) {
-                            // Enemy fainted -> Victory + EXP gain!
-                            enemyView.setOpacity(0.2);
-                            double newExp = Math.min(1.0, player.expRatio + 0.35);
-                            player.expRatio = newExp;
-                            Timeline expTl = new Timeline(new KeyFrame(Duration.millis(420),
-                                    new KeyValue(playerExpBar.progressProperty(), newExp)));
-                            expTl.play();
-                            mode[0] = UiMode.MESSAGE_WAIT;
-                            say.accept(enemy.name + " hoang dã đã gục ngã! " + player.name
-                                    + " nhận được +42 EXP và chiến thắng!", () -> {
-                                mode[0] = UiMode.BATTLE_OVER;
-                                onReturnToOverworld.run();
-                            });
-                        } else {
-                            PauseTransition pause = new PauseTransition(Duration.millis(320));
-                            pause.setOnFinished(ev -> executeEnemyCounterTurn(
-                                    navigator, player, enemy, playerView, enemyView, playerHpBar, playerHpNum,
-                                    mode, say, showCommandMenuRef[0], onReturnToOverworld
-                            ));
-                            pause.play();
-                        }
-                    })
+                    animateHpBar(enemyHpBar, enemyHpNum, enemy.hp, enemy.maxHp, navigator.isReducedMotion(), () ->
+                            animateHpBar(playerHpBar, playerHpNum, player.hp, player.maxHp,
+                                    navigator.isReducedMotion(), () -> {
+                                        Runnable finishTurn = () -> {
+                                            if (!showTerminalMessage(turn, player, enemy, mode, say,
+                                                    onReturnToOverworld)) {
+                                                showCommandMenuRef[0].run();
+                                            }
+                                        };
+                                        if (turn.experienceAwarded() > 0) {
+                                            if (navigator.isReducedMotion()) {
+                                                playerExpBar.setProgress(player.expRatio);
+                                                finishTurn.run();
+                                            } else {
+                                                Timeline experienceAnimation = new Timeline(new KeyFrame(
+                                                        Duration.millis(420),
+                                                        new KeyValue(playerExpBar.progressProperty(), player.expRatio)
+                                                ));
+                                                experienceAnimation.setOnFinished(event -> finishTurn.run());
+                                                experienceAnimation.play();
+                                            }
+                                        } else {
+                                            finishTurn.run();
+                                        }
+                                    })
+                    )
             );
         };
 
@@ -741,45 +757,6 @@ public final class BattleScreen {
         return root;
     }
 
-    private static void executeEnemyCounterTurn(
-            SceneNavigator navigator,
-            CombatantVm player,
-            CombatantVm enemy,
-            ImageView playerView,
-            ImageView enemyView,
-            ProgressBar playerHpBar,
-            Label playerHpNum,
-            UiMode[] mode,
-            java.util.function.BiConsumer<String, Runnable> say,
-            Runnable returnToMenu,
-            Runnable onReturnToOverworld
-    ) {
-        mode[0] = UiMode.ANIMATING;
-        MoveSpec enemyMove = enemy.moves.get(RNG.nextInt(enemy.moves.size()));
-        double mult = typeMultiplier(enemyMove.element(), player.element);
-        int dmg = Math.max(4, (int) Math.round((enemyMove.power() * 0.22 + 3) * mult));
-        player.hp = Math.max(0, player.hp - dmg);
-
-        String effText = mult > 1.2 ? " Rất hiệu quả!" : (mult < 0.8 ? " Không hiệu quả lắm..." : "");
-        say.accept(enemy.name + " hoang dã dùng " + enemyMove.name() + "!" + effText, null);
-
-        playAttackSequence(enemyView, playerView, -28.0, navigator.isReducedMotion(), () ->
-                animateHpBar(playerHpBar, playerHpNum, player.hp, player.maxHp, navigator.isReducedMotion(), () -> {
-                    if (player.hp <= 0) {
-                        playerView.setOpacity(0.2);
-                        mode[0] = UiMode.MESSAGE_WAIT;
-                        say.accept(player.name + " đã kiệt sức! Bạn lập tức rút về Làng Thung Lũng để hồi phục...", () -> {
-                            mode[0] = UiMode.BATTLE_OVER;
-                            onReturnToOverworld.run();
-                        });
-                    } else {
-                        PauseTransition pt = new PauseTransition(Duration.millis(220));
-                        pt.setOnFinished(ev -> returnToMenu.run());
-                        pt.play();
-                    }
-                })
-        );
-    }
 
     /* ======================================================================
        Animations: Attack Lunge, Defender Flash/Shake, Smooth HP Drain
@@ -860,7 +837,7 @@ public final class BattleScreen {
     }
 
     /* ======================================================================
-       UI Demo Combatants & Elemental Multipliers (Cleanly Swappable by Team)
+       UI Demo Combatants (Cleanly Swappable by Team)
        ====================================================================== */
     private static CombatantVm buildStarterVm(String name, String element, int level) {
         String key = resolveSpeciesKey(name, element);
@@ -895,6 +872,89 @@ public final class BattleScreen {
         };
     }
 
+    private static BattleUseCase.CombatantSetup toSetup(CombatantVm combatant) {
+        List<BattleUseCase.MoveSetup> moves = java.util.stream.IntStream.range(0, combatant.moves.size())
+                .mapToObj(index -> {
+                    MoveSpec move = combatant.moves.get(index);
+                    return new BattleUseCase.MoveSetup(
+                            combatant.speciesKey + "-move-" + index,
+                            move.name(),
+                            battleElementCode(move.element()),
+                            move.power(),
+                            move.maxPp()
+                    );
+                })
+                .toList();
+        return new BattleUseCase.CombatantSetup(
+                combatant.speciesKey,
+                combatant.name,
+                battleElementCode(combatant.element),
+                combatant.level,
+                combatant.maxHp,
+                moves
+        );
+    }
+
+    private static void syncCombatant(CombatantVm combatant, BattleUseCase.CombatantView state) {
+        combatant.level = state.level();
+        combatant.hp = state.hp();
+        combatant.maxHp = state.maxHp();
+        combatant.expRatio = state.experienceToNextLevel() == 0
+                ? 1.0
+                : (double) state.experience() / state.experienceToNextLevel();
+        for (int i = 0; i < Math.min(combatant.currentPp.length, state.moves().size()); i++) {
+            combatant.currentPp[i] = state.moves().get(i).pp();
+        }
+    }
+
+    private static String battleElementCode(String element) {
+        if (element.contains("LỬA")) return "FIRE";
+        if (element.contains("NƯỚC")) return "WATER";
+        if (element.contains("CỎ")) return "GRASS";
+        return "NORMAL";
+    }
+
+    private static String battleMessage(BattleUseCase.BattleView result, String fallback) {
+        String message = result.events().stream()
+                .map(BattleUseCase.BattleEventView::description)
+                .filter(description -> description != null && !description.isBlank())
+                .reduce((first, second) -> first + " " + second)
+                .orElse("");
+        return message.isBlank() ? fallback : message;
+    }
+
+    private static boolean showTerminalMessage(
+            BattleUseCase.BattleView result,
+            CombatantVm player,
+            CombatantVm enemy,
+            UiMode[] mode,
+            java.util.function.BiConsumer<String, Runnable> say,
+            Runnable onReturnToOverworld
+    ) {
+        if (!result.finished()) {
+            return false;
+        }
+
+        String message;
+        if (result.captured()) {
+            message = "Chúc mừng, bạn đã thu phục được " + enemy.name + "!";
+        } else {
+            message = switch (result.outcome()) {
+                case "PLAYER_WIN" -> enemy.name + " đã gục ngã! " + player.name + " chiến thắng, nhận "
+                        + result.experienceAwarded() + " EXP và " + result.moneyAwarded() + " tiền!";
+                case "PLAYER_LOSE" -> player.name + " đã kiệt sức. Bạn được đưa về làng để hồi phục.";
+                case "DRAW" -> "Bạn đã rút lui an toàn khỏi trận đấu!";
+                default -> "Trận đấu đã kết thúc.";
+            };
+        }
+        mode[0] = UiMode.MESSAGE_WAIT;
+        say.accept(message, () -> {
+            mode[0] = UiMode.BATTLE_OVER;
+            onReturnToOverworld.run();
+        });
+        return true;
+    }
+
     private static CombatantVm buildWildOpponentVm(String playerSpeciesKey, String areaId) {
         List<String> pool = List.of("leafelin", "pyrodillo", "aquafin");
         String picked = pool.get(RNG.nextInt(pool.size()));
@@ -917,15 +977,6 @@ public final class BattleScreen {
         return "leafelin";
     }
 
-    private static double typeMultiplier(String moveElem, String targetElem) {
-        if ("HỆ LỬA".equals(moveElem) && "HỆ CỎ".equals(targetElem)) return 1.5;
-        if ("HỆ NƯỚC".equals(moveElem) && "HỆ LỬA".equals(targetElem)) return 1.5;
-        if ("HỆ CỎ".equals(moveElem) && "HỆ NƯỚC".equals(targetElem)) return 1.5;
-        if ("HỆ CỎ".equals(moveElem) && "HỆ LỬA".equals(targetElem)) return 0.65;
-        if ("HỆ LỬA".equals(moveElem) && "HỆ NƯỚC".equals(targetElem)) return 0.65;
-        if ("HỆ NƯỚC".equals(moveElem) && "HỆ CỎ".equals(targetElem)) return 0.65;
-        return 1.0;
-    }
 
     private static String elementIconPath(String element) {
         if ("HỆ LỬA".equals(element)) return "/media/image/battle/icon_elem_fire.png";

@@ -1,21 +1,21 @@
 package com.monsterra.battle;
 
-import com.monsterra.battle.engine.DefaultBattleActionValidator;
-import com.monsterra.battle.rules.BattleRulePolicy;
-import com.monsterra.battle.rules.InMemoryItemResolver;
-import com.monsterra.model.battle.Battle;
-import com.monsterra.model.battle.BattleAction;
-import com.monsterra.model.battle.BattleType;
-import com.monsterra.model.item.Inventory;
-import com.monsterra.model.item.Item;
-import com.monsterra.model.item.ItemType;
-import com.monsterra.model.monster.Monster;
-import com.monsterra.model.monster.Skill;
-import com.monsterra.model.monster.Species;
-import com.monsterra.model.monster.Stats;
-import com.monsterra.model.monster.Type;
-import com.monsterra.model.player.Team;
-import com.monsterra.model.player.Trainer;
+import com.monsterra.domain.mechanic.battle.engine.DefaultBattleActionValidator;
+import com.monsterra.domain.mechanic.battle.rules.BattleRulePolicy;
+import com.monsterra.domain.mechanic.battle.rules.InMemoryItemResolver;
+import com.monsterra.domain.model.battle.Battle;
+import com.monsterra.domain.model.battle.BattleAction;
+import com.monsterra.domain.model.battle.BattleType;
+import com.monsterra.domain.model.item.Inventory;
+import com.monsterra.domain.model.item.Item;
+import com.monsterra.domain.model.item.ItemType;
+import com.monsterra.domain.model.monster.Monster;
+import com.monsterra.domain.model.monster.Skill;
+import com.monsterra.domain.model.monster.Species;
+import com.monsterra.domain.model.monster.Stats;
+import com.monsterra.domain.model.monster.Type;
+import com.monsterra.domain.model.player.Team;
+import com.monsterra.domain.model.player.Trainer;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 

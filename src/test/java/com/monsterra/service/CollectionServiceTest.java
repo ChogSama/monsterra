@@ -1,11 +1,12 @@
 package com.monsterra.service;
 
-import com.monsterra.model.monster.Monster;
-import com.monsterra.model.monster.Species;
-import com.monsterra.model.monster.Stats;
-import com.monsterra.model.monster.Type;
-import com.monsterra.model.player.Team;
-import com.monsterra.model.player.Trainer;
+import com.monsterra.domain.mechanic.collection.CollectionService;
+import com.monsterra.domain.model.monster.Monster;
+import com.monsterra.domain.model.monster.Species;
+import com.monsterra.domain.model.monster.Stats;
+import com.monsterra.domain.model.monster.Type;
+import com.monsterra.domain.model.player.Team;
+import com.monsterra.domain.model.player.Trainer;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -119,12 +120,12 @@ class CollectionServiceTest {
         Monster monster = new Monster("m-1", species, 5);
         collectionService.addMonster(trainer, monster);
         monster.takeDamage(50);
-        monster.setStatusEffect(com.monsterra.model.monster.StatusEffect.BURN);
+        monster.setStatusEffect(com.monsterra.domain.model.monster.StatusEffect.BURN);
 
         collectionService.healAll(trainer);
 
         assertEquals(monster.getMaxHp(), monster.getCurrentHp());
-        assertEquals(com.monsterra.model.monster.StatusEffect.NONE, monster.getStatusEffect());
+        assertEquals(com.monsterra.domain.model.monster.StatusEffect.NONE, monster.getStatusEffect());
     }
 
     @Test

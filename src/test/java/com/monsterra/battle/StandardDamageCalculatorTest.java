@@ -1,13 +1,13 @@
 package com.monsterra.battle;
 
-import com.monsterra.battle.calculator.DamageResult;
-import com.monsterra.battle.calculator.StandardDamageCalculator;
-import com.monsterra.model.monster.Monster;
-import com.monsterra.model.monster.Skill;
-import com.monsterra.model.monster.Species;
-import com.monsterra.model.monster.Stats;
-import com.monsterra.model.monster.StatusEffect;
-import com.monsterra.model.monster.Type;
+import com.monsterra.domain.mechanic.battle.calculator.DamageResult;
+import com.monsterra.domain.mechanic.battle.calculator.StandardDamageCalculator;
+import com.monsterra.domain.model.monster.Monster;
+import com.monsterra.domain.model.monster.Skill;
+import com.monsterra.domain.model.monster.Species;
+import com.monsterra.domain.model.monster.Stats;
+import com.monsterra.domain.model.monster.StatusEffect;
+import com.monsterra.domain.model.monster.Type;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;

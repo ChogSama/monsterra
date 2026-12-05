@@ -1,0 +1,22 @@
+package com.monsterra.infra.loader;
+
+import com.monsterra.domain.model.monster.Species;
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class JsonSpeciesRegistryTest {
+    @Test
+    void loadsBundledSpeciesAndTheirBattleMoves() {
+        JsonSpeciesRegistry speciesRegistry = new JsonSpeciesRegistry();
+
+        Species aquafin = speciesRegistry.findById("aquafin").orElseThrow();
+
+        assertEquals(3, speciesRegistry.getAll().size());
+        assertEquals(50, aquafin.getBaseStats().getMaxHp());
+        assertEquals("Tia Nước", aquafin.getLearnableSkills().getFirst().getName());
+        assertEquals(4, aquafin.getLearnableSkills().size());
+        assertTrue(speciesRegistry.findById("missing").isEmpty());
+    }
+}

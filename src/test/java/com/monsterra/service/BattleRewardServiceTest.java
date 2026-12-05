@@ -1,16 +1,22 @@
 package com.monsterra.service;
 
-import com.monsterra.model.battle.Battle;
-import com.monsterra.model.battle.BattleEvent;
-import com.monsterra.model.battle.BattleOutcome;
-import com.monsterra.model.battle.BattleResult;
-import com.monsterra.model.battle.BattleState;
-import com.monsterra.model.battle.BattleType;
-import com.monsterra.model.monster.Monster;
-import com.monsterra.model.monster.Species;
-import com.monsterra.model.monster.Stats;
-import com.monsterra.model.monster.Type;
-import com.monsterra.model.player.Trainer;
+import com.monsterra.application.port.SpeciesRegistry;
+import com.monsterra.application.usecase.BattleRewardUseCase;
+import com.monsterra.application.usecase.ProgressionUseCase;
+import com.monsterra.application.usecase.RewardResult;
+import com.monsterra.domain.mechanic.progression.DefaultProgressionService;
+import com.monsterra.domain.mechanic.reward.BattleRewardRules;
+import com.monsterra.domain.model.battle.Battle;
+import com.monsterra.domain.model.battle.BattleEvent;
+import com.monsterra.domain.model.battle.BattleOutcome;
+import com.monsterra.domain.model.battle.BattleResult;
+import com.monsterra.domain.model.battle.BattleState;
+import com.monsterra.domain.model.battle.BattleType;
+import com.monsterra.domain.model.monster.Monster;
+import com.monsterra.domain.model.monster.Species;
+import com.monsterra.domain.model.monster.Stats;
+import com.monsterra.domain.model.monster.Type;
+import com.monsterra.domain.model.player.Trainer;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -26,7 +32,7 @@ class BattleRewardServiceTest {
     private Trainer player;
     private Monster active;
     private Monster benched;
-    private BattleRewardService rewardService;
+    private BattleRewardUseCase rewardService;
 
     @BeforeEach
     void setUp() {
@@ -36,7 +42,8 @@ class BattleRewardServiceTest {
         benched = new Monster("m-2", species, 5);
         player.getTeam().addMonster(active);
         player.getTeam().addMonster(benched);
-        rewardService = new BattleRewardService(new DefaultProgressionService());
+        rewardService = new BattleRewardUseCase(new ProgressionUseCase(
+                new DefaultProgressionService(), SpeciesRegistry.empty()));
     }
 
     @Test
@@ -156,15 +163,15 @@ class BattleRewardServiceTest {
 
     @Test
     void battleTypeMultipliersAreApplied() {
-        assertEquals(50, BattleRewardService.calculateExperience(BattleType.WILD, 5));
-        assertEquals(75, BattleRewardService.calculateExperience(BattleType.TRAINER, 5));
-        assertEquals(100, BattleRewardService.calculateExperience(BattleType.GYM, 5));
-        assertEquals(150, BattleRewardService.calculateExperience(BattleType.BOSS, 5));
+        assertEquals(50, BattleRewardRules.calculateExperience(BattleType.WILD, 5));
+        assertEquals(75, BattleRewardRules.calculateExperience(BattleType.TRAINER, 5));
+        assertEquals(100, BattleRewardRules.calculateExperience(BattleType.GYM, 5));
+        assertEquals(150, BattleRewardRules.calculateExperience(BattleType.BOSS, 5));
 
-        assertEquals(0, BattleRewardService.calculateMoney(BattleType.WILD, 5));
-        assertEquals(100, BattleRewardService.calculateMoney(BattleType.TRAINER, 5));
-        assertEquals(250, BattleRewardService.calculateMoney(BattleType.GYM, 5));
-        assertEquals(500, BattleRewardService.calculateMoney(BattleType.BOSS, 5));
+        assertEquals(0, BattleRewardRules.calculateMoney(BattleType.WILD, 5));
+        assertEquals(100, BattleRewardRules.calculateMoney(BattleType.TRAINER, 5));
+        assertEquals(250, BattleRewardRules.calculateMoney(BattleType.GYM, 5));
+        assertEquals(500, BattleRewardRules.calculateMoney(BattleType.BOSS, 5));
     }
 
     private static BattleResult win(List<BattleEvent> events) {
