@@ -696,6 +696,7 @@ public final class BattleScreen {
                 say.accept("Không thể xác định quái thú trong trận.", showCommandMenuRef[0]);
                 return;
             }
+            int playerMaxHpBefore = playerMonster.getMaxHp();
 
             GameSessionService.TurnOutcome outcome;
             try {
@@ -707,8 +708,22 @@ public final class BattleScreen {
             }
 
             BattleResult result = outcome.battleResult();
-            syncCombatantVm(player, playerMonster, liveSession);
-            syncCombatantVm(enemy, enemyMonster, liveSession);
+            if (result.getOutcome() == BattleOutcome.PLAYER_LOSE) {
+                // GameSessionService restores the team immediately after a defeat;
+                // keep the final fainted frame for the animation before returning.
+                player.maxHp = playerMaxHpBefore;
+                player.hp = 0;
+                syncCombatantVm(enemy, enemyMonster, liveSession);
+            } else {
+                Battle current = liveSession.getActiveBattle() != null
+                        ? liveSession.getActiveBattle() : activeBattle;
+                Monster currentPlayer = current.getPlayerActiveMonster() != null
+                        ? current.getPlayerActiveMonster() : playerMonster;
+                Monster currentEnemy = current.getEnemyActiveMonster() != null
+                        ? current.getEnemyActiveMonster() : enemyMonster;
+                syncCombatantVm(player, currentPlayer, liveSession);
+                syncCombatantVm(enemy, currentEnemy, liveSession);
+            }
 
             String summary = describeEvents(result);
             if (summary.isBlank()) {
