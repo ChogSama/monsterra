@@ -61,11 +61,11 @@ class AdaptiveBattleAITest {
                 BattleAction.createItemAction("e-1", "e-1", "potion_super")
         );
 
-        // Wild tier (EASY): never uses items and shows varied skill picks across seeds
+        // Wild tier (EASY): never uses items and shows varied skill picks over repeated turns
         BattleSnapshot wildSnap = new BattleSnapshot(player, enemy, legalWithItem, 1, BattleType.WILD, List.of(), List.of(enemy));
+        BattleAI wildAi = BattleAIFactory.forDifficulty(Difficulty.EASY, new Random(42L));
         Set<String> wildChosenSkills = new HashSet<>();
-        for (int seed = 0; seed < 30; seed++) {
-            BattleAI wildAi = BattleAIFactory.forDifficulty(Difficulty.EASY, new Random(seed));
+        for (int i = 0; i < 30; i++) {
             BattleAction chosen = wildAi.chooseAction(wildSnap);
             assertEquals(ActionType.SKILL, chosen.getType());
             wildChosenSkills.add(chosen.getSkillId());
@@ -214,14 +214,20 @@ class AdaptiveBattleAITest {
         Battle gymBattle = Battle.createTrainerBattle("b-gym", BattleType.GYM, gymPlayer, gymLeader);
         engine.startBattle(gymBattle);
 
-        // Turn 1 & Turn 2: Player spams Fire; Gym AI collects history
-        engine.resolveTurn(gymBattle, BattleAction.createSkillAction("p-gym", "g-1", "light_flame"), null);
-        engine.resolveTurn(gymBattle, BattleAction.createSkillAction("p-gym", "g-1", "light_flame"), null);
+        // Turn 1: Gym AI recognizes Grass-vs-Fire disadvantage and tactically switches to Water ace before Flame hits
+        BattleResult gymTurn1 = engine.resolveTurn(gymBattle, BattleAction.createSkillAction("p-gym", "g-1", "light_flame"), null);
         assertFalse(gymLead.isFainted());
-
-        // Turn 3: With 2 observed Fire attacks in history, Gym AI executes tactical switch to Water ace before Flame hits
-        BattleResult gymTurn3 = engine.resolveTurn(gymBattle, BattleAction.createSkillAction("p-gym", "g-1", "light_flame"), null);
         assertEquals(gymAce, gymBattle.getEnemyActiveMonster());
-        assertTrue(gymTurn3.getEvents().stream().anyMatch(e -> BattleEvent.TYPE_MONSTER_SWITCHED.equals(e.getEventType())));
+        assertTrue(gymTurn1.getEvents().stream().anyMatch(e -> BattleEvent.TYPE_MONSTER_SWITCHED.equals(e.getEventType())));
+
+        // Turn 2: Water ace counter-attacks player's Fire monster with super-effective Hydro
+        int hpBeforeTurn2 = pGymMon.getCurrentHp();
+        BattleResult gymTurn2 = engine.resolveTurn(
+                gymBattle,
+                BattleAction.createSkillAction("p-gym", gymBattle.getEnemyActiveMonster().getId(), "light_flame"),
+                null
+        );
+        assertTrue(pGymMon.getCurrentHp() < hpBeforeTurn2);
+        assertEquals(BattleOutcome.ONGOING, gymTurn2.getOutcome());
     }
 }

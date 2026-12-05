@@ -173,7 +173,7 @@ public class AdaptiveBattleAI implements BattleAI {
         ActionScore second = viable.get(1);
 
         return switch (profile.getDifficulty()) {
-            case EASY -> sampleSoftmax(viable, 25.0 * profile.getRandomness());
+            case EASY -> sampleSoftmax(viable, 45.0 * profile.getRandomness());
             case NORMAL -> {
                 if ((top.score() - second.score()) >= 18.0) {
                     yield top;
