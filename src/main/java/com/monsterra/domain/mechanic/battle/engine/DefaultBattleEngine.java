@@ -255,11 +255,10 @@ public class DefaultBattleEngine implements BattleEngine {
         }
 
         if (fallbackAi != null) {
-            BattleSnapshot snapshot = new BattleSnapshot(
-                    battle.getPlayerActiveMonster(),
-                    battle.getEnemyActiveMonster(),
+            BattleSnapshot snapshot = BattleSnapshot.fromBattle(
+                    battle,
                     legalEnemyActions,
-                    battle.getTurnNumber()
+                    context.getAllEvents()
             );
             BattleAction aiCandidate = fallbackAi.chooseAction(snapshot);
             if (aiCandidate != null && validator.isValid(battle, aiCandidate)) {
