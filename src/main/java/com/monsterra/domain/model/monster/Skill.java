@@ -15,8 +15,25 @@ public class Skill {
     private final int maxPp;
     private final int priority;
     private final String description;
+    private final StatusEffect inflictedStatus;
+    private final int statusChance;
 
     public Skill(String id, String name, Type type, int power, int accuracy, int maxPp, int priority, String description) {
+        this(id, name, type, power, accuracy, maxPp, priority, description, StatusEffect.NONE, 0);
+    }
+
+    public Skill(
+            String id,
+            String name,
+            Type type,
+            int power,
+            int accuracy,
+            int maxPp,
+            int priority,
+            String description,
+            StatusEffect inflictedStatus,
+            int statusChance
+    ) {
         if (id == null || id.isBlank()) {
             throw new IllegalArgumentException("Skill ID cannot be null or empty.");
         }
@@ -32,6 +49,9 @@ public class Skill {
         if (maxPp <= 0) {
             throw new IllegalArgumentException("Skill max PP must be positive.");
         }
+        if (statusChance < 0 || statusChance > 100) {
+            throw new IllegalArgumentException("Skill status chance must be between 0 and 100.");
+        }
 
         this.id = id;
         this.name = name;
@@ -42,6 +62,8 @@ public class Skill {
         this.pp = maxPp;
         this.priority = priority;
         this.description = description != null ? description : "";
+        this.inflictedStatus = inflictedStatus != null ? inflictedStatus : StatusEffect.NONE;
+        this.statusChance = this.inflictedStatus == StatusEffect.NONE ? 0 : statusChance;
     }
 
     public Skill(String id, String name, Type type, int power, int accuracy, int maxPp, String description) {
@@ -86,6 +108,14 @@ public class Skill {
 
     public String getDescription() {
         return description;
+    }
+
+    public StatusEffect getInflictedStatus() {
+        return inflictedStatus;
+    }
+
+    public int getStatusChance() {
+        return statusChance;
     }
 
     public boolean isUsable() {

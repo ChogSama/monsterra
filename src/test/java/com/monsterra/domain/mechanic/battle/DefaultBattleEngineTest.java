@@ -25,6 +25,7 @@ import com.monsterra.domain.model.monster.Monster;
 import com.monsterra.domain.model.monster.Skill;
 import com.monsterra.domain.model.monster.Species;
 import com.monsterra.domain.model.monster.Stats;
+import com.monsterra.domain.model.monster.StatusEffect;
 import com.monsterra.domain.model.monster.Type;
 import com.monsterra.domain.model.player.Team;
 import com.monsterra.domain.model.player.Trainer;
@@ -125,9 +126,12 @@ public class DefaultBattleEngineTest {
     }
 
     @Test
-    void testRunSuccessMapsToDrawOutcomeWithRunAttemptedEvent() {
+    void testRunSuccessMapsToEscapedOutcomeWithRunAttemptedEvent() {
         Battle battle = Battle.createWildBattle("b-run", player, wildWeak);
         engine.startBattle(battle);
+
+        assertTrue(engine.getBattleResult(battle).getEvents().stream()
+                .anyMatch(e -> e.getEventType().equals(BattleEvent.TYPE_BATTLE_STARTED)));
 
         BattleResult result = engine.resolveTurn(
                 battle,
@@ -136,13 +140,13 @@ public class DefaultBattleEngineTest {
         );
 
         assertEquals(BattleState.FINISHED, result.getState());
-        assertEquals(BattleOutcome.DRAW, result.getOutcome());
+        assertEquals(BattleOutcome.ESCAPED, result.getOutcome());
         assertEquals(100, pMon1.getCurrentHp());
         assertTrue(result.getEvents().stream().anyMatch(e -> e.getEventType().equals(BattleEvent.TYPE_RUN_ATTEMPTED)));
     }
 
     @Test
-    void testCaptureSuccessAddsMonsterAndEndsBattleAsPlayerWin() {
+    void testCaptureSuccessAddsMonsterAndEndsBattleAsCaptured() {
         Battle battle = Battle.createWildBattle("b-cap", player, wildWeak);
         engine.startBattle(battle);
 
@@ -153,11 +157,11 @@ public class DefaultBattleEngineTest {
         );
 
         assertEquals(BattleState.FINISHED, result.getState());
-        assertEquals(BattleOutcome.PLAYER_WIN, result.getOutcome());
+        assertEquals(BattleOutcome.CAPTURED, result.getOutcome());
         assertEquals(0, player.getInventory().getItemCount("master_orb"));
         assertTrue(player.getTeam().containsMonster(wildWeak));
-        assertTrue(result.getEvents().stream().anyMatch(e -> e.getEventType().equals(DefaultBattleEngine.EVENT_MONSTER_CAPTURED)));
-        assertTrue(result.getEvents().stream().anyMatch(e -> e.getEventType().equals(BattleEvent.TYPE_BATTLE_WON)));
+        assertTrue(result.getEvents().stream().anyMatch(e -> e.getEventType().equals(BattleEvent.TYPE_MONSTER_CAPTURED)));
+        assertFalse(result.getEvents().stream().anyMatch(e -> e.getEventType().equals(BattleEvent.TYPE_BATTLE_WON)));
     }
 
     @Test
@@ -271,5 +275,37 @@ public class DefaultBattleEngineTest {
         assertEquals(BattleState.FINISHED, t2.getState());
         assertEquals(BattleOutcome.PLAYER_LOSE, t2.getOutcome());
         assertTrue(t2.getEvents().stream().anyMatch(e -> e.getEventType().equals(BattleEvent.TYPE_BATTLE_LOST)));
+    }
+
+    @Test
+    void testSkillInflictsStatusEffectAndEmitsStatusAppliedEvent() {
+        Skill burnSkill = new Skill(
+                "searing_spark",
+                "Searing Spark",
+                Type.FIRE,
+                20,
+                100,
+                15,
+                0,
+                "Inflicts burn",
+                StatusEffect.BURN,
+                100
+        );
+        Species sturdySp = new Species("sp_sturdy", "Bulwark", new Stats(200, 40, 120, 30), List.of(Type.WATER));
+        Monster sturdyEnemy = new Monster("w-sturdy", sturdySp, "Bulwark", 15, 0, sturdySp.getBaseStats(), List.of(enemyHit));
+        Monster caster = new Monster("p-burn", pMon1.getSpecies(), "Caster", 10, 0, pMon1.getStats(), List.of(burnSkill));
+        Trainer casterTrainer = new Trainer("tr-burn", "CasterTrainer", new Team(List.of(caster)), null, new Inventory(), 0, null);
+
+        Battle battle = Battle.createWildBattle("b-status", casterTrainer, sturdyEnemy);
+        engine.startBattle(battle);
+
+        BattleResult result = engine.resolveTurn(
+                battle,
+                BattleAction.createSkillAction("p-burn", "w-sturdy", "searing_spark"),
+                BattleAction.createSkillAction("w-sturdy", "p-burn", "bite")
+        );
+
+        assertEquals(StatusEffect.BURN, sturdyEnemy.getStatusEffect());
+        assertTrue(result.getEvents().stream().anyMatch(e -> e.getEventType().equals(BattleEvent.TYPE_STATUS_APPLIED)));
     }
 }

@@ -7,7 +7,6 @@ import com.monsterra.domain.model.battle.ActionType;
 import com.monsterra.domain.model.battle.Battle;
 import com.monsterra.domain.model.battle.BattleAction;
 import com.monsterra.domain.model.item.Item;
-import com.monsterra.domain.model.item.ItemType;
 import com.monsterra.domain.model.monster.Monster;
 import com.monsterra.domain.model.monster.Skill;
 import com.monsterra.domain.model.monster.StatusEffect;

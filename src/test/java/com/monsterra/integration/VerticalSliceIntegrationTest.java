@@ -236,7 +236,9 @@ class VerticalSliceIntegrationTest {
 
         GameSessionUseCase.TurnOutcome outcome = session.executeBattleTurn(throwMasterOrb);
         assertTrue(outcome.captured());
-        assertEquals(BattleOutcome.PLAYER_WIN, outcome.battleResult().getOutcome());
+        assertEquals(BattleOutcome.CAPTURED, outcome.battleResult().getOutcome());
+        assertNull(outcome.rewardResult());
+        assertEquals(0, state.getTrainer().getTeam().getMembers().getFirst().getExperience());
         assertEquals(6, state.getTrainer().getTeam().size());
         assertEquals(7, state.getTrainer().getCollection().size());
         assertTrue(state.getTrainer().getCollection().contains(wild));

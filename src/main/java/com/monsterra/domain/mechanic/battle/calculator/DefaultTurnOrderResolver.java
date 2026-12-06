@@ -12,7 +12,7 @@ import java.util.Random;
 
 /**
  * Default turn order resolver:
- * 1. ActionType precedence: RUN > SWITCH > ITEM > SKILL
+ * 1. ActionType precedence: SWITCH (3) > ITEM / RUN (2) > SKILL (1)
  * 2. Skill priority (when both actions are SKILL)
  * 3. Effective Speed (factoring PARALYSIS penalty and temporary stat boosts)
  * 4. Seeded random tie-breaker
@@ -77,9 +77,8 @@ public class DefaultTurnOrderResolver implements TurnOrderResolver {
 
     private int actionTier(ActionType type) {
         return switch (type) {
-            case RUN -> 4;
             case SWITCH -> 3;
-            case ITEM -> 2;
+            case ITEM, RUN -> 2;
             case SKILL -> 1;
         };
     }

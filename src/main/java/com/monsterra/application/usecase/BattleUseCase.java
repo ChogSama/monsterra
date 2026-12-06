@@ -6,6 +6,7 @@ import com.monsterra.domain.exception.InvalidActionException;
 import com.monsterra.domain.mechanic.battle.engine.BattleEngine;
 import com.monsterra.domain.model.battle.Battle;
 import com.monsterra.domain.model.battle.BattleAction;
+import com.monsterra.domain.model.battle.BattleEvent;
 import com.monsterra.domain.model.battle.BattleOutcome;
 import com.monsterra.domain.model.battle.BattleResult;
 import com.monsterra.domain.model.item.Inventory;
@@ -135,11 +136,13 @@ public final class BattleUseCase {
 
         try {
             BattleResult result = battleEngine.resolveTurn(activeBattle, action, null);
-            boolean captured = result.getEvents().stream()
-                    .anyMatch(event -> event.getEventType().equals("MONSTER_CAPTURED"));
+            boolean captured = result.getOutcome() == BattleOutcome.CAPTURED
+                    || result.getEvents().stream()
+                            .anyMatch(event -> BattleEvent.TYPE_MONSTER_CAPTURED.equals(event.getEventType()));
             RewardResult rewards = null;
             if (result.isFinished() && result.getOutcome() == BattleOutcome.PLAYER_WIN) {
-                rewards = battleRewardUseCase.processBattleRewards(activeBattle, result);
+                BattleResult fullResult = battleEngine.getBattleResult(activeBattle);
+                rewards = battleRewardUseCase.processBattleRewards(activeBattle, fullResult);
             }
             if (result.isFinished() && activeGameState != null && result.getOutcome() != BattleOutcome.PLAYER_LOSE) {
                 activeGameState.setInventory(activeGameState.getTrainer().getInventory());
