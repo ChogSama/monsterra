@@ -1,0 +1,131 @@
+{
+  "regions": [
+    {
+      "id": "region_starter_valley",
+      "name": "Starter Valley",
+      "description": "The forested heart of Monsterra, guarded by two elemental Gyms and the Valley Warden.",
+      "gymIds": ["gym_verdant", "gym_whisper"],
+      "bossId": "boss_valley_warden",
+      "areaIds": ["area_starter", "area_verdant_trail", "area_whispering_woods"],
+      "unlockedByDefault": true
+    },
+    {
+      "id": "region_highland_reach",
+      "name": "Highland Reach",
+      "description": "Storm-cut cliffs above the valley, home to the final trial of the main story.",
+      "gymIds": ["gym_highland"],
+      "bossId": "boss_skyfall_tyrant",
+      "areaIds": ["area_highland_pass", "area_highland_peak", "area_skyfall_summit"],
+      "unlockedByDefault": false
+    }
+  ],
+  "gyms": [
+    {
+      "id": "gym_verdant",
+      "name": "Verdant Gym",
+      "regionId": "region_starter_valley",
+      "areaId": "area_verdant_trail",
+      "requiredLevel": 5,
+      "requiredBadges": [],
+      "leader": {
+        "id": "leader_fern",
+        "name": "Fern",
+        "title": "Bloom Warden",
+        "team": [
+          { "speciesId": "sp_leafelin", "level": 7 },
+          { "speciesId": "sp_gloomlet", "level": 8 }
+        ]
+      },
+      "badge": {
+        "id": "badge_verdant",
+        "name": "Verdant Badge",
+        "description": "Proof of victory over Gym Leader Fern.",
+        "statBoost": "+5% Grass-type damage"
+      },
+      "unlockAreaIds": []
+    },
+    {
+      "id": "gym_whisper",
+      "name": "Whisper Gym",
+      "regionId": "region_starter_valley",
+      "areaId": "area_whispering_woods",
+      "requiredLevel": 7,
+      "requiredBadges": ["badge_verdant"],
+      "leader": {
+        "id": "leader_nyx",
+        "name": "Nyx",
+        "title": "Keeper of Dusk",
+        "team": [
+          { "speciesId": "sp_nyxkit", "level": 9 },
+          { "speciesId": "sp_lunarach", "level": 10 }
+        ]
+      },
+      "badge": {
+        "id": "badge_whisper",
+        "name": "Whisper Badge",
+        "description": "Proof of victory over Gym Leader Nyx.",
+        "statBoost": "+5% Dark-type damage"
+      },
+      "unlockAreaIds": []
+    },
+    {
+      "id": "gym_highland",
+      "name": "Highland Gym",
+      "regionId": "region_highland_reach",
+      "areaId": "area_highland_pass",
+      "requiredLevel": 10,
+      "requiredBadges": ["badge_verdant", "badge_whisper"],
+      "leader": {
+        "id": "leader_garrick",
+        "name": "Garrick",
+        "title": "Stormbreaker",
+        "team": [
+          { "speciesId": "sp_ignisaur", "level": 12 },
+          { "speciesId": "sp_noctraven", "level": 13 }
+        ]
+      },
+      "badge": {
+        "id": "badge_highland",
+        "name": "Highland Badge",
+        "description": "Proof of victory over Gym Leader Garrick.",
+        "statBoost": "+5% Fire-type damage"
+      },
+      "unlockAreaIds": ["area_highland_peak"]
+    }
+  ],
+  "bosses": [
+    {
+      "id": "boss_valley_warden",
+      "name": "Valley Warden",
+      "title": "Guardian of the Verdant Valley",
+      "regionId": "region_starter_valley",
+      "areaId": "area_whispering_woods",
+      "requiredBadges": ["badge_verdant", "badge_whisper"],
+      "team": [
+        { "speciesId": "sp_lunarach", "level": 12 },
+        { "speciesId": "sp_wraithlux", "level": 12 }
+      ],
+      "unlockAreaIds": ["area_highland_pass", "area_highland_peak"],
+      "unlockRegionIds": ["region_highland_reach"],
+      "storyStepReward": 2,
+      "finalBoss": false
+    },
+    {
+      "id": "boss_skyfall_tyrant",
+      "name": "Skyfall Tyrant",
+      "title": "Sovereign of the Storm Peak",
+      "regionId": "region_highland_reach",
+      "areaId": "area_highland_peak",
+      "requiredBadges": ["badge_highland"],
+      "team": [
+        { "speciesId": "sp_wraithlux", "level": 15 },
+        { "speciesId": "sp_tidalon", "level": 15 },
+        { "speciesId": "sp_noctraven", "level": 16 }
+      ],
+      "unlockAreaIds": ["area_skyfall_summit"],
+      "unlockRegionIds": [],
+      "storyStepReward": 3,
+      "finalBoss": true
+    }
+  ]
+}

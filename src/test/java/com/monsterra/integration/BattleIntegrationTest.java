@@ -5,6 +5,7 @@ import com.monsterra.application.session.GameSessionUseCase;
 import com.monsterra.application.usecase.BattleRewardUseCase;
 import com.monsterra.application.usecase.CollectionService;
 import com.monsterra.application.usecase.EncounterService;
+import com.monsterra.application.usecase.GymProgressionUseCase;
 import com.monsterra.application.usecase.ProgressionUseCase;
 import com.monsterra.domain.exception.InvalidActionException;
 import com.monsterra.domain.mechanic.battle.ai.AdaptiveBattleAI;
@@ -89,6 +90,7 @@ class BattleIntegrationTest {
         SqliteSaveAdapter saveAdapter = new SqliteSaveAdapter(dbPath, catalog, progression);
         MonsterFactory factory = new MonsterFactory(progression);
         EncounterService encounter = new EncounterService(catalog.getSpeciesRegistry(), factory, fixedRandom);
+        GymProgressionUseCase gymProgression = new GymProgressionUseCase(catalog, factory);
 
         return new GameSessionUseCase(
                 catalog,
@@ -99,7 +101,8 @@ class BattleIntegrationTest {
                 ai,
                 saveAdapter,
                 encounter,
-                factory
+                factory,
+                gymProgression
         );
     }
 

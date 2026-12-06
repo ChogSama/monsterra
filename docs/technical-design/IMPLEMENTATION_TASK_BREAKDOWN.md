@@ -514,8 +514,8 @@ Tất cả task khởi tạo ở trạng thái `Todo`. Trạng thái phải đư
 | E06A | Auto Save and recovery | UI/Architecture Lead | E05, E06 | P1 | Auto Save | Todo |
 | X01 | Capture system | Battle System Lead + Monster & Progression Lead | Battle contract, Monster models | P1 | Capture service | Todo |
 | X02 | Inventory and item usage | Monster & Progression Lead + UI/Architecture Lead | GameState, item contract | P1 | Inventory module | Todo |
-| X03 | Gym and Badge progression | Game & Gameplay Lead + Battle System Lead + Monster & Progression Lead | Battle result, progression | P1 | Gym progression | Todo |
-| X04 | Region unlock and completion | Game & Gameplay Lead + Monster & Progression Lead + UI/Architecture Lead | Reward/progression contract | P1 | World progression | Todo |
+| X03 | Gym and Badge progression | Game & Gameplay Lead + Battle System Lead + Monster & Progression Lead | Battle result, progression | P1 | Gym progression | Done |
+| X04 | Region unlock and completion | Game & Gameplay Lead + Monster & Progression Lead + UI/Architecture Lead | Reward/progression contract | P1 | World progression | Done |
 | X05 | UI expansion | UI/Architecture Lead | Expansion services | P1 | Extended UI | Todo |
 | X06 | Integration and regression testing | Game & Gameplay Lead + team | Expansion tasks | P1 | Test results | Todo |
 | R01 | Full build/test stabilization | UI/Architecture Lead + team | Core and expansion tasks | P0 | Release candidate | Todo |
@@ -871,9 +871,9 @@ Mỗi thành viên nên cập nhật:
 - [ ] Capture.
 - [ ] Inventory.
 - [ ] Evolution.
-- [ ] Gym và Badge.
+- [x] Gym và Badge.
 - [ ] Boss AI.
-- [ ] Region Unlock.
+- [x] Region Unlock.
 - [ ] Auto Save.
 
 ### Release

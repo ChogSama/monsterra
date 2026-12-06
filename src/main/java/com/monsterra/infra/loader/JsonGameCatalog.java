@@ -16,7 +16,12 @@ import com.monsterra.domain.model.monster.Species;
 import com.monsterra.domain.model.monster.Stats;
 import com.monsterra.domain.model.monster.Tier;
 import com.monsterra.domain.model.monster.Type;
+import com.monsterra.domain.model.gym.Badge;
 import com.monsterra.domain.model.world.AreaDefinition;
+import com.monsterra.domain.model.world.BossDefinition;
+import com.monsterra.domain.model.world.GymDefinition;
+import com.monsterra.domain.model.world.MemberSpec;
+import com.monsterra.domain.model.world.RegionDefinition;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -24,48 +29,71 @@ import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
 /**
- * Loads, validates, and serves static game catalog data (skills, species, starters, and areas)
- * from read-only classpath resources.
+ * Loads, validates, and serves static game catalog data (skills, species, starters, areas,
+ * regions, Gyms, and Bosses) from read-only classpath resources.
  */
 public class JsonGameCatalog implements GameCatalog {
 
     public static final String DEFAULT_SPECIES_RESOURCE = "/data/entity/species.json";
     public static final String DEFAULT_AREAS_RESOURCE = "/data/map/areas.json";
+    public static final String DEFAULT_PROGRESSION_RESOURCE = "/data/map/progression.json";
 
     private final Map<String, Skill> skillsById;
     private final SpeciesRegistry speciesRegistry;
     private final List<Species> starterSpecies;
     private final Map<String, AreaDefinition> areasById;
+    private final Map<String, GymDefinition> gymsById;
+    private final Map<String, BossDefinition> bossesById;
+    private final Map<String, RegionDefinition> regionsById;
 
     private JsonGameCatalog(
             Map<String, Skill> skillsById,
             SpeciesRegistry speciesRegistry,
             List<Species> starterSpecies,
-            Map<String, AreaDefinition> areasById
+            Map<String, AreaDefinition> areasById,
+            Map<String, GymDefinition> gymsById,
+            Map<String, BossDefinition> bossesById,
+            Map<String, RegionDefinition> regionsById
     ) {
         this.skillsById = Map.copyOf(skillsById);
         this.speciesRegistry = speciesRegistry;
         this.starterSpecies = List.copyOf(starterSpecies);
         this.areasById = Map.copyOf(areasById);
+        this.gymsById = Collections.unmodifiableMap(new LinkedHashMap<>(gymsById));
+        this.bossesById = Collections.unmodifiableMap(new LinkedHashMap<>(bossesById));
+        this.regionsById = Collections.unmodifiableMap(new LinkedHashMap<>(regionsById));
     }
 
     /**
      * Loads and validates the default game catalog from classpath JSON resources.
      */
     public static JsonGameCatalog loadDefault() {
-        return loadFromResources(DEFAULT_SPECIES_RESOURCE, DEFAULT_AREAS_RESOURCE);
+        return loadFromResources(DEFAULT_SPECIES_RESOURCE, DEFAULT_AREAS_RESOURCE, DEFAULT_PROGRESSION_RESOURCE);
+    }
+
+    /**
+     * Loads and validates game catalog data from the given classpath resource paths,
+     * using the default progression resource.
+     */
+    public static JsonGameCatalog loadFromResources(String speciesResourcePath, String areasResourcePath) {
+        return loadFromResources(speciesResourcePath, areasResourcePath, DEFAULT_PROGRESSION_RESOURCE);
     }
 
     /**
      * Loads and validates game catalog data from the given classpath resource paths.
      */
-    public static JsonGameCatalog loadFromResources(String speciesResourcePath, String areasResourcePath) {
+    public static JsonGameCatalog loadFromResources(
+            String speciesResourcePath,
+            String areasResourcePath,
+            String progressionResourcePath
+    ) {
         Gson gson = new GsonBuilder().create();
         SpeciesFileDto speciesFile = readJson(gson, speciesResourcePath, SpeciesFileDto.class);
         AreasFileDto areasFile = readJson(gson, areasResourcePath, AreasFileDto.class);
@@ -76,8 +104,12 @@ public class JsonGameCatalog implements GameCatalog {
 
         List<Species> starters = resolveStarters(speciesFile, registry);
         Map<String, AreaDefinition> areas = parseAreas(areasFile, registry);
+        ProgressionData progression = progressionResourcePath == null || progressionResourcePath.isBlank()
+                ? ProgressionData.empty()
+                : parseProgression(readJson(gson, progressionResourcePath, ProgressionFileDto.class), registry, areas);
 
-        return new JsonGameCatalog(skills, registry, starters, areas);
+        return new JsonGameCatalog(skills, registry, starters, areas,
+                progression.gymsById(), progression.bossesById(), progression.regionsById());
     }
 
     private static <T> T readJson(Gson gson, String resourcePath, Class<T> type) {
@@ -269,6 +301,203 @@ public class JsonGameCatalog implements GameCatalog {
         return map;
     }
 
+    private static ProgressionData parseProgression(
+            ProgressionFileDto dto,
+            SpeciesRegistry registry,
+            Map<String, AreaDefinition> areas
+    ) {
+        if (dto == null) {
+            return ProgressionData.empty();
+        }
+        Map<String, GymDefinition> gyms = new LinkedHashMap<>();
+        Map<String, Badge> badgesById = new LinkedHashMap<>();
+        if (dto.gyms != null) {
+            for (GymDto gymDto : dto.gyms) {
+                if (gymDto == null || gymDto.id == null || gymDto.id.isBlank()) {
+                    throw new GameException("Gym seed data is missing an ID.");
+                }
+                if (gyms.containsKey(gymDto.id)) {
+                    throw new GameException("Duplicate Gym ID in seed data: " + gymDto.id);
+                }
+                if (gymDto.badge == null || gymDto.badge.id == null || gymDto.badge.id.isBlank()) {
+                    throw new GameException("Gym '" + gymDto.id + "' is missing a Badge reward.");
+                }
+                if (badgesById.containsKey(gymDto.badge.id)) {
+                    throw new GameException("Duplicate Badge ID in seed data: " + gymDto.badge.id);
+                }
+                if (gymDto.areaId == null || !areas.containsKey(gymDto.areaId)) {
+                    throw new GameException("Gym '" + gymDto.id + "' references unknown area: " + gymDto.areaId);
+                }
+                if (gymDto.leader == null) {
+                    throw new GameException("Gym '" + gymDto.id + "' is missing a leader.");
+                }
+                List<MemberSpec> team = parseTeam(gymDto.leader.team, registry, "Gym '" + gymDto.id + "'");
+                Badge badge = new Badge(
+                        gymDto.badge.id,
+                        gymDto.badge.name,
+                        gymDto.badge.description,
+                        gymDto.badge.statBoost
+                );
+                badgesById.put(badge.getId(), badge);
+                GymDefinition gym = new GymDefinition(
+                        gymDto.id,
+                        gymDto.name,
+                        gymDto.regionId,
+                        gymDto.areaId,
+                        gymDto.requiredLevel,
+                        gymDto.requiredBadges,
+                        gymDto.leader.id,
+                        gymDto.leader.name,
+                        gymDto.leader.title,
+                        team,
+                        badge,
+                        gymDto.unlockAreaIds
+                );
+                validateUnlockAreas(gym.getId(), gym.getUnlockAreaIds(), areas);
+                gyms.put(gym.getId(), gym);
+            }
+        }
+
+        Map<String, BossDefinition> bosses = new LinkedHashMap<>();
+        if (dto.bosses != null) {
+            for (BossDto bossDto : dto.bosses) {
+                if (bossDto == null || bossDto.id == null || bossDto.id.isBlank()) {
+                    throw new GameException("Boss seed data is missing an ID.");
+                }
+                if (bosses.containsKey(bossDto.id)) {
+                    throw new GameException("Duplicate Boss ID in seed data: " + bossDto.id);
+                }
+                if (bossDto.areaId == null || !areas.containsKey(bossDto.areaId)) {
+                    throw new GameException("Boss '" + bossDto.id + "' references unknown area: " + bossDto.areaId);
+                }
+                List<MemberSpec> team = parseTeam(bossDto.team, registry, "Boss '" + bossDto.id + "'");
+                BossDefinition boss = new BossDefinition(
+                        bossDto.id,
+                        bossDto.name,
+                        bossDto.title,
+                        bossDto.regionId,
+                        bossDto.areaId,
+                        bossDto.requiredBadges,
+                        team,
+                        bossDto.unlockAreaIds,
+                        bossDto.unlockRegionIds,
+                        bossDto.storyStepReward,
+                        bossDto.finalBoss
+                );
+                validateUnlockAreas(boss.getId(), boss.getUnlockAreaIds(), areas);
+                bosses.put(boss.getId(), boss);
+            }
+        }
+
+        Map<String, RegionDefinition> regions = new LinkedHashMap<>();
+        if (dto.regions != null) {
+            for (RegionDto regionDto : dto.regions) {
+                if (regionDto == null || regionDto.id == null || regionDto.id.isBlank()) {
+                    throw new GameException("Region seed data is missing an ID.");
+                }
+                if (regions.containsKey(regionDto.id)) {
+                    throw new GameException("Duplicate Region ID in seed data: " + regionDto.id);
+                }
+                if (regionDto.gymIds != null) {
+                    for (String gymId : regionDto.gymIds) {
+                        if (!gyms.containsKey(gymId)) {
+                            throw new GameException("Region '" + regionDto.id + "' references unknown Gym: " + gymId);
+                        }
+                    }
+                }
+                if (regionDto.bossId != null && !bosses.containsKey(regionDto.bossId)) {
+                    throw new GameException("Region '" + regionDto.id + "' references unknown Boss: " + regionDto.bossId);
+                }
+                if (regionDto.areaIds != null) {
+                    for (String areaId : regionDto.areaIds) {
+                        if (!areas.containsKey(areaId)) {
+                            throw new GameException("Region '" + regionDto.id + "' references unknown area: " + areaId);
+                        }
+                    }
+                }
+                RegionDefinition region = new RegionDefinition(
+                        regionDto.id,
+                        regionDto.name,
+                        regionDto.description,
+                        regionDto.gymIds,
+                        regionDto.bossId,
+                        regionDto.areaIds,
+                        regionDto.unlockedByDefault
+                );
+                regions.put(region.getId(), region);
+            }
+        }
+
+        for (GymDefinition gym : gyms.values()) {
+            if (!regions.containsKey(gym.getRegionId())) {
+                throw new GameException("Gym '" + gym.getId() + "' references unknown region: " + gym.getRegionId());
+            }
+            for (String badgeId : gym.getRequiredBadges()) {
+                if (!badgesById.containsKey(badgeId)) {
+                    throw new GameException("Gym '" + gym.getId() + "' requires unknown Badge: " + badgeId);
+                }
+            }
+        }
+        for (BossDefinition boss : bosses.values()) {
+            if (!regions.containsKey(boss.getRegionId())) {
+                throw new GameException("Boss '" + boss.getId() + "' references unknown region: " + boss.getRegionId());
+            }
+            for (String badgeId : boss.getRequiredBadges()) {
+                if (!badgesById.containsKey(badgeId)) {
+                    throw new GameException("Boss '" + boss.getId() + "' requires unknown Badge: " + badgeId);
+                }
+            }
+            for (String regionId : boss.getUnlockRegionIds()) {
+                if (!regions.containsKey(regionId)) {
+                    throw new GameException("Boss '" + boss.getId() + "' unlocks unknown region: " + regionId);
+                }
+            }
+        }
+        for (RegionDefinition region : regions.values()) {
+            for (String gymId : region.getGymIds()) {
+                GymDefinition gym = gyms.get(gymId);
+                if (!region.getId().equals(gym.getRegionId())) {
+                    throw new GameException("Region '" + region.getId() + "' lists Gym '" + gymId
+                            + "' that belongs to region '" + gym.getRegionId() + "'.");
+                }
+            }
+            BossDefinition boss = bosses.get(region.getBossId());
+            if (boss == null) {
+                throw new GameException("Region '" + region.getId() + "' has no configured Boss.");
+            }
+            if (!region.getId().equals(boss.getRegionId())) {
+                throw new GameException("Region '" + region.getId() + "' lists Boss '" + boss.getId()
+                        + "' that belongs to region '" + boss.getRegionId() + "'.");
+            }
+        }
+
+        return new ProgressionData(gyms, bosses, regions);
+    }
+
+    private static List<MemberSpec> parseTeam(List<MemberDto> team, SpeciesRegistry registry, String owner) {
+        if (team == null || team.isEmpty()) {
+            throw new GameException(owner + " must define at least one team member.");
+        }
+        List<MemberSpec> members = new ArrayList<>();
+        for (MemberDto member : team) {
+            if (member == null || member.speciesId == null || registry.findById(member.speciesId).isEmpty()) {
+                throw new GameException(owner + " references unknown species: "
+                        + (member == null ? "null" : member.speciesId));
+            }
+            members.add(new MemberSpec(member.speciesId, member.level));
+        }
+        return List.copyOf(members);
+    }
+
+    private static void validateUnlockAreas(String ownerId, List<String> unlockAreaIds, Map<String, AreaDefinition> areas) {
+        for (String areaId : unlockAreaIds) {
+            if (!areas.containsKey(areaId)) {
+                throw new GameException("'" + ownerId + "' unlocks unknown area: " + areaId);
+            }
+        }
+    }
+
+
     @Override
     public SpeciesRegistry getSpeciesRegistry() {
         return speciesRegistry;
@@ -311,6 +540,45 @@ public class JsonGameCatalog implements GameCatalog {
     @Override
     public List<AreaDefinition> getAllAreas() {
         return List.copyOf(areasById.values());
+    }
+
+    @Override
+    public Optional<GymDefinition> findGymById(String gymId) {
+        if (gymId == null || gymId.isBlank()) {
+            return Optional.empty();
+        }
+        return Optional.ofNullable(gymsById.get(gymId));
+    }
+
+    @Override
+    public List<GymDefinition> getAllGyms() {
+        return List.copyOf(gymsById.values());
+    }
+
+    @Override
+    public Optional<BossDefinition> findBossById(String bossId) {
+        if (bossId == null || bossId.isBlank()) {
+            return Optional.empty();
+        }
+        return Optional.ofNullable(bossesById.get(bossId));
+    }
+
+    @Override
+    public List<BossDefinition> getAllBosses() {
+        return List.copyOf(bossesById.values());
+    }
+
+    @Override
+    public Optional<RegionDefinition> findRegionById(String regionId) {
+        if (regionId == null || regionId.isBlank()) {
+            return Optional.empty();
+        }
+        return Optional.ofNullable(regionsById.get(regionId));
+    }
+
+    @Override
+    public List<RegionDefinition> getAllRegions() {
+        return List.copyOf(regionsById.values());
     }
 
     private static final class SpeciesFileDto {
@@ -427,5 +695,76 @@ public class JsonGameCatalog implements GameCatalog {
     private static final class EncounterDto {
         String speciesId;
         int weight;
+    }
+
+    private record ProgressionData(
+            Map<String, GymDefinition> gymsById,
+            Map<String, BossDefinition> bossesById,
+            Map<String, RegionDefinition> regionsById
+    ) {
+        private static ProgressionData empty() {
+            return new ProgressionData(Map.of(), Map.of(), Map.of());
+        }
+    }
+
+    private static final class ProgressionFileDto {
+        List<RegionDto> regions;
+        List<GymDto> gyms;
+        List<BossDto> bosses;
+    }
+
+    private static final class RegionDto {
+        String id;
+        String name;
+        String description;
+        List<String> gymIds;
+        String bossId;
+        List<String> areaIds;
+        boolean unlockedByDefault;
+    }
+
+    private static final class GymDto {
+        String id;
+        String name;
+        String regionId;
+        String areaId;
+        int requiredLevel;
+        List<String> requiredBadges;
+        LeaderDto leader;
+        BadgeDto badge;
+        List<String> unlockAreaIds;
+    }
+
+    private static final class LeaderDto {
+        String id;
+        String name;
+        String title;
+        List<MemberDto> team;
+    }
+
+    private static final class BossDto {
+        String id;
+        String name;
+        String title;
+        String regionId;
+        String areaId;
+        List<String> requiredBadges;
+        List<MemberDto> team;
+        List<String> unlockAreaIds;
+        List<String> unlockRegionIds;
+        int storyStepReward;
+        boolean finalBoss;
+    }
+
+    private static final class MemberDto {
+        String speciesId;
+        int level;
+    }
+
+    private static final class BadgeDto {
+        String id;
+        String name;
+        String description;
+        String statBoost;
     }
 }

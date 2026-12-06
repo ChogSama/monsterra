@@ -1482,6 +1482,9 @@ public final class BattleScreen {
                 }
             }
         }
+        if (outcome.progressionOutcome() != null && outcome.progressionOutcome().message() != null) {
+            text += " " + outcome.progressionOutcome().message();
+        }
         return text;
     }
 
