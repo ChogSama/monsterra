@@ -91,12 +91,15 @@ public class TeamTest {
         Team team = new Team();
         Monster m1 = new Monster("m-1", testSpecies, 10);
         Monster m2 = new Monster("m-2", testSpecies, 10);
+        Monster m3 = new Monster("m-3", testSpecies, 10);
         team.addMonster(m1);
         team.addMonster(m2);
+        team.addMonster(m3);
+        assertTrue(team.switchActiveMonster(m3));
 
         assertTrue(team.removeMonster(m1));
-        assertEquals(1, team.size());
-        assertEquals(m2, team.getActiveMonster());
+        assertEquals(2, team.size());
+        assertEquals(m3, team.getActiveMonster());
         assertFalse(team.containsMonster(m1));
     }
 }

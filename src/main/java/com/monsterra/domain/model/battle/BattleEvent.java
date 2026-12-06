@@ -6,6 +6,7 @@ import java.util.Objects;
  * Represents a domain event generated during turn execution in Battle.
  */
 public class BattleEvent {
+    public static final String TYPE_BATTLE_STARTED = "BATTLE_STARTED";
     public static final String TYPE_DAMAGE_DEALT = "DAMAGE_DEALT";
     public static final String TYPE_HEAL = "HEAL";
     public static final String TYPE_MONSTER_DEFEATED = "MONSTER_DEFEATED";
@@ -15,10 +16,13 @@ public class BattleEvent {
     public static final String TYPE_STATUS_REMOVED = "STATUS_REMOVED";
     public static final String TYPE_SHIELD_ABSORBED = "SHIELD_ABSORBED";
     public static final String TYPE_ITEM_USED = "ITEM_USED";
+    public static final String TYPE_MONSTER_CAPTURED = "MONSTER_CAPTURED";
     public static final String TYPE_ESCAPE_ATTEMPTED = "ESCAPE_ATTEMPTED";
+    public static final String TYPE_ACTION_BLOCKED = "ACTION_BLOCKED";
+    public static final String TYPE_ATTACK_MISSED = "ATTACK_MISSED";
+    public static final String TYPE_ATTACK_IMMUNE = "ATTACK_IMMUNE";
     public static final String TYPE_BATTLE_WON = "BATTLE_WON";
     public static final String TYPE_BATTLE_LOST = "BATTLE_LOST";
-    public static final String TYPE_MONSTER_CAPTURED = "MONSTER_CAPTURED";
 
     private final String eventType;
     private final String sourceMonsterId;

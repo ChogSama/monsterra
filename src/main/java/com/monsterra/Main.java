@@ -14,16 +14,13 @@ import com.monsterra.domain.mechanic.battle.calculator.StandardCaptureCalculator
 import com.monsterra.domain.mechanic.battle.calculator.StandardDamageCalculator;
 import com.monsterra.domain.mechanic.battle.calculator.StandardRunCalculator;
 import com.monsterra.domain.mechanic.battle.engine.DefaultBattleEngine;
-import com.monsterra.domain.mechanic.battle.rules.BattleRulePolicy;
 import com.monsterra.domain.mechanic.battle.rules.DefaultCaptureHandler;
-import com.monsterra.domain.mechanic.battle.rules.InMemoryItemResolver;
 import com.monsterra.domain.mechanic.battle.rules.StatusEffectProcessor;
 import com.monsterra.domain.mechanic.progression.DefaultProgressionService;
 import com.monsterra.domain.mechanic.progression.MonsterFactory;
 import com.monsterra.domain.mechanic.progression.ProgressionService;
-import com.monsterra.domain.model.item.Item;
-import com.monsterra.domain.model.item.ItemType;
 import com.monsterra.infra.loader.JsonGameCatalog;
+import com.monsterra.infra.loader.JsonRuleCatalog;
 import com.monsterra.infra.persistence.SqliteSaveAdapter;
 import com.monsterra.ui.navigation.SceneNavigator;
 import com.monsterra.ui.theme.ThemeManager;
@@ -98,37 +95,19 @@ public class Main extends Application {
 
     private static DefaultBattleEngine createBattleEngine() {
         Random random = new Random();
-        InMemoryItemResolver itemResolver = new InMemoryItemResolver();
-        registerItem(itemResolver, "battle_potion", "Bình Hồi Phục", ItemType.POTION, 20);
-        registerItem(itemResolver, "potion", "Bình Hồi Phục", ItemType.POTION, 20);
-        registerItem(itemResolver, "super_potion", "Bình Hồi Phục Siêu", ItemType.POTION, 50);
-        registerItem(itemResolver, "hyper_potion", "Bình Hồi Phục Tối Thượng", ItemType.POTION, 200);
-        registerItem(itemResolver, "capture_orb", "Bóng MONSTERRA", ItemType.POKEBALL, 35);
-        registerItem(itemResolver, "pokeball", "Bóng MONSTERRA", ItemType.POKEBALL, 35);
-        registerItem(itemResolver, "great_orb", "Đại Bóng MONSTERRA", ItemType.POKEBALL, 50);
-        registerItem(itemResolver, "master_orb", "Siêu Bóng MONSTERRA", ItemType.POKEBALL, 255);
-        registerItem(itemResolver, "status_cure", "Thuốc Giải Trạng Thái", ItemType.STATUS_CURE, 0);
+        JsonRuleCatalog ruleCatalog = JsonRuleCatalog.loadDefault();
 
         return new DefaultBattleEngine(
-                new BattleRulePolicy(),
-                itemResolver,
+                ruleCatalog.getBattleRulePolicy(),
+                ruleCatalog.getItemResolver(),
                 new StandardDamageCalculator(random),
                 new DefaultTurnOrderResolver(random),
                 new StandardCaptureCalculator(random),
                 new StandardRunCalculator(random),
                 new StatusEffectProcessor(random),
                 new DefaultCaptureHandler(),
-                BattleAIFactory.adaptive()
+                BattleAIFactory.adaptive(),
+                random
         );
-    }
-
-    private static void registerItem(
-            InMemoryItemResolver resolver,
-            String id,
-            String name,
-            ItemType type,
-            int effectValue
-    ) {
-        resolver.register(new Item(id, name, type, effectValue));
     }
 }

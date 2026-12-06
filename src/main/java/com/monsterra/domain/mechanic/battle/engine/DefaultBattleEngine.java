@@ -55,9 +55,9 @@ import java.util.Random;
  */
 public class DefaultBattleEngine implements BattleEngine {
     public static final String EVENT_MONSTER_CAPTURED = BattleEvent.TYPE_MONSTER_CAPTURED;
-    public static final String EVENT_ACTION_BLOCKED = "ACTION_BLOCKED";
-    public static final String EVENT_ATTACK_MISSED = "ATTACK_MISSED";
-    public static final String EVENT_ATTACK_IMMUNE = "ATTACK_IMMUNE";
+    public static final String EVENT_ACTION_BLOCKED = BattleEvent.TYPE_ACTION_BLOCKED;
+    public static final String EVENT_ATTACK_MISSED = BattleEvent.TYPE_ATTACK_MISSED;
+    public static final String EVENT_ATTACK_IMMUNE = BattleEvent.TYPE_ATTACK_IMMUNE;
 
     private final BattleActionValidator validator;
     private final TurnOrderResolver turnOrderResolver;
@@ -70,6 +70,7 @@ public class DefaultBattleEngine implements BattleEngine {
     private final ItemResolver itemResolver;
     private final CaptureHandler captureHandler;
     private final BattleAI fallbackAi;
+    private final Random random;
     private final Map<String, BattleSessionContext> sessions = new HashMap<>();
 
     public DefaultBattleEngine() {
@@ -86,7 +87,8 @@ public class DefaultBattleEngine implements BattleEngine {
                 new StandardRunCalculator(random),
                 new StatusEffectProcessor(random),
                 new DefaultCaptureHandler(),
-                null
+                null,
+                random
         );
     }
 
@@ -101,6 +103,32 @@ public class DefaultBattleEngine implements BattleEngine {
             CaptureHandler captureHandler,
             BattleAI fallbackAi
     ) {
+        this(
+                rulePolicy,
+                itemResolver,
+                damageCalculator,
+                turnOrderResolver,
+                captureCalculator,
+                runCalculator,
+                statusEffectProcessor,
+                captureHandler,
+                fallbackAi,
+                new Random()
+        );
+    }
+
+    public DefaultBattleEngine(
+            BattleRulePolicy rulePolicy,
+            ItemResolver itemResolver,
+            DamageCalculator damageCalculator,
+            TurnOrderResolver turnOrderResolver,
+            CaptureCalculator captureCalculator,
+            RunCalculator runCalculator,
+            StatusEffectProcessor statusEffectProcessor,
+            CaptureHandler captureHandler,
+            BattleAI fallbackAi,
+            Random random
+    ) {
         Objects.requireNonNull(rulePolicy, "BattleRulePolicy cannot be null.");
         this.itemResolver = Objects.requireNonNull(itemResolver, "ItemResolver cannot be null.");
         this.validator = new DefaultBattleActionValidator(rulePolicy, itemResolver);
@@ -113,6 +141,7 @@ public class DefaultBattleEngine implements BattleEngine {
         this.victoryConditionEvaluator = new VictoryConditionEvaluator();
         this.legalActionProvider = new LegalActionProvider(validator);
         this.fallbackAi = fallbackAi;
+        this.random = Objects.requireNonNull(random, "Random cannot be null.");
     }
 
     public BattleActionValidator getValidator() {
@@ -121,6 +150,10 @@ public class DefaultBattleEngine implements BattleEngine {
 
     public LegalActionProvider getLegalActionProvider() {
         return legalActionProvider;
+    }
+
+    public ItemResolver getItemResolver() {
+        return itemResolver;
     }
 
     @Override
@@ -166,8 +199,25 @@ public class DefaultBattleEngine implements BattleEngine {
         }
 
         battle.setState(BattleState.PLAYER_TURN);
-        sessions.put(battle.getId(), new BattleSessionContext());
+        BattleSessionContext context = new BattleSessionContext();
+        Monster enemyActive = battle.getEnemyActiveMonster();
+        context.addEvents(List.of(new BattleEvent(
+                BattleEvent.TYPE_BATTLE_STARTED,
+                playerActive.getId(),
+                enemyActive != null ? enemyActive.getId() : null,
+                battle.getPlayerTrainer().getName() + " entered battle with " + playerActive.getNickname() + "!"
+        )));
+        sessions.put(battle.getId(), context);
         return battle;
+    }
+
+    /**
+     * Releases transient session state after post-battle processing has finished.
+     */
+    public void releaseBattleSession(String battleId) {
+        if (battleId != null) {
+            sessions.remove(battleId);
+        }
     }
 
     @Override
@@ -773,9 +823,7 @@ public class DefaultBattleEngine implements BattleEngine {
                         owner.getName() + " used " + item.getName() + " on " + actor.getNickname() + "!"
                 ));
             }
-            case POKEBALL -> {
-                throw new InvalidActionException("Catch items must use the Catch action.");
-            }
+            case POKEBALL -> throw new InvalidActionException("Catch items must use the Catch action.");
             case KEY_ITEM -> throw new InvalidActionException("Key items cannot be used in battle.");
         }
     }

@@ -120,7 +120,7 @@ public class BattleRewardUseCase {
         }
 
         Trainer trainer = battle.getPlayerTrainer();
-        List<Monster> defeatedEnemies = findDefeatedEnemies(battle);
+        List<Monster> defeatedEnemies = findDefeatedEnemies(battle, result);
         int experienceYield = defeatedEnemies.stream()
                 .mapToInt(monster -> BattleRewardRules.calculateExperienceYield(
                         monster.getSpecies().getTier(), monster.getLevel()))
@@ -173,16 +173,27 @@ public class BattleRewardUseCase {
     }
 
 
-    private static List<Monster> findDefeatedEnemies(Battle battle) {
+    private static List<Monster> findDefeatedEnemies(Battle battle, BattleResult result) {
+        Set<String> defeatedIds = new HashSet<>();
+        if (result != null) {
+            for (BattleEvent event : result.getEvents()) {
+                if (BattleEvent.TYPE_MONSTER_DEFEATED.equals(event.getEventType())
+                        && event.getTargetMonsterId() != null) {
+                    defeatedIds.add(event.getTargetMonsterId());
+                }
+            }
+        }
         if (battle.isWild()) {
             Monster wildMonster = battle.getWildMonster();
-            return wildMonster != null && wildMonster.isFainted() ? List.of(wildMonster) : List.of();
+            return wildMonster != null && (wildMonster.isFainted() || defeatedIds.contains(wildMonster.getId()))
+                    ? List.of(wildMonster)
+                    : List.of();
         }
         if (battle.getEnemyTrainer() == null) {
             return List.of();
         }
         return battle.getEnemyBattleTeam().getMembers().stream()
-                .filter(Monster::isFainted)
+                .filter(monster -> monster.isFainted() || defeatedIds.contains(monster.getId()))
                 .toList();
     }
 

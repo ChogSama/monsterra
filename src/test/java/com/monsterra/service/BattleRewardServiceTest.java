@@ -241,6 +241,46 @@ class BattleRewardServiceTest {
         assertEquals(2, BattleRewardRules.calculateExperienceCandies(2_000));
     }
 
+    @Test
+    void captureAndEscapeGrantNoVictoryRewards() {
+        Monster wild = new Monster("w-1", species, 8);
+        Battle battle = Battle.createWildBattle("b-8", player, wild);
+
+        RewardResult captured = rewardService.processBattleRewards(
+                battle,
+                new BattleResult(BattleState.FINISHED, BattleOutcome.CAPTURED, List.of(skillEvent(active, wild)))
+        );
+        RewardResult escaped = rewardService.processBattleRewards(
+                battle,
+                new BattleResult(BattleState.FINISHED, BattleOutcome.ESCAPED, List.of(skillEvent(active, wild)))
+        );
+
+        assertFalse(captured.isRewarded());
+        assertFalse(escaped.isRewarded());
+        assertEquals(0, active.getExperience());
+        assertEquals(0, player.getMoney());
+    }
+
+    @Test
+    void trainerVictorySumsExperienceAcrossDefeatedEnemies() {
+        Trainer enemy = new Trainer("e-multi", "Ace");
+        Monster e1 = new Monster("e-m-1", species, 4);
+        Monster e2 = new Monster("e-m-2", species, 6);
+        enemy.getTeam().addMonster(e1);
+        enemy.getTeam().addMonster(e2);
+        Battle battle = Battle.createTrainerBattle("b-9", BattleType.TRAINER, player, enemy);
+        battle.getEnemyBattleTeam().findMonsterById(e1.getId()).orElseThrow().setCurrentHp(0);
+        battle.getEnemyBattleTeam().findMonsterById(e2.getId()).orElseThrow().setCurrentHp(0);
+
+        RewardResult reward = rewardService.processBattleRewards(battle, win(List.of(skillEvent(active, e1))));
+
+        // Lv.4 COMMON (114) + Lv.6 COMMON (125) = 239 EXP Yield -> 1 EXP Candy, 239 Gold
+        assertEquals(239, reward.getExperienceAwarded());
+        assertEquals(1, reward.getExperienceCandiesAwarded());
+        assertEquals(239, reward.getMoneyAwarded());
+        assertEquals(0, active.getExperience());
+    }
+
     private static BattleResult win(List<BattleEvent> events) {
         return new BattleResult(BattleState.FINISHED, BattleOutcome.PLAYER_WIN, events);
     }

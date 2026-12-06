@@ -4,6 +4,8 @@ import com.monsterra.ui.controller.MainMenuController;
 import com.monsterra.common.settings.GameSettings;
 import com.monsterra.application.session.ApplicationState;
 import com.monsterra.application.session.GameSessionUseCase;
+import com.monsterra.domain.model.monster.Monster;
+import com.monsterra.domain.state.GameState;
 import com.monsterra.ui.component.MenuMotion;
 import com.monsterra.ui.component.UiComponents;
 import com.monsterra.ui.overworld.OverworldEvents;
@@ -189,8 +191,24 @@ public class SceneNavigator {
             String areaId
     ) {
         closeModal();
-        Runnable returnToOverworld = () -> navigateToGameWorld(
-                slotId, slotTitle, trainerName, starterName, starterElement, starterSpritePath);
+        Runnable returnToOverworld = () -> {
+            String resolvedTrainer = trainerName;
+            String resolvedLeadName = starterName;
+            String resolvedElement = starterElement;
+            String resolvedSprite = starterSpritePath;
+            if (sessionService != null && sessionService.getCurrentGameState() != null) {
+                GameState gs = sessionService.getCurrentGameState();
+                resolvedTrainer = gs.getTrainer().getName();
+                Monster lead = sessionService.getLeadMonster();
+                if (lead != null) {
+                    resolvedLeadName = lead.getNickname();
+                    resolvedElement = BattleScreen.elementLabelFor(lead.getTypes());
+                    resolvedSprite = "/media/image/monsters/" + BattleScreen.speciesKeyForMonster(lead) + "/front.png";
+                }
+            }
+            navigateToGameWorld(
+                    slotId, slotTitle, resolvedTrainer, resolvedLeadName, resolvedElement, resolvedSprite);
+        };
         if (sessionService != null && sessionService.getCurrentGameState() != null
                 && sessionService.getApplicationState() == ApplicationState.EXPLORATION) {
             sessionService.startWildBattleForOverworldArea(areaId);

@@ -27,6 +27,7 @@ public class InMemoryItemResolver implements ItemResolver {
     }
 
     private void registerDefaults() {
+        register(new Item("battle_potion", "Battle Potion", "Restores 20 HP.", ItemType.POTION, 20, 100));
         register(new Item("potion", "Potion", "Restores 20 HP.", ItemType.POTION, 20, 100));
         register(new Item("potion_super", "Super Potion", "Restores 50 HP.", ItemType.POTION, 50, 300));
         register(new Item("super_potion", "Super Potion", "Restores 50 HP.", ItemType.POTION, 50, 300));

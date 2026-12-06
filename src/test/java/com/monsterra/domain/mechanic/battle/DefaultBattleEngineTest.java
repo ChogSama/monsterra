@@ -451,6 +451,9 @@ public class DefaultBattleEngineTest {
         Battle battle = Battle.createWildBattle("b-escape", player, wildWeak);
         engine.startBattle(battle);
 
+        assertTrue(engine.getBattleResult(battle).getEvents().stream()
+                .anyMatch(e -> e.getEventType().equals(BattleEvent.TYPE_BATTLE_STARTED)));
+
         BattleResult result = engine.resolveTurn(
                 battle,
                 BattleAction.createEscapeAction("p-1"),
@@ -481,7 +484,7 @@ public class DefaultBattleEngineTest {
         assertNotSame(battle.getWildMonster(), player.getTeam().findMonsterById(wildWeak.getId()).orElseThrow());
         assertEquals(1, player.getTeam().findMonsterById(wildWeak.getId()).orElseThrow().getLevel());
         assertFalse(wildWeak.isFainted());
-        assertTrue(result.getEvents().stream().anyMatch(e -> e.getEventType().equals(DefaultBattleEngine.EVENT_MONSTER_CAPTURED)));
+        assertTrue(result.getEvents().stream().anyMatch(e -> e.getEventType().equals(BattleEvent.TYPE_MONSTER_CAPTURED)));
         assertFalse(result.getEvents().stream().anyMatch(e -> e.getEventType().equals(BattleEvent.TYPE_BATTLE_WON)));
     }
 
@@ -599,5 +602,44 @@ public class DefaultBattleEngineTest {
         assertEquals(BattleState.FINISHED, t2.getState());
         assertEquals(BattleOutcome.PLAYER_LOSE, t2.getOutcome());
         assertTrue(t2.getEvents().stream().anyMatch(e -> e.getEventType().equals(BattleEvent.TYPE_BATTLE_LOST)));
+    }
+
+    @Test
+    void testSkillInflictsStatusEffectAndEmitsStatusAppliedEvent() {
+        Skill burnSkill = new Skill(
+                "searing_spark",
+                "Searing Spark",
+                Type.FIRE,
+                20,
+                100,
+                "Inflicts burn",
+                SkillSlot.SIGNATURE_SKILL,
+                SkillCategory.ATTACK,
+                0,
+                List.of(new SkillEffect(
+                        SkillEffectCategory.STATUS_CONDITION,
+                        SkillEffectModifier.BURN,
+                        SkillEffectTarget.ENEMY,
+                        100,
+                        0,
+                        2
+                ))
+        );
+        Species sturdySp = new Species("sp_sturdy", "Bulwark", new Stats(200, 40, 120, 30), List.of(Type.WATER));
+        Monster sturdyEnemy = new Monster("w-sturdy", sturdySp, "Bulwark", 15, 0, sturdySp.getBaseStats(), List.of(enemyHit));
+        Monster caster = new Monster("p-burn", pMon1.getSpecies(), "Caster", 10, 0, pMon1.getStats(), List.of(burnSkill));
+        Trainer casterTrainer = new Trainer("tr-burn", "CasterTrainer", new Team(List.of(caster)), null, new Inventory(), 0, null);
+
+        Battle battle = Battle.createWildBattle("b-status", casterTrainer, sturdyEnemy);
+        engine.startBattle(battle);
+
+        BattleResult result = engine.resolveTurn(
+                battle,
+                BattleAction.createSkillAction("p-burn", "w-sturdy", "searing_spark"),
+                BattleAction.createSkillAction("w-sturdy", "p-burn", "bite")
+        );
+
+        assertTrue(battle.getEnemyActiveMonster().hasStatusEffect(StatusEffect.BURN));
+        assertTrue(result.getEvents().stream().anyMatch(e -> e.getEventType().equals(BattleEvent.TYPE_STATUS_APPLIED)));
     }
 }

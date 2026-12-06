@@ -1,0 +1,7 @@
+{
+  "allowBossRun": false,
+  "allowBossItems": true,
+  "allowTrainerRun": false,
+  "captureAllowedBattleTypes": ["WILD"],
+  "runAllowedBattleTypes": ["WILD"]
+}

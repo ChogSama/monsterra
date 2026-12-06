@@ -134,15 +134,17 @@ public final class BattleUseCase {
 
         try {
             BattleResult result = battleEngine.resolveTurn(activeBattle, action, null);
-            boolean captured = result.getEvents().stream()
-                    .anyMatch(event -> event.getEventType().equals(BattleEvent.TYPE_MONSTER_CAPTURED));
+            boolean captured = result.getOutcome() == BattleOutcome.CAPTURED
+                    || result.getEvents().stream()
+                            .anyMatch(event -> BattleEvent.TYPE_MONSTER_CAPTURED.equals(event.getEventType()));
             RewardResult rewards = null;
             if (result.isFinished()) {
-                battleRewardUseCase.applyOutcomePenalties(activeBattle, result);
+                BattleResult fullResult = battleEngine.getBattleResult(activeBattle);
+                battleRewardUseCase.applyOutcomePenalties(activeBattle, fullResult);
                 if (result.getOutcome() == BattleOutcome.PLAYER_WIN) {
                     rewards = battleRewardUseCase.processBattleRewards(
                             activeBattle,
-                            result,
+                            fullResult,
                             activeGameState != null && activeGameState.getWorldProgress().getStoryStep() > 0);
                 }
                 activeBattle.getPlayerTrainer().getTeam().getMembers().forEach(Monster::fullRestore);

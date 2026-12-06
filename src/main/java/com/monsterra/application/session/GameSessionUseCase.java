@@ -23,9 +23,13 @@ import com.monsterra.domain.model.battle.BattleAction;
 import com.monsterra.domain.model.battle.BattleEvent;
 import com.monsterra.domain.model.battle.BattleOutcome;
 import com.monsterra.domain.model.battle.BattleResult;
+import com.monsterra.domain.model.battle.BattleType;
 import com.monsterra.domain.model.item.Inventory;
+import com.monsterra.domain.model.item.Item;
+import com.monsterra.domain.model.item.ItemType;
 import com.monsterra.domain.model.monster.Monster;
 import com.monsterra.domain.model.monster.Species;
+import com.monsterra.domain.model.monster.StatusEffect;
 import com.monsterra.domain.model.player.Trainer;
 import com.monsterra.domain.model.world.AreaDefinition;
 import com.monsterra.domain.state.GameState;
@@ -33,7 +37,9 @@ import com.monsterra.domain.state.WorldProgress;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
@@ -60,6 +66,31 @@ public class GameSessionUseCase {
             boolean captured,
             boolean recoveredFromDefeat,
             ApplicationState applicationState
+    ) {
+    }
+
+    public record PartyMemberOption(
+            String monsterId,
+            String name,
+            String speciesId,
+            String primaryType,
+            int level,
+            int hp,
+            int maxHp,
+            StatusEffect statusEffect,
+            boolean active,
+            boolean fainted,
+            boolean switchable
+    ) {
+    }
+
+    public record BattleItemOption(
+            String itemId,
+            String displayName,
+            ItemType itemType,
+            int quantity,
+            boolean targetsOpponent,
+            String description
     ) {
     }
 
@@ -313,11 +344,135 @@ public class GameSessionUseCase {
         return battle;
     }
 
+    /**
+     * Starts a Trainer, Gym, or Boss Battle against the given enemy Trainer.
+     */
+    public Battle startTrainerBattle(BattleType battleType, Trainer enemyTrainer) {
+        ensureExploring();
+        ensureTeamAbleToBattle();
+        if (battleType == null || battleType == BattleType.WILD) {
+            throw new GameException("Trainer battle requires TRAINER, GYM, or BOSS battle type.");
+        }
+        Objects.requireNonNull(enemyTrainer, "Enemy trainer cannot be null.");
+
+        Battle battle = Battle.createTrainerBattle(
+                "battle-" + UUID.randomUUID().toString().substring(0, 8),
+                battleType,
+                currentGameState.getTrainer(),
+                enemyTrainer
+        );
+        battleEngine.startBattle(battle);
+        this.activeBattle = battle;
+        this.activeBattleHistory.clear();
+        this.applicationState = ApplicationState.BATTLE;
+        return battle;
+    }
+
     public List<BattleAction> getLegalPlayerActions() {
         if (activeBattle == null || activeBattle.isFinished()) {
             return List.of();
         }
         return battleEngine.getLegalActionProvider().getLegalActionsForPlayer(activeBattle);
+    }
+
+    public boolean isForcedSwitchPending() {
+        if (activeBattle == null || activeBattle.isFinished()) {
+            return false;
+        }
+        Monster active = activeBattle.getPlayerActiveMonster();
+        return active != null && active.isFainted() && isSwitchLegal();
+    }
+
+    public boolean isEscapeLegal() {
+        return getLegalPlayerActions().stream().anyMatch(a -> a.getType() == ActionType.ESCAPE);
+    }
+
+    public boolean isSwitchLegal() {
+        return getLegalPlayerActions().stream().anyMatch(a -> a.getType() == ActionType.SWITCH);
+    }
+
+    public boolean isBagLegal() {
+        return getLegalPlayerActions().stream()
+                .anyMatch(a -> a.getType() == ActionType.CATCH || a.getType() == ActionType.ITEM);
+    }
+
+    public List<PartyMemberOption> getBattlePartyOptions() {
+        if (activeBattle == null) {
+            return List.of();
+        }
+        Monster active = activeBattle.getPlayerActiveMonster();
+        List<BattleAction> legalActions = getLegalPlayerActions();
+        List<PartyMemberOption> options = new ArrayList<>();
+        for (Monster member : activeBattle.getPlayerBattleTeam().getMembers()) {
+            boolean isActive = active != null && active.getId().equals(member.getId());
+            boolean canSwitch = legalActions.stream()
+                    .anyMatch(a -> a.getType() == ActionType.SWITCH && member.getId().equals(a.getTargetMonsterId()));
+            options.add(new PartyMemberOption(
+                    member.getId(),
+                    member.getNickname(),
+                    member.getSpecies().getId(),
+                    member.getTypes().getFirst().name(),
+                    member.getLevel(),
+                    member.getCurrentHp(),
+                    member.getMaxHp(),
+                    member.getStatusEffect(),
+                    isActive,
+                    member.isFainted(),
+                    canSwitch
+            ));
+        }
+        return List.copyOf(options);
+    }
+
+    public List<BattleItemOption> getUsableBattleItems() {
+        if (activeBattle == null || activeBattle.isFinished()) {
+            return List.of();
+        }
+        List<BattleAction> legalActions = getLegalPlayerActions();
+        Inventory inventory = activeBattle.getPlayerTrainer().getInventory();
+        Map<String, BattleItemOption> uniqueItems = new LinkedHashMap<>();
+
+        for (BattleAction action : legalActions) {
+            if ((action.getType() != ActionType.CATCH && action.getType() != ActionType.ITEM)
+                    || action.getItemId() == null) {
+                continue;
+            }
+            if (uniqueItems.containsKey(action.getItemId())) {
+                continue;
+            }
+            Item item = battleEngine.getItemResolver().findById(action.getItemId()).orElse(null);
+            if (item == null) {
+                continue;
+            }
+            boolean targetsOpponent = item.getType() == ItemType.POKEBALL;
+            uniqueItems.put(item.getId(), new BattleItemOption(
+                    item.getId(),
+                    item.getName(),
+                    item.getType(),
+                    inventory.getItemCount(item.getId()),
+                    targetsOpponent,
+                    item.getDescription()
+            ));
+        }
+        return List.copyOf(uniqueItems.values());
+    }
+
+    public double getLeadHealthRatio() {
+        if (currentGameState == null) {
+            return 1.0;
+        }
+        Monster lead = currentGameState.getTrainer().getTeam().getActiveMonster();
+        if (lead == null || lead.getMaxHp() <= 0) {
+            return 1.0;
+        }
+        return Math.clamp((double) lead.getCurrentHp() / lead.getMaxHp(), 0.0, 1.0);
+    }
+
+    public Monster getLeadMonster() {
+        if (currentGameState == null) {
+            return null;
+        }
+        return currentGameState.getTrainer().getTeam().getActiveMonster();
     }
 
     /**
@@ -337,18 +492,20 @@ public class GameSessionUseCase {
             return new TurnOutcome(result, null, List.of(), false, false, applicationState);
         }
 
-        boolean captured = result.getEvents().stream()
-                .anyMatch(e -> DefaultBattleEngine.EVENT_MONSTER_CAPTURED.equals(e.getEventType()));
+        BattleResult fullBattleResult = battleEngine.getBattleResult(battle);
+        boolean captured = result.getOutcome() == BattleOutcome.CAPTURED
+                || fullBattleResult.getEvents().stream()
+                        .anyMatch(e -> BattleEvent.TYPE_MONSTER_CAPTURED.equals(e.getEventType()));
 
         RewardResult rewardResult = null;
         List<Monster> ascensionEligible = Collections.emptyList();
         boolean recoveredFromDefeat = false;
 
-        battleRewardUseCase.applyOutcomePenalties(battle, result);
+        battleRewardUseCase.applyOutcomePenalties(battle, fullBattleResult);
         if (result.getOutcome() == BattleOutcome.PLAYER_WIN) {
             rewardResult = battleRewardUseCase.processBattleRewards(
                     battle,
-                    result,
+                    fullBattleResult,
                     currentGameState.getWorldProgress().getStoryStep() > 0);
             ascensionEligible = findAscensionEligibleTeamMonsters();
         } else if (result.getOutcome() == BattleOutcome.PLAYER_LOSE) {
@@ -357,6 +514,7 @@ public class GameSessionUseCase {
         }
         currentGameState.getTrainer().getTeam().getMembers().forEach(Monster::fullRestore);
 
+        battleEngine.releaseBattleSession(battle.getId());
         this.activeBattle = null;
         this.applicationState = ApplicationState.EXPLORATION;
 
