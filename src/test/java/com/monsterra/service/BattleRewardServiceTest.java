@@ -174,6 +174,44 @@ class BattleRewardServiceTest {
         assertEquals(500, BattleRewardRules.calculateMoney(BattleType.BOSS, 5));
     }
 
+    @Test
+    void captureAndEscapeGrantNoVictoryRewards() {
+        Monster wild = new Monster("w-1", species, 8);
+        Battle battle = Battle.createWildBattle("b-8", player, wild);
+
+        RewardResult captured = rewardService.processBattleRewards(
+                battle,
+                new BattleResult(BattleState.FINISHED, BattleOutcome.CAPTURED, List.of(skillEvent(active, wild)))
+        );
+        RewardResult escaped = rewardService.processBattleRewards(
+                battle,
+                new BattleResult(BattleState.FINISHED, BattleOutcome.ESCAPED, List.of(skillEvent(active, wild)))
+        );
+
+        assertFalse(captured.isRewarded());
+        assertFalse(escaped.isRewarded());
+        assertEquals(0, active.getExperience());
+        assertEquals(0, player.getMoney());
+    }
+
+    @Test
+    void trainerVictorySumsExperienceAcrossDefeatedEnemies() {
+        Trainer enemy = new Trainer("e-multi", "Ace");
+        Monster e1 = new Monster("e-m-1", species, 4);
+        Monster e2 = new Monster("e-m-2", species, 6);
+        e1.takeDamage(999);
+        e2.takeDamage(999);
+        enemy.getTeam().addMonster(e1);
+        enemy.getTeam().addMonster(e2);
+        Battle battle = Battle.createTrainerBattle("b-9", BattleType.TRAINER, player, enemy);
+
+        RewardResult reward = rewardService.processBattleRewards(battle, win(List.of(skillEvent(active, e1))));
+
+        // (4 * 10 * 1.5) + (6 * 10 * 1.5) = 60 + 90 = 150
+        assertEquals(150, reward.getExperienceAwarded());
+        assertEquals(150, active.getExperience());
+    }
+
     private static BattleResult win(List<BattleEvent> events) {
         return new BattleResult(BattleState.FINISHED, BattleOutcome.PLAYER_WIN, events);
     }

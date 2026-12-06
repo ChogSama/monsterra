@@ -125,7 +125,10 @@ public final class OverworldScreen {
         nameLabel.getStyleClass().add("pixel-hud-name");
         Label hpTag = new Label("HP");
         hpTag.getStyleClass().add("pixel-hud-tag");
-        ProgressBar hpBar = new ProgressBar(1.0);
+        double initialHpRatio = navigator.getSessionService() != null
+                ? navigator.getSessionService().getLeadHealthRatio()
+                : 1.0;
+        ProgressBar hpBar = new ProgressBar(initialHpRatio);
         hpBar.getStyleClass().add("pixel-hud-hp");
         hpBar.setPrefWidth(120);
         hpBar.setPrefHeight(12);
@@ -534,6 +537,9 @@ public final class OverworldScreen {
         root.getChildren().addAll(worldCanvas, hudLayer, dialogueBox, pauseOverlay, fade);
         root.sceneProperty().addListener((obs, oldScene, newScene) -> {
             if (newScene != null) {
+                if (navigator.getSessionService() != null) {
+                    hpBar.setProgress(navigator.getSessionService().getLeadHealthRatio());
+                }
                 loop.start();
                 Platform.runLater(root::requestFocus);
             } else {

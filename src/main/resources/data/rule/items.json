@@ -1,0 +1,116 @@
+{
+  "items": [
+    {
+      "id": "battle_potion",
+      "name": "Bình Hồi Phục",
+      "description": "Phục hồi 20 HP cho một quái thú.",
+      "type": "POTION",
+      "effectValue": 20,
+      "price": 100
+    },
+    {
+      "id": "potion",
+      "name": "Bình Hồi Phục",
+      "description": "Phục hồi 20 HP cho một quái thú.",
+      "type": "POTION",
+      "effectValue": 20,
+      "price": 100
+    },
+    {
+      "id": "potion_super",
+      "name": "Bình Hồi Phục Siêu",
+      "description": "Phục hồi 50 HP cho một quái thú.",
+      "type": "POTION",
+      "effectValue": 50,
+      "price": 300
+    },
+    {
+      "id": "super_potion",
+      "name": "Bình Hồi Phục Siêu",
+      "description": "Phục hồi 50 HP cho một quái thú.",
+      "type": "POTION",
+      "effectValue": 50,
+      "price": 300
+    },
+    {
+      "id": "hyper_potion",
+      "name": "Bình Hồi Phục Tối Thượng",
+      "description": "Phục hồi 200 HP cho một quái thú.",
+      "type": "POTION",
+      "effectValue": 200,
+      "price": 800
+    },
+    {
+      "id": "capture_orb",
+      "name": "Bóng MONSTERRA",
+      "description": "Bóng thu phục quái thú hoang dã tiêu chuẩn.",
+      "type": "POKEBALL",
+      "effectValue": 35,
+      "price": 150
+    },
+    {
+      "id": "pokeball",
+      "name": "Bóng MONSTERRA",
+      "description": "Bóng thu phục quái thú hoang dã tiêu chuẩn.",
+      "type": "POKEBALL",
+      "effectValue": 35,
+      "price": 150
+    },
+    {
+      "id": "great_orb",
+      "name": "Đại Bóng MONSTERRA",
+      "description": "Bóng có tỉ lệ thu phục cao hơn.",
+      "type": "POKEBALL",
+      "effectValue": 50,
+      "price": 400
+    },
+    {
+      "id": "master_orb",
+      "name": "Siêu Bóng MONSTERRA",
+      "description": "Thu phục chắc chắn quái thú hoang dã.",
+      "type": "POKEBALL",
+      "effectValue": 255,
+      "price": 0
+    },
+    {
+      "id": "status_cure",
+      "name": "Thuốc Giải Trạng Thái",
+      "description": "Xóa toàn bộ trạng thái bất lợi trong trận.",
+      "type": "STATUS_CURE",
+      "effectValue": 0,
+      "price": 200
+    },
+    {
+      "id": "full_heal",
+      "name": "Thuốc Giải Toàn Diện",
+      "description": "Xóa toàn bộ trạng thái bất lợi cho một quái thú.",
+      "type": "STATUS_CURE",
+      "effectValue": 0,
+      "price": 250
+    },
+    {
+      "id": "attack_boost",
+      "name": "Thuốc Tăng Công",
+      "description": "Tăng tạm thời ATK trong trận đấu.",
+      "type": "STAT_BOOST",
+      "effectValue": 1,
+      "price": 350
+    },
+    {
+      "id": "defense_boost",
+      "name": "Thuốc Tăng Thủ",
+      "description": "Tăng tạm thời DEF trong trận đấu.",
+      "type": "STAT_BOOST",
+      "effectValue": 2,
+      "price": 350
+    },
+    {
+      "id": "speed_boost",
+      "name": "Thuốc Tăng Tốc",
+      "description": "Tăng tạm thời SPD trong trận đấu.",
+      "type": "STAT_BOOST",
+      "effectValue": 3,
+      "price": 350
+    }
+  ]
+}

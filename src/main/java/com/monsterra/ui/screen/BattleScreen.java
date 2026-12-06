@@ -1,5 +1,6 @@
 package com.monsterra.ui.screen;
 
+import com.monsterra.domain.model.battle.ActionType;
 import com.monsterra.domain.model.battle.Battle;
 import com.monsterra.domain.model.battle.BattleAction;
 import com.monsterra.domain.model.battle.BattleEvent;
@@ -7,6 +8,7 @@ import com.monsterra.domain.model.battle.BattleOutcome;
 import com.monsterra.domain.model.battle.BattleResult;
 import com.monsterra.domain.model.monster.Monster;
 import com.monsterra.domain.model.monster.Skill;
+import com.monsterra.domain.model.monster.StatusEffect;
 import com.monsterra.domain.model.monster.Type;
 import com.monsterra.application.session.GameSessionUseCase;
 import com.monsterra.ui.component.IconFactory;
@@ -28,6 +30,7 @@ import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.ProgressBar;
+import javafx.scene.control.ScrollPane;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.input.KeyCode;
@@ -45,6 +48,8 @@ import javafx.util.Duration;
 
 import java.util.List;
 import java.util.Random;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Consumer;
 
 /**
  * 16-bit Gen-3 GBA style Turn-Based Battle UI/UX Screen for MONSTERRA:
@@ -70,6 +75,7 @@ public final class BattleScreen {
         public int maxHp;
         public int hp;
         public double expRatio;
+        public String statusLabel = "";
         public List<MoveSpec> moves;
         public int[] currentPp;
 
@@ -103,6 +109,9 @@ public final class BattleScreen {
         MESSAGE_WAIT,
         COMMAND_MENU,
         MOVE_MENU,
+        BAG_MENU,
+        PARTY_MENU,
+        FORCED_SWITCH_MENU,
         ANIMATING,
         BATTLE_OVER
     }
@@ -139,6 +148,8 @@ public final class BattleScreen {
         }
         CombatantVm player = buildCombatantVm(battle.getPlayerActiveMonster());
         CombatantVm enemy = buildCombatantVm(battle.getEnemyActiveMonster());
+        syncCombatantVm(player, battle.getPlayerActiveMonster(), sessionService);
+        syncCombatantVm(enemy, battle.getEnemyActiveMonster(), sessionService);
         return create(
                 navigator,
                 battle.getPlayerTrainer().getName(),
@@ -196,17 +207,23 @@ public final class BattleScreen {
         Pane spriteStage = new Pane(enemyView, playerView);
         spriteStage.setMouseTransparent(true);
 
-        // Enemy Stat HUD (Top-Left) â€” Sleek DS metallic stat plate + dark HP capsule
+        // Enemy Stat HUD (Top-Left) — Sleek DS metallic stat plate + dark HP capsule
         Label enemyNameLbl = new Label(enemy.name);
         enemyNameLbl.getStyleClass().add("battle-hud-name");
         ImageView enemyElemIcon = IconFactory.createPixelSprite(elementIconPath(enemy.element), 18, 18);
+        Label enemyStatusLbl = new Label(enemy.statusLabel);
+        enemyStatusLbl.getStyleClass().addAll("battle-type-chip", "pill-neutral");
+        enemyStatusLbl.setVisible(!enemy.statusLabel.isBlank());
+        enemyStatusLbl.setManaged(!enemy.statusLabel.isBlank());
         Label enemyLvLbl = new Label("Lv." + enemy.level);
         enemyLvLbl.getStyleClass().add("battle-hud-lv");
-        HBox enemyTopRow = new HBox(8, enemyNameLbl, enemyElemIcon, createSpacer(), enemyLvLbl);
+        HBox enemyTopRow = new HBox(8, enemyNameLbl, enemyElemIcon, enemyStatusLbl, createSpacer(), enemyLvLbl);
         enemyTopRow.setAlignment(Pos.CENTER_LEFT);
 
-        ProgressBar enemyHpBar = new ProgressBar(1.0);
-        enemyHpBar.getStyleClass().addAll("battle-hp-bar", "battle-hp-high");
+        double initialEnemyRatio = enemy.maxHp > 0 ? Math.clamp((double) enemy.hp / enemy.maxHp, 0.0, 1.0) : 1.0;
+        ProgressBar enemyHpBar = new ProgressBar(initialEnemyRatio);
+        enemyHpBar.getStyleClass().add("battle-hp-bar");
+        applyHpBarColorClass(enemyHpBar, initialEnemyRatio);
         enemyHpBar.setMaxWidth(Double.MAX_VALUE);
         HBox.setHgrow(enemyHpBar, Priority.ALWAYS);
         Label enemyHpTag = new Label("HP");
@@ -230,17 +247,23 @@ public final class BattleScreen {
         StackPane.setAlignment(enemyHud, Pos.TOP_LEFT);
         StackPane.setMargin(enemyHud, new Insets(22, 0, 0, 26));
 
-        // Player Stat HUD (Bottom-Right of Battle Stage) â€” Sleek DS metallic plate + dark HP capsule + EXP
+        // Player Stat HUD (Bottom-Right of Battle Stage) — Sleek DS metallic plate + dark HP capsule + EXP
         Label playerNameLbl = new Label(player.name);
         playerNameLbl.getStyleClass().add("battle-hud-name");
         ImageView playerElemIcon = IconFactory.createPixelSprite(elementIconPath(player.element), 18, 18);
+        Label playerStatusLbl = new Label(player.statusLabel);
+        playerStatusLbl.getStyleClass().addAll("battle-type-chip", "pill-neutral");
+        playerStatusLbl.setVisible(!player.statusLabel.isBlank());
+        playerStatusLbl.setManaged(!player.statusLabel.isBlank());
         Label playerLvLbl = new Label("Lv." + player.level);
         playerLvLbl.getStyleClass().add("battle-hud-lv");
-        HBox playerTopRow = new HBox(8, playerNameLbl, playerElemIcon, createSpacer(), playerLvLbl);
+        HBox playerTopRow = new HBox(8, playerNameLbl, playerElemIcon, playerStatusLbl, createSpacer(), playerLvLbl);
         playerTopRow.setAlignment(Pos.CENTER_LEFT);
 
-        ProgressBar playerHpBar = new ProgressBar(1.0);
-        playerHpBar.getStyleClass().addAll("battle-hp-bar", "battle-hp-high");
+        double initialPlayerRatio = player.maxHp > 0 ? Math.clamp((double) player.hp / player.maxHp, 0.0, 1.0) : 1.0;
+        ProgressBar playerHpBar = new ProgressBar(initialPlayerRatio);
+        playerHpBar.getStyleClass().add("battle-hp-bar");
+        applyHpBarColorClass(playerHpBar, initialPlayerRatio);
         playerHpBar.setMaxWidth(Double.MAX_VALUE);
         HBox.setHgrow(playerHpBar, Priority.ALWAYS);
         Label playerHpTag = new Label("HP");
@@ -354,8 +377,7 @@ public final class BattleScreen {
 
         // State refs
         final boolean live = liveSession != null;
-        final java.util.function.Consumer<BattleAction>[] resolveLiveTurnRef =
-                new java.util.function.Consumer[1];
+        final AtomicReference<Consumer<BattleAction>> resolveLiveTurnRef = new AtomicReference<>();
         final UiMode[] mode = {UiMode.MESSAGE_WAIT};
         final int[] cmdIndex = {0};
         final int[] moveIndex = {0};
@@ -368,6 +390,9 @@ public final class BattleScreen {
         // Helper: typewriter message reveal
         final Runnable[] showCommandMenuRef = new Runnable[1];
         final Runnable[] showMoveMenuRef = new Runnable[1];
+        final Runnable[] showBagMenuRef = new Runnable[1];
+        final AtomicReference<Consumer<Boolean>> showPartyMenuRef = new AtomicReference<>();
+        final Runnable[] syncLegalCommandStatesRef = new Runnable[1];
 
         java.util.function.BiConsumer<String, Runnable> say = (text, onDone) -> {
             if (typewriterRef[0] != null) {
@@ -408,7 +433,7 @@ public final class BattleScreen {
         };
 
         /* ---------- Build 2x2 Color-Coded Command Boxes (Ref 1: Centered Text + Pixel Icons) ---------- */
-        String[] cmdLabels = {"CHIáº¾N Äáº¤U", "TÃšI Äá»’", "Äá»˜I HÃŒNH", "CHáº Y"};
+        String[] cmdLabels = {"CHIẾN ĐẤU", "TÚI ĐỒ", "ĐỘI HÌNH", "CHẠY"};
         String[] cmdFrames = {
                 "/media/image/battle/battle_btn_fight.png",
                 "/media/image/battle/battle_btn_bag.png",
@@ -422,9 +447,23 @@ public final class BattleScreen {
                 "/media/image/battle/icon_cmd_run.png"
         };
         StackPane[] cmdSelectOverlays = new StackPane[4];
+        Button[] cmdButtons = new Button[4];
         GridPane cmdGrid = createTwoByTwoGrid();
         cmdGrid.setHgap(10);
         cmdGrid.setVgap(10);
+
+        syncLegalCommandStatesRef[0] = () -> {
+            if (!live) {
+                return;
+            }
+            boolean forcedSwitch = liveSession.isForcedSwitchPending();
+            boolean hasSkill = liveSession.getLegalPlayerActions().stream()
+                    .anyMatch(a -> a.getType() == ActionType.SKILL);
+            cmdButtons[0].setDisable(forcedSwitch || !hasSkill);
+            cmdButtons[1].setDisable(forcedSwitch || !liveSession.isItemLegal());
+            cmdButtons[2].setDisable(!liveSession.isSwitchLegal());
+            cmdButtons[3].setDisable(forcedSwitch || !liveSession.isRunLegal());
+        };
 
         Runnable syncCmdCursors = () -> {
             for (int i = 0; i < 4; i++) {
@@ -439,21 +478,14 @@ public final class BattleScreen {
             if (mode[0] != UiMode.COMMAND_MENU) {
                 return;
             }
+            if (cmdButtons[cmdIndex[0]] != null && cmdButtons[cmdIndex[0]].isDisable()) {
+                return;
+            }
             switch (cmdIndex[0]) {
                 case 0 -> showMoveMenuRef[0].run();
                 case 1 -> {
                     if (live) {
-                        Battle battle = liveSession.getActiveBattle();
-                        Monster active = battle != null ? battle.getPlayerActiveMonster() : null;
-                        String itemId = active != null ? chooseLiveItem(liveSession, active) : null;
-                        if (active == null || itemId == null) {
-                            mode[0] = UiMode.MESSAGE_WAIT;
-                            say.accept("TÃºi Ä‘á»“ khÃ´ng cÃ²n váº­t pháº©m phÃ¹ há»£p Ä‘á»ƒ dÃ¹ng trong tráº­n!", showCommandMenuRef[0]);
-                        } else {
-                            mode[0] = UiMode.ANIMATING;
-                            resolveLiveTurnRef[0].accept(BattleAction.createItemAction(
-                                    active.getId(), active.getId(), itemId));
-                        }
+                        showBagMenuRef[0].run();
                         return;
                     }
                     // Quick UI Bag action: heal with Potion or attempt Capture Orb
@@ -464,8 +496,8 @@ public final class BattleScreen {
                         player.hp += healAmt;
                         animateHpBar(playerHpBar, playerHpNum, player.hp, player.maxHp, navigator.isReducedMotion(), () -> {
                             mode[0] = UiMode.MESSAGE_WAIT;
-                            say.accept(trainerName + " dÃ¹ng BÃ¬nh Há»“i Phá»¥c! " + player.name + " há»“i " + healAmt
-                                    + " HP (cÃ²n " + potionsLeft[0] + " bÃ¬nh).", () -> executeEnemyCounterTurn(
+                            say.accept(trainerName + " dùng Bình Hồi Phục! " + player.name + " hồi " + healAmt
+                                    + " HP (còn " + potionsLeft[0] + " bình).", () -> executeEnemyCounterTurn(
                                     navigator, player, enemy, playerView, enemyView, playerHpBar, playerHpNum,
                                     mode, say, showCommandMenuRef[0], onReturnToOverworld
                             ));
@@ -476,14 +508,14 @@ public final class BattleScreen {
                         boolean caught = hpFactor >= 0.45 || RNG.nextDouble() < 0.35;
                         mode[0] = UiMode.MESSAGE_WAIT;
                         if (caught) {
-                            say.accept(trainerName + " nÃ©m BÃ³ng MONSTERRA! ChÃºc má»«ng, báº¡n Ä‘Ã£ thu phá»¥c Ä‘Æ°á»£c "
+                            say.accept(trainerName + " ném Bóng MONSTERRA! Chúc mừng, bạn đã thu phục được "
                                     + enemy.name + "!", () -> {
                                 mode[0] = UiMode.BATTLE_OVER;
                                 onReturnToOverworld.run();
                             });
                         } else {
-                            say.accept(trainerName + " nÃ©m BÃ³ng MONSTERRA nhÆ°ng " + enemy.name
-                                    + " Ä‘Ã£ thoÃ¡t ra! (HÃ£y lÃ m yáº¿u nÃ³ thÃªm â€” cÃ²n " + orbsLeft[0] + " bÃ³ng).", () ->
+                            say.accept(trainerName + " ném Bóng MONSTERRA nhưng " + enemy.name
+                                    + " đã thoát ra! (Hãy làm yếu nó thêm — còn " + orbsLeft[0] + " bóng).", () ->
                                     executeEnemyCounterTurn(
                                             navigator, player, enemy, playerView, enemyView, playerHpBar, playerHpNum,
                                             mode, say, showCommandMenuRef[0], onReturnToOverworld
@@ -491,32 +523,17 @@ public final class BattleScreen {
                         }
                     } else {
                         mode[0] = UiMode.MESSAGE_WAIT;
-                        say.accept("TÃºi Ä‘á»“ hiá»‡n khÃ´ng cÃ²n váº­t pháº©m dÃ¹ng trong tráº­n!", showCommandMenuRef[0]);
+                        say.accept("Túi đồ hiện không còn vật phẩm dùng trong trận!", showCommandMenuRef[0]);
                     }
                 }
                 case 2 -> {
                     if (live) {
-                        Battle battle = liveSession.getActiveBattle();
-                        Monster active = battle != null ? battle.getPlayerActiveMonster() : null;
-                        Monster next = active == null ? null
-                                : liveSession.getCurrentGameState().getTrainer().getTeam().getMembers().stream()
-                                        .filter(Monster::canFight)
-                                        .filter(m -> !m.getId().equals(active.getId()))
-                                        .findFirst()
-                                        .orElse(null);
-                        if (active == null || next == null) {
-                            mode[0] = UiMode.MESSAGE_WAIT;
-                            say.accept("KhÃ´ng cÃ³ quÃ¡i thÃº dá»± bá»‹ nÃ o cÃ²n Ä‘á»§ sá»©c chiáº¿n Ä‘áº¥u!", showCommandMenuRef[0]);
-                        } else {
-                            mode[0] = UiMode.ANIMATING;
-                            resolveLiveTurnRef[0].accept(BattleAction.createSwitchAction(
-                                    active.getId(), next.getId()));
-                        }
+                        showPartyMenuRef.get().accept(false);
                         return;
                     }
                     mode[0] = UiMode.MESSAGE_WAIT;
-                    say.accept("Äá»™i hÃ¬nh hiá»‡n táº¡i: " + player.name + " (Lv." + player.level + ", "
-                            + player.hp + "/" + player.maxHp + " HP). ChÆ°a cÃ³ quÃ¡i thÃº dá»± bá»‹ Ä‘á»ƒ Ä‘á»•i!", showCommandMenuRef[0]);
+                    say.accept("Đội hình hiện tại: " + player.name + " (Lv." + player.level + ", "
+                            + player.hp + "/" + player.maxHp + " HP). Chưa có quái thú dự bị để đổi!", showCommandMenuRef[0]);
                 }
                 case 3 -> {
                     if (live) {
@@ -524,15 +541,15 @@ public final class BattleScreen {
                         Monster active = battle != null ? battle.getPlayerActiveMonster() : null;
                         if (active == null) {
                             mode[0] = UiMode.MESSAGE_WAIT;
-                            say.accept("KhÃ´ng thá»ƒ rÃºt lui lÃºc nÃ y!", showCommandMenuRef[0]);
+                            say.accept("Không thể rút lui lúc này!", showCommandMenuRef[0]);
                         } else {
                             mode[0] = UiMode.ANIMATING;
-                            resolveLiveTurnRef[0].accept(BattleAction.createRunAction(active.getId()));
+                            resolveLiveTurnRef.get().accept(BattleAction.createRunAction(active.getId()));
                         }
                         return;
                     }
                     mode[0] = UiMode.MESSAGE_WAIT;
-                    say.accept(trainerName + " vÃ  " + player.name + " Ä‘Ã£ rÃºt lui an toÃ n khá»i tráº­n Ä‘áº¥u!", () -> {
+                    say.accept(trainerName + " và " + player.name + " đã rút lui an toàn khỏi trận đấu!", () -> {
                         mode[0] = UiMode.BATTLE_OVER;
                         onReturnToOverworld.run();
                     });
@@ -568,11 +585,15 @@ public final class BattleScreen {
             b.setGraphic(graphic);
             b.getStyleClass().add("battle-cmd-btn");
             b.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
+            cmdButtons[i] = b;
             b.setOnMouseEntered(e -> {
                 cmdIndex[0] = idx;
                 syncCmdCursors.run();
             });
             b.setOnAction(e -> {
+                if (b.isDisable()) {
+                    return;
+                }
                 cmdIndex[0] = idx;
                 syncCmdCursors.run();
                 runCommandAction.run();
@@ -580,6 +601,7 @@ public final class BattleScreen {
             cmdGrid.add(b, i % 2, i / 2);
         }
         StackPane cmdPanel = new StackPane(cmdGrid);
+        syncLegalCommandStatesRef[0].run();
 
         /* ---------- Build 2x2 Element-Colored Move Cards (Ref 2: Type Frame + Icon + PP + Red Corners) ---------- */
         StackPane[] moveSelectOverlays = new StackPane[4];
@@ -642,11 +664,15 @@ public final class BattleScreen {
                 b.setGraphic(graphic);
                 b.getStyleClass().add("battle-cmd-btn");
                 b.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
+                b.setDisable(player.currentPp[i] <= 0);
                 b.setOnMouseEntered(e -> {
                     moveIndex[0] = idx;
                     syncMoveCursors.run();
                 });
                 b.setOnAction(e -> {
+                    if (b.isDisable()) {
+                        return;
+                    }
                     moveIndex[0] = idx;
                     syncMoveCursors.run();
                     executePlayerMoveRef[0].accept(idx);
@@ -662,10 +688,15 @@ public final class BattleScreen {
         StackPane movePanel = new StackPane(moveGrid);
 
         showCommandMenuRef[0] = () -> {
+            if (live && liveSession.isForcedSwitchPending()) {
+                showPartyMenuRef.get().accept(true);
+                return;
+            }
             mode[0] = UiMode.COMMAND_MENU;
+            syncLegalCommandStatesRef[0].run();
             syncCmdCursors.run();
             rightPanelHost.getChildren().setAll(cmdPanel);
-            say.accept(player.name + " sáº½ lÃ m gÃ¬ tiáº¿p theo?", null);
+            say.accept(player.name + " sẽ làm gì tiếp theo?", null);
             Platform.runLater(root::requestFocus);
         };
 
@@ -673,16 +704,127 @@ public final class BattleScreen {
             mode[0] = UiMode.MOVE_MENU;
             syncMoveCursors.run();
             rightPanelHost.getChildren().setAll(movePanel);
-            say.accept("Chá»n chiÃªu thá»©c cho " + player.name + "!  ([ESC] Ä‘á»ƒ quay láº¡i)", null);
+            say.accept("Chọn chiêu thức cho " + player.name + "!  ([ESC] để quay lại)", null);
             Platform.runLater(root::requestFocus);
         };
 
+        showBagMenuRef[0] = () -> {
+            if (!live) {
+                return;
+            }
+            Battle activeBattle = liveSession.getActiveBattle();
+            Monster activeMonster = activeBattle != null ? activeBattle.getPlayerActiveMonster() : null;
+            Monster enemyMonster = activeBattle != null ? activeBattle.getEnemyActiveMonster() : null;
+            List<GameSessionUseCase.BattleItemOption> options = liveSession.getUsableBattleItems();
+            if (activeMonster == null || options.isEmpty()) {
+                mode[0] = UiMode.MESSAGE_WAIT;
+                say.accept("Túi đồ không còn vật phẩm phù hợp để dùng lúc này!", showCommandMenuRef[0]);
+                return;
+            }
+            mode[0] = UiMode.BAG_MENU;
+            VBox listBox = new VBox(6);
+            listBox.setPadding(new Insets(8, 12, 8, 12));
+            for (GameSessionUseCase.BattleItemOption opt : options) {
+                Button itemBtn = UiComponents.createButton(
+                        opt.displayName() + " (x" + opt.quantity() + ")",
+                        "btn-secondary",
+                        () -> {
+                            List<BattleAction> legal = liveSession.getLegalPlayerActions();
+                            BattleAction chosen = legal.stream()
+                                    .filter(a -> a.getType() == ActionType.ITEM && opt.itemId().equals(a.getItemId()))
+                                    .findFirst()
+                                    .orElseGet(() -> {
+                                        String targetId = (opt.targetsOpponent() && enemyMonster != null)
+                                                ? enemyMonster.getId()
+                                                : activeMonster.getId();
+                                        return BattleAction.createItemAction(
+                                                activeMonster.getId(), targetId, opt.itemId());
+                                    });
+                            mode[0] = UiMode.ANIMATING;
+                            rightPanelHost.getChildren().setAll(cmdPanel);
+                            resolveLiveTurnRef.get().accept(chosen);
+                        }
+                );
+                itemBtn.setMaxWidth(Double.MAX_VALUE);
+                listBox.getChildren().add(itemBtn);
+            }
+            Button backBtn = UiComponents.createButton("QUAY LẠI [ESC]", "btn-utility", showCommandMenuRef[0]);
+            backBtn.setMaxWidth(Double.MAX_VALUE);
+            listBox.getChildren().add(backBtn);
+
+            ScrollPane scroll = new ScrollPane(listBox);
+            scroll.setFitToWidth(true);
+            scroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+            scroll.getStyleClass().add("transparent-scroll");
+            StackPane bagPanel = IconFactory.createNineSlicePanel("/media/image/ui/panel_dialog.png", scroll, 8, 2);
+            rightPanelHost.getChildren().setAll(bagPanel);
+            say.accept("Chọn vật phẩm trong túi đồ!  ([ESC] để quay lại)", null);
+            Platform.runLater(() -> listBox.getChildren().getFirst().requestFocus());
+        };
+
+        showPartyMenuRef.set(forced -> {
+            if (!live) {
+                return;
+            }
+            Battle activeBattle = liveSession.getActiveBattle();
+            Monster activeMonster = activeBattle != null ? activeBattle.getPlayerActiveMonster() : null;
+            List<GameSessionUseCase.PartyMemberOption> party = liveSession.getBattlePartyOptions();
+            boolean anySwitchable = party.stream().anyMatch(GameSessionUseCase.PartyMemberOption::switchable);
+            if (activeMonster == null || !anySwitchable) {
+                mode[0] = UiMode.MESSAGE_WAIT;
+                say.accept("Không có quái thú dự bị nào còn đủ sức chiến đấu!", showCommandMenuRef[0]);
+                return;
+            }
+            mode[0] = forced ? UiMode.FORCED_SWITCH_MENU : UiMode.PARTY_MENU;
+            VBox listBox = new VBox(6);
+            listBox.setPadding(new Insets(8, 12, 8, 12));
+            Button firstFocus = null;
+            for (GameSessionUseCase.PartyMemberOption member : party) {
+                String statusTag = member.fainted() ? " [NGẤT]"
+                        : (member.active() ? " [ĐANG ĐẤU]"
+                        : (member.statusEffect() != StatusEffect.NONE ? " [" + member.statusEffect().name() + "]" : ""));
+                String label = member.name() + " Lv." + member.level()
+                        + " (" + member.hp() + "/" + member.maxHp() + ")" + statusTag;
+                Button switchBtn = UiComponents.createButton(label, "btn-secondary", () -> {
+                    mode[0] = UiMode.ANIMATING;
+                    rightPanelHost.getChildren().setAll(cmdPanel);
+                    resolveLiveTurnRef.get().accept(BattleAction.createSwitchAction(
+                            activeMonster.getId(), member.monsterId()));
+                });
+                switchBtn.setMaxWidth(Double.MAX_VALUE);
+                switchBtn.setDisable(!member.switchable());
+                if (firstFocus == null && member.switchable()) {
+                    firstFocus = switchBtn;
+                }
+                listBox.getChildren().add(switchBtn);
+            }
+            if (!forced) {
+                Button backBtn = UiComponents.createButton("QUAY LẠI [ESC]", "btn-utility", showCommandMenuRef[0]);
+                backBtn.setMaxWidth(Double.MAX_VALUE);
+                listBox.getChildren().add(backBtn);
+            }
+
+            ScrollPane scroll = new ScrollPane(listBox);
+            scroll.setFitToWidth(true);
+            scroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+            scroll.getStyleClass().add("transparent-scroll");
+            StackPane partyPanel = IconFactory.createNineSlicePanel("/media/image/ui/panel_dialog.png", scroll, 8, 2);
+            rightPanelHost.getChildren().setAll(partyPanel);
+            say.accept(forced
+                    ? "Hãy chọn quái thú thay thế để tiếp tục chiến đấu!"
+                    : "Chọn quái thú trong đội hình!  ([ESC] để quay lại)", null);
+            Button focusTarget = firstFocus;
+            if (focusTarget != null) {
+                Platform.runLater(focusTarget::requestFocus);
+            }
+        });
+
         /* ---------- Live Battle Bridge: the session engine owns turn outcomes ---------- */
-        resolveLiveTurnRef[0] = action -> {
+        resolveLiveTurnRef.set(action -> {
             Battle activeBattle = liveSession.getActiveBattle();
             if (activeBattle == null) {
                 mode[0] = UiMode.MESSAGE_WAIT;
-                say.accept("Tráº­n Ä‘áº¥u Ä‘Ã£ káº¿t thÃºc.", () -> {
+                say.accept("Trận đấu đã kết thúc.", () -> {
                     mode[0] = UiMode.BATTLE_OVER;
                     onReturnToOverworld.run();
                 });
@@ -693,7 +835,7 @@ public final class BattleScreen {
             Monster enemyMonster = activeBattle.getEnemyActiveMonster();
             if (playerMonster == null || enemyMonster == null) {
                 mode[0] = UiMode.MESSAGE_WAIT;
-                say.accept("KhÃ´ng thá»ƒ xÃ¡c Ä‘á»‹nh quÃ¡i thÃº trong tráº­n.", showCommandMenuRef[0]);
+                say.accept("Không thể xác định quái thú trong trận.", showCommandMenuRef[0]);
                 return;
             }
             int playerMaxHpBefore = playerMonster.getMaxHp();
@@ -703,7 +845,7 @@ public final class BattleScreen {
                 outcome = liveSession.executeBattleTurn(action);
             } catch (RuntimeException ex) {
                 mode[0] = UiMode.MESSAGE_WAIT;
-                say.accept("HÃ nh Ä‘á»™ng khÃ´ng há»£p lá»‡: " + ex.getMessage(), showCommandMenuRef[0]);
+                say.accept("Hành động không hợp lệ: " + ex.getMessage(), showCommandMenuRef[0]);
                 return;
             }
 
@@ -727,79 +869,72 @@ public final class BattleScreen {
 
             String summary = describeEvents(result);
             if (summary.isBlank()) {
-                summary = player.name + " Ä‘Ã£ thá»±c hiá»‡n hÃ nh Ä‘á»™ng.";
+                summary = player.name + " đã thực hiện hành động.";
             }
             String turnSummary = summary;
 
-            playAttackSequence(playerView, enemyView, 24.0, navigator.isReducedMotion(), () ->
-                    animateHpBar(enemyHpBar, enemyHpNum, enemy.hp, enemy.maxHp, navigator.isReducedMotion(), () ->
-                            playAttackSequence(enemyView, playerView, -24.0, navigator.isReducedMotion(), () ->
-                                    animateHpBar(playerHpBar, playerHpNum, player.hp, player.maxHp,
-                                            navigator.isReducedMotion(), () -> {
-                                                refreshLiveCombatantViews(playerView, enemyView, playerNameLbl,
-                                                        playerLvLbl, enemyNameLbl, enemyLvLbl,
-                                                        playerHpNum, enemyHpNum, player, enemy);
-                                                rebuildMoveCards.run();
-                                                syncMoveCursors.run();
+            boolean playerAttacked = result.getEvents().stream()
+                    .anyMatch(ev -> BattleEvent.TYPE_SKILL_USED.equals(ev.getEventType())
+                            && playerMonster.getId().equals(ev.getSourceMonsterId()));
+            boolean enemyAttacked = result.getEvents().stream()
+                    .anyMatch(ev -> BattleEvent.TYPE_SKILL_USED.equals(ev.getEventType())
+                            && enemyMonster.getId().equals(ev.getSourceMonsterId()));
 
-                                                Timeline expTl = new Timeline(new KeyFrame(
-                                                        Duration.millis(320),
-                                                        new KeyValue(playerExpBar.progressProperty(), player.expRatio)));
-                                                expTl.play();
+            Runnable finishTurnVisuals = () -> {
+                refreshLiveCombatantViews(playerView, enemyView, playerNameLbl,
+                        playerLvLbl, playerStatusLbl, enemyNameLbl, enemyLvLbl, enemyStatusLbl,
+                        playerHpNum, enemyHpNum, player, enemy);
+                rebuildMoveCards.run();
+                syncMoveCursors.run();
+                syncLegalCommandStatesRef[0].run();
 
-                                                if (result.isFinished()) {
-                                                    String closing = liveOutcomeText(outcome);
-                                                    mode[0] = UiMode.MESSAGE_WAIT;
-                                                    say.accept(turnSummary + " " + closing, () -> {
-                                                        mode[0] = UiMode.BATTLE_OVER;
-                                                        onReturnToOverworld.run();
-                                                    });
-                                                    return;
-                                                }
+                Timeline expTl = new Timeline(new KeyFrame(
+                        Duration.millis(320),
+                        new KeyValue(playerExpBar.progressProperty(), player.expRatio)));
+                expTl.play();
 
-                                                // The active monster fainted but the team still has fighters:
-                                                // the domain engine requires a forced replacement switch.
-                                                Battle stillActive = liveSession.getActiveBattle();
-                                                Monster fainted = stillActive != null
-                                                        ? stillActive.getPlayerActiveMonster() : null;
-                                                if (fainted != null && fainted.isFainted()) {
-                                                    Monster replacement = liveSession.getCurrentGameState()
-                                                            .getTrainer().getTeam().getMembers().stream()
-                                                            .filter(Monster::canFight)
-                                                            .findFirst()
-                                                            .orElse(null);
-                                                    if (replacement != null) {
-                                                        try {
-                                                            liveSession.executeBattleTurn(BattleAction.createSwitchAction(
-                                                                    fainted.getId(), replacement.getId()));
-                                                        } catch (RuntimeException ignored) {
-                                                            // The engine already recovered the session if this fails.
-                                                        }
-                                                        Battle afterSwitch = liveSession.getActiveBattle();
-                                                        if (afterSwitch != null) {
-                                                            syncCombatantVm(player, afterSwitch.getPlayerActiveMonster(), liveSession);
-                                                            syncCombatantVm(enemy, afterSwitch.getEnemyActiveMonster(), liveSession);
-                                                        }
-                                                        refreshLiveCombatantViews(playerView, enemyView, playerNameLbl,
-                                                                playerLvLbl, enemyNameLbl, enemyLvLbl,
-                                                                playerHpNum, enemyHpNum, player, enemy);
-                                                        rebuildMoveCards.run();
-                                                        syncMoveCursors.run();
-                                                        mode[0] = UiMode.MESSAGE_WAIT;
-                                                        say.accept(turnSummary + " " + fainted.getNickname()
-                                                                        + " Ä‘Ã£ kiá»‡t sá»©c! " + replacement.getNickname()
-                                                                        + " tiáº¿p tá»¥c chiáº¿n Ä‘áº¥u!",
-                                                                showCommandMenuRef[0]);
-                                                        return;
-                                                    }
-                                                }
+                if (result.isFinished()) {
+                    String closing = liveOutcomeText(outcome);
+                    mode[0] = UiMode.MESSAGE_WAIT;
+                    say.accept(turnSummary + " " + closing, () -> promptEvolutionsThenExit(
+                            navigator, liveSession, outcome.evolvableMonsters(), mode, onReturnToOverworld));
+                    return;
+                }
 
-                                                mode[0] = UiMode.MESSAGE_WAIT;
-                                                say.accept(turnSummary, showCommandMenuRef[0]);
-                                            }))
-                    )
-            );
-        };
+                if (liveSession.isForcedSwitchPending()) {
+                    String faintedName = liveSession.getActiveBattle() != null
+                            && liveSession.getActiveBattle().getPlayerActiveMonster() != null
+                            ? liveSession.getActiveBattle().getPlayerActiveMonster().getNickname()
+                            : player.name;
+                    mode[0] = UiMode.MESSAGE_WAIT;
+                    say.accept(turnSummary + " " + faintedName + " đã kiệt sức!", () -> showPartyMenuRef.get().accept(true));
+                    return;
+                }
+
+                mode[0] = UiMode.MESSAGE_WAIT;
+                say.accept(turnSummary, showCommandMenuRef[0]);
+            };
+
+            Runnable playEnemyPhase = () -> {
+                if (enemyAttacked) {
+                    playAttackSequence(enemyView, playerView, -24.0, navigator.isReducedMotion(), () ->
+                            animateHpBar(playerHpBar, playerHpNum, player.hp, player.maxHp,
+                                    navigator.isReducedMotion(), finishTurnVisuals));
+                } else {
+                    animateHpBar(playerHpBar, playerHpNum, player.hp, player.maxHp,
+                            navigator.isReducedMotion(), finishTurnVisuals);
+                }
+            };
+
+            if (playerAttacked) {
+                playAttackSequence(playerView, enemyView, 24.0, navigator.isReducedMotion(), () ->
+                        animateHpBar(enemyHpBar, enemyHpNum, enemy.hp, enemy.maxHp,
+                                navigator.isReducedMotion(), playEnemyPhase));
+            } else {
+                animateHpBar(enemyHpBar, enemyHpNum, enemy.hp, enemy.maxHp,
+                        navigator.isReducedMotion(), playEnemyPhase);
+            }
+        });
 
         /* ---------- Execute Player Move -> Animations -> Enemy Counter Turn ---------- */
         executePlayerMoveRef[0] = idx -> {
@@ -815,19 +950,19 @@ public final class BattleScreen {
                 Skill skill = active.getSkills().get(idx);
                 if (!skill.isUsable()) {
                     mode[0] = UiMode.MESSAGE_WAIT;
-                    say.accept("ChiÃªu " + skill.getName() + " Ä‘Ã£ háº¿t PP! HÃ£y chá»n chiÃªu khÃ¡c.", showMoveMenuRef[0]);
+                    say.accept("Chiêu " + skill.getName() + " đã hết PP! Hãy chọn chiêu khác.", showMoveMenuRef[0]);
                     return;
                 }
                 mode[0] = UiMode.ANIMATING;
                 rightPanelHost.getChildren().setAll(cmdPanel);
-                resolveLiveTurnRef[0].accept(BattleAction.createSkillAction(
+                resolveLiveTurnRef.get().accept(BattleAction.createSkillAction(
                         active.getId(), battle.getEnemyActiveMonster().getId(), skill.getId()));
                 return;
             }
             MoveSpec move = player.moves.get(idx);
             if (player.currentPp[idx] <= 0) {
                 mode[0] = UiMode.MESSAGE_WAIT;
-                say.accept("ChiÃªu " + move.name() + " Ä‘Ã£ háº¿t PP! HÃ£y chá»n chiÃªu khÃ¡c.", showMoveMenuRef[0]);
+                say.accept("Chiêu " + move.name() + " đã hết PP! Hãy chọn chiêu khác.", showMoveMenuRef[0]);
                 return;
             }
             player.currentPp[idx]--;
@@ -840,8 +975,8 @@ public final class BattleScreen {
             int dmg = Math.max(4, baseDmg + RNG.nextInt(4) - 1);
             enemy.hp = Math.max(0, enemy.hp - dmg);
 
-            String effText = mult > 1.2 ? " Ráº¥t hiá»‡u quáº£!" : (mult < 0.8 ? " KhÃ´ng hiá»‡u quáº£ láº¯m..." : "");
-            say.accept(player.name + " dÃ¹ng " + move.name() + "!" + effText, null);
+            String effText = mult > 1.2 ? " Rất hiệu quả!" : (mult < 0.8 ? " Không hiệu quả lắm..." : "");
+            say.accept(player.name + " dùng " + move.name() + "!" + effText, null);
 
             playAttackSequence(playerView, enemyView, +28.0, navigator.isReducedMotion(), () ->
                     animateHpBar(enemyHpBar, enemyHpNum, enemy.hp, enemy.maxHp, navigator.isReducedMotion(), () -> {
@@ -854,8 +989,8 @@ public final class BattleScreen {
                                     new KeyValue(playerExpBar.progressProperty(), newExp)));
                             expTl.play();
                             mode[0] = UiMode.MESSAGE_WAIT;
-                            say.accept(enemy.name + " hoang dÃ£ Ä‘Ã£ gá»¥c ngÃ£! " + player.name
-                                    + " nháº­n Ä‘Æ°á»£c +42 EXP vÃ  chiáº¿n tháº¯ng!", () -> {
+                            say.accept(enemy.name + " hoang dã đã gục ngã! " + player.name
+                                    + " nhận được +42 EXP và chiến thắng!", () -> {
                                 mode[0] = UiMode.BATTLE_OVER;
                                 onReturnToOverworld.run();
                             });
@@ -924,23 +1059,40 @@ public final class BattleScreen {
                 }
                 return;
             }
-            if (mode[0] == UiMode.MOVE_MENU) {
+            if (mode[0] == UiMode.BAG_MENU || mode[0] == UiMode.PARTY_MENU) {
                 if (code == KeyCode.ESCAPE || code == KeyCode.BACK_SPACE) {
                     showCommandMenuRef[0].run();
                     e.consume();
-                } else if (code == KeyCode.RIGHT || code == KeyCode.D) {
-                    moveIndex[0] = (moveIndex[0] % 2 == 0) ? moveIndex[0] + 1 : moveIndex[0] - 1;
-                    syncMoveCursors.run();
+                }
+                return;
+            }
+            if (mode[0] == UiMode.MOVE_MENU) {
+                int moveCount = player.moves.size();
+                if (code == KeyCode.ESCAPE || code == KeyCode.BACK_SPACE) {
+                    showCommandMenuRef[0].run();
                     e.consume();
-                } else if (code == KeyCode.LEFT || code == KeyCode.A) {
-                    moveIndex[0] = (moveIndex[0] % 2 == 1) ? moveIndex[0] - 1 : moveIndex[0] + 1;
-                    syncMoveCursors.run();
+                } else if (moveCount > 0 && (code == KeyCode.RIGHT || code == KeyCode.D)) {
+                    int candidate = (moveIndex[0] % 2 == 0) ? moveIndex[0] + 1 : moveIndex[0] - 1;
+                    if (candidate >= 0 && candidate < moveCount) {
+                        moveIndex[0] = candidate;
+                        syncMoveCursors.run();
+                    }
                     e.consume();
-                } else if (code == KeyCode.DOWN || code == KeyCode.S || code == KeyCode.UP || code == KeyCode.W) {
-                    moveIndex[0] = (moveIndex[0] + 2) % 4;
-                    syncMoveCursors.run();
+                } else if (moveCount > 0 && (code == KeyCode.LEFT || code == KeyCode.A)) {
+                    int candidate = (moveIndex[0] % 2 == 1) ? moveIndex[0] - 1 : moveIndex[0] + 1;
+                    if (candidate >= 0 && candidate < moveCount) {
+                        moveIndex[0] = candidate;
+                        syncMoveCursors.run();
+                    }
                     e.consume();
-                } else if (code == KeyCode.E || code == KeyCode.SPACE || code == KeyCode.ENTER) {
+                } else if (moveCount > 0 && (code == KeyCode.DOWN || code == KeyCode.S || code == KeyCode.UP || code == KeyCode.W)) {
+                    int candidate = (moveIndex[0] + 2) % 4;
+                    if (candidate < moveCount) {
+                        moveIndex[0] = candidate;
+                        syncMoveCursors.run();
+                    }
+                    e.consume();
+                } else if (moveCount > 0 && (code == KeyCode.E || code == KeyCode.SPACE || code == KeyCode.ENTER)) {
                     executePlayerMoveRef[0].accept(moveIndex[0]);
                     e.consume();
                 }
@@ -972,7 +1124,7 @@ public final class BattleScreen {
                         enemyBob.play();
                         playerBob.play();
                     }
-                    say.accept("Má»™t " + enemy.name + " hoang dÃ£ (Lv." + enemy.level + ") báº¥t ngá» xuáº¥t hiá»‡n! Tiáº¿n lÃªn, "
+                    say.accept("Một " + enemy.name + " hoang dã (Lv." + enemy.level + ") bất ngờ xuất hiện! Tiến lên, "
                             + player.name + "!", showCommandMenuRef[0]);
                 });
             } else {
@@ -1007,15 +1159,15 @@ public final class BattleScreen {
         int dmg = Math.max(4, (int) Math.round((enemyMove.power() * 0.22 + 3) * mult));
         player.hp = Math.max(0, player.hp - dmg);
 
-        String effText = mult > 1.2 ? " Ráº¥t hiá»‡u quáº£!" : (mult < 0.8 ? " KhÃ´ng hiá»‡u quáº£ láº¯m..." : "");
-        say.accept(enemy.name + " hoang dÃ£ dÃ¹ng " + enemyMove.name() + "!" + effText, null);
+        String effText = mult > 1.2 ? " Rất hiệu quả!" : (mult < 0.8 ? " Không hiệu quả lắm..." : "");
+        say.accept(enemy.name + " hoang dã dùng " + enemyMove.name() + "!" + effText, null);
 
         playAttackSequence(enemyView, playerView, -28.0, navigator.isReducedMotion(), () ->
                 animateHpBar(playerHpBar, playerHpNum, player.hp, player.maxHp, navigator.isReducedMotion(), () -> {
                     if (player.hp <= 0) {
                         playerView.setOpacity(0.2);
                         mode[0] = UiMode.MESSAGE_WAIT;
-                        say.accept(player.name + " Ä‘Ã£ kiá»‡t sá»©c! Báº¡n láº­p tá»©c rÃºt vá» LÃ ng Thung LÅ©ng Ä‘á»ƒ há»“i phá»¥c...", () -> {
+                        say.accept(player.name + " đã kiệt sức! Bạn lập tức rút về Làng Thung Lũng để hồi phục...", () -> {
                             mode[0] = UiMode.BATTLE_OVER;
                             onReturnToOverworld.run();
                         });
@@ -1122,6 +1274,7 @@ public final class BattleScreen {
         );
         vm.hp = monster.getCurrentHp();
         vm.currentPp = readPp(monster);
+        vm.statusLabel = statusLabelFor(monster.getStatusEffect());
         return vm;
     }
 
@@ -1133,6 +1286,7 @@ public final class BattleScreen {
         vm.level = monster.getLevel();
         vm.maxHp = monster.getMaxHp();
         vm.hp = monster.getCurrentHp();
+        vm.statusLabel = statusLabelFor(monster.getStatusEffect());
         vm.moves = buildMoveSpecs(monster);
         vm.currentPp = readPp(monster);
         int required = session.getExpToNextLevel(monster);
@@ -1167,8 +1321,10 @@ public final class BattleScreen {
             ImageView enemyView,
             Label playerNameLbl,
             Label playerLvLbl,
+            Label playerStatusLbl,
             Label enemyNameLbl,
             Label enemyLvLbl,
+            Label enemyStatusLbl,
             Label playerHpNum,
             Label enemyHpNum,
             CombatantVm player,
@@ -1182,10 +1338,78 @@ public final class BattleScreen {
         enemyView.setOpacity(enemy.hp > 0 ? 1.0 : 0.2);
         playerNameLbl.setText(player.name);
         playerLvLbl.setText("Lv." + player.level);
+        playerStatusLbl.setText(player.statusLabel);
+        playerStatusLbl.setVisible(!player.statusLabel.isBlank());
+        playerStatusLbl.setManaged(!player.statusLabel.isBlank());
         enemyNameLbl.setText(enemy.name);
         enemyLvLbl.setText("Lv." + enemy.level);
+        enemyStatusLbl.setText(enemy.statusLabel);
+        enemyStatusLbl.setVisible(!enemy.statusLabel.isBlank());
+        enemyStatusLbl.setManaged(!enemy.statusLabel.isBlank());
         playerHpNum.setText(player.hp + " / " + player.maxHp);
         enemyHpNum.setText(enemy.hp + " / " + enemy.maxHp);
+    }
+
+    private static String statusLabelFor(StatusEffect status) {
+        if (status == null || status == StatusEffect.NONE) {
+            return "";
+        }
+        return switch (status) {
+            case BURN -> "BỎNG";
+            case POISON -> "ĐỘC";
+            case PARALYSIS -> "TÊ";
+            case SLEEP -> "NGỦ";
+            case FREEZE -> "BĂNG";
+            case NONE -> "";
+        };
+    }
+
+    private static void promptEvolutionsThenExit(
+            SceneNavigator navigator,
+            GameSessionUseCase session,
+            List<Monster> evolvable,
+            UiMode[] mode,
+            Runnable onReturnToOverworld
+    ) {
+        if (evolvable == null || evolvable.isEmpty()) {
+            mode[0] = UiMode.BATTLE_OVER;
+            onReturnToOverworld.run();
+            return;
+        }
+        promptEvolutionAt(navigator, session, evolvable, 0, mode, onReturnToOverworld);
+    }
+
+    private static void promptEvolutionAt(
+            SceneNavigator navigator,
+            GameSessionUseCase session,
+            List<Monster> evolvable,
+            int index,
+            UiMode[] mode,
+            Runnable onReturnToOverworld
+    ) {
+        if (index >= evolvable.size()) {
+            mode[0] = UiMode.BATTLE_OVER;
+            onReturnToOverworld.run();
+            return;
+        }
+        Monster monster = evolvable.get(index);
+        Label body = new Label(monster.getNickname() + " đã đạt đủ điều kiện tiến hóa!\n"
+                + "Bạn có muốn cho " + monster.getNickname() + " tiến hóa ngay bây giờ không?");
+        body.setWrapText(true);
+        body.getStyleClass().add("body-text");
+
+        Button evolveBtn = UiComponents.createButton("TIẾN HÓA", "btn-primary", () -> {
+            navigator.closeModal();
+            session.confirmEvolution(monster.getId());
+            session.saveCurrentGame();
+            promptEvolutionAt(navigator, session, evolvable, index + 1, mode, onReturnToOverworld);
+        });
+        Button cancelBtn = UiComponents.createButton("ĐỂ SAU [ESC]", "btn-secondary", () -> {
+            navigator.closeModal();
+            promptEvolutionAt(navigator, session, evolvable, index + 1, mode, onReturnToOverworld);
+        });
+        VBox dialog = UiComponents.createDialog("TIẾN HÓA QUÁI THÚ", "EVO", body, evolveBtn, cancelBtn);
+        navigator.showModal(dialog, evolveBtn);
     }
 
     private static String describeEvents(BattleResult result) {
@@ -1204,10 +1428,10 @@ public final class BattleScreen {
 
     private static String liveOutcomeText(GameSessionUseCase.TurnOutcome outcome) {
         String text = switch (outcome.battleResult().getOutcome()) {
-            case PLAYER_WIN -> outcome.captured()
-                    ? "Báº¡n Ä‘Ã£ thu phá»¥c Ä‘Æ°á»£c quÃ¡i thÃº!" : "Báº¡n Ä‘Ã£ giÃ nh chiáº¿n tháº¯ng!";
-            case PLAYER_LOSE -> "Äá»™i hÃ¬nh Ä‘Ã£ kiá»‡t sá»©c. Báº¡n Ä‘Æ°á»£c Ä‘Æ°a vá» Tráº¡i Khá»Ÿi Äáº§u.";
-            case DRAW -> "Báº¡n Ä‘Ã£ rÃºt lui an toÃ n!";
+            case PLAYER_WIN -> "Bạn đã giành chiến thắng!";
+            case CAPTURED -> "Bạn đã thu phục được quái thú!";
+            case ESCAPED, DRAW -> "Bạn đã rút lui an toàn!";
+            case PLAYER_LOSE -> "Đội hình đã kiệt sức. Bạn được đưa về Trại Khởi Đầu.";
             default -> "";
         };
         if (outcome.rewardResult() != null && outcome.rewardResult().getExperienceAwarded() > 0) {
@@ -1216,27 +1440,7 @@ public final class BattleScreen {
         return text;
     }
 
-    private static String chooseLiveItem(GameSessionUseCase session, Monster active) {
-        var inventory = session.getCurrentGameState().getInventory();
-        if (active.getCurrentHp() < active.getMaxHp()) {
-            for (String id : List.of("hyper_potion", "super_potion", "potion_super", "potion")) {
-                if (inventory.getItemCount(id) > 0) {
-                    return id;
-                }
-            }
-        }
-        Battle battle = session.getActiveBattle();
-        if (battle != null && battle.isWild()) {
-            for (String id : List.of("master_orb", "great_orb", "capture_orb", "pokeball")) {
-                if (inventory.getItemCount(id) > 0) {
-                    return id;
-                }
-            }
-        }
-        return null;
-    }
-
-    private static String speciesKeyForMonster(Monster monster) {
+    public static String speciesKeyForMonster(Monster monster) {
         String key = monster.getSpecies().getId().toLowerCase();
         if (key.startsWith("sp_")) {
             key = key.substring(3);
@@ -1262,24 +1466,24 @@ public final class BattleScreen {
         return "leafelin";
     }
 
-    private static String elementLabelFor(List<Type> types) {
+    public static String elementLabelFor(List<Type> types) {
         return elementLabelFor(types == null || types.isEmpty() ? null : types.getFirst());
     }
 
     private static String elementLabelFor(Type type) {
         if (type == null) {
-            return "THÆ¯á»œNG";
+            return "THƯỜNG";
         }
         return switch (type) {
             case NORMAL -> "HỆ THƯỜNG";
-            case FIRE -> "Há»† Lá»¬A";
-            case WATER -> "Há»† NÆ¯á»šC";
-            case GRASS -> "Há»† Cá»Ž";
-            case ELECTRIC -> "Há»† ÄIá»†N";
-            case EARTH -> "Há»† Äáº¤T";
-            case AIR -> "Há»† GIÃ“";
-            case LIGHT -> "Há»† SÃNG";
-            case DARK -> "Há»† BÃ“NG Tá»I";
+            case FIRE -> "HỆ LỬA";
+            case WATER -> "HỆ NƯỚC";
+            case GRASS -> "HỆ CỎ";
+            case ELECTRIC -> "HỆ ĐIỆN";
+            case EARTH -> "HỆ ĐẤT";
+            case AIR -> "HỆ GIÓ";
+            case LIGHT -> "HỆ SÁNG";
+            case DARK -> "HỆ BÓNG TỐI";
         };
     }
 
@@ -1306,30 +1510,30 @@ public final class BattleScreen {
         String key = resolveSpeciesKey(name, element);
         return switch (key) {
             case "aquafin" -> new CombatantVm(
-                    "aquafin", "AQUAFIN", "Há»† NÆ¯á»šC", "pill-water", level, 50, 0.28,
+                    "aquafin", "AQUAFIN", "HỆ NƯỚC", "pill-water", level, 50, 0.28,
                     List.of(
-                            new MoveSpec("Tia NÆ°á»›c", "Há»† NÆ¯á»šC", "pill-water", 40, 25),
-                            new MoveSpec("SÃ³ng XoÃ¡y", "Há»† NÆ¯á»šC", "pill-water", 55, 15),
-                            new MoveSpec("VÃ¢y Báº¡c", "THÆ¯á»œNG", "pill-neutral", 45, 20),
-                            new MoveSpec("Bá»t Biá»ƒn", "Há»† NÆ¯á»šC", "pill-water", 35, 30)
+                            new MoveSpec("Tia Nước", "HỆ NƯỚC", "pill-water", 40, 25),
+                            new MoveSpec("Sóng Xoáy", "HỆ NƯỚC", "pill-water", 55, 15),
+                            new MoveSpec("Vây Bạc", "THƯỜNG", "pill-neutral", 45, 20),
+                            new MoveSpec("Bọt Biển", "HỆ NƯỚC", "pill-water", 35, 30)
                     )
             );
             case "pyrodillo" -> new CombatantVm(
-                    "pyrodillo", "PYRODILLO", "Há»† Lá»¬A", "pill-fire", level, 48, 0.28,
+                    "pyrodillo", "PYRODILLO", "HỆ LỬA", "pill-fire", level, 48, 0.28,
                     List.of(
-                            new MoveSpec("Tia Lá»­a", "Há»† Lá»¬A", "pill-fire", 40, 25),
-                            new MoveSpec("LÄƒn GiÃ¡p Nhiá»‡t", "Há»† Lá»¬A", "pill-fire", 60, 12),
-                            new MoveSpec("Vuá»‘t Sáº¯t", "THÆ¯á»œNG", "pill-neutral", 45, 25),
-                            new MoveSpec("HÃºc Máº¡nh", "THÆ¯á»œNG", "pill-neutral", 50, 20)
+                            new MoveSpec("Tia Lửa", "HỆ LỬA", "pill-fire", 40, 25),
+                            new MoveSpec("Lăn Giáp Nhiệt", "HỆ LỬA", "pill-fire", 60, 12),
+                            new MoveSpec("Vuốt Sắt", "THƯỜNG", "pill-neutral", 45, 25),
+                            new MoveSpec("Húc Mạnh", "THƯỜNG", "pill-neutral", 50, 20)
                     )
             );
             default -> new CombatantVm(
-                    "leafelin", "LEAFELIN", "Há»† Cá»Ž", "pill-leaf", level, 52, 0.28,
+                    "leafelin", "LEAFELIN", "HỆ CỎ", "pill-leaf", level, 52, 0.28,
                     List.of(
-                            new MoveSpec("LÃ¡ Sáº¯c", "Há»† Cá»Ž", "pill-leaf", 45, 25),
-                            new MoveSpec("Quáº¥t DÃ¢y Leo", "Há»† Cá»Ž", "pill-leaf", 55, 15),
-                            new MoveSpec("CÃ o Nhanh", "THÆ¯á»œNG", "pill-neutral", 40, 30),
-                            new MoveSpec("Háº¥p Thá»¥", "Há»† Cá»Ž", "pill-leaf", 35, 20)
+                            new MoveSpec("Lá Sắc", "HỆ CỎ", "pill-leaf", 45, 25),
+                            new MoveSpec("Quất Dây Leo", "HỆ CỎ", "pill-leaf", 55, 15),
+                            new MoveSpec("Cào Nhanh", "THƯỜNG", "pill-neutral", 40, 30),
+                            new MoveSpec("Hấp Thụ", "HỆ CỎ", "pill-leaf", 35, 20)
                     )
             );
         };
@@ -1343,61 +1547,61 @@ public final class BattleScreen {
         }
         int wildLevel = "cave".equalsIgnoreCase(areaId) ? 6 : 4;
         return switch (picked) {
-            case "aquafin" -> buildStarterVm("AQUAFIN", "Há»† NÆ¯á»šC", wildLevel);
-            case "pyrodillo" -> buildStarterVm("PYRODILLO", "Há»† Lá»¬A", wildLevel);
-            default -> buildStarterVm("LEAFELIN", "Há»† Cá»Ž", wildLevel);
+            case "aquafin" -> buildStarterVm("AQUAFIN", "HỆ NƯỚC", wildLevel);
+            case "pyrodillo" -> buildStarterVm("PYRODILLO", "HỆ LỬA", wildLevel);
+            default -> buildStarterVm("LEAFELIN", "HỆ CỎ", wildLevel);
         };
     }
 
     private static String resolveSpeciesKey(String name, String element) {
         String n = name == null ? "" : name.toLowerCase();
         String el = element == null ? "" : element.toLowerCase();
-        if (n.contains("aqua") || el.contains("nÆ°á»›c")) return "aquafin";
-        if (n.contains("pyro") || el.contains("lá»­a")) return "pyrodillo";
+        if (n.contains("aqua") || el.contains("nước")) return "aquafin";
+        if (n.contains("pyro") || el.contains("lửa")) return "pyrodillo";
         return "leafelin";
     }
 
     private static double typeMultiplier(String moveElem, String targetElem) {
-        if ("Há»† Lá»¬A".equals(moveElem) && "Há»† Cá»Ž".equals(targetElem)) return 1.5;
-        if ("Há»† NÆ¯á»šC".equals(moveElem) && "Há»† Lá»¬A".equals(targetElem)) return 1.5;
-        if ("Há»† Cá»Ž".equals(moveElem) && "Há»† NÆ¯á»šC".equals(targetElem)) return 1.5;
-        if ("Há»† Cá»Ž".equals(moveElem) && "Há»† Lá»¬A".equals(targetElem)) return 0.65;
-        if ("Há»† Lá»¬A".equals(moveElem) && "Há»† NÆ¯á»šC".equals(targetElem)) return 0.65;
-        if ("Há»† NÆ¯á»šC".equals(moveElem) && "Há»† Cá»Ž".equals(targetElem)) return 0.65;
+        if ("HỆ LỬA".equals(moveElem) && "HỆ CỎ".equals(targetElem)) return 1.5;
+        if ("HỆ NƯỚC".equals(moveElem) && "HỆ LỬA".equals(targetElem)) return 1.5;
+        if ("HỆ CỎ".equals(moveElem) && "HỆ NƯỚC".equals(targetElem)) return 1.5;
+        if ("HỆ CỎ".equals(moveElem) && "HỆ LỬA".equals(targetElem)) return 0.65;
+        if ("HỆ LỬA".equals(moveElem) && "HỆ NƯỚC".equals(targetElem)) return 0.65;
+        if ("HỆ NƯỚC".equals(moveElem) && "HỆ CỎ".equals(targetElem)) return 0.65;
         return 1.0;
     }
 
     private static String elementIconPath(String element) {
-        if ("Há»† Lá»¬A".equals(element)) return "/media/image/battle/icon_elem_fire.png";
-        if ("Há»† NÆ¯á»šC".equals(element)) return "/media/image/battle/icon_elem_water.png";
-        if ("Há»† Cá»Ž".equals(element)) return "/media/image/battle/icon_elem_grass.png";
+        if ("HỆ LỬA".equals(element)) return "/media/image/battle/icon_elem_fire.png";
+        if ("HỆ NƯỚC".equals(element)) return "/media/image/battle/icon_elem_water.png";
+        if ("HỆ CỎ".equals(element)) return "/media/image/battle/icon_elem_grass.png";
         return "/media/image/battle/icon_elem_normal.png";
     }
 
     private static String elementMoveFramePath(String element) {
-        if ("Há»† Lá»¬A".equals(element)) return "/media/image/battle/battle_move_fire.png";
-        if ("Há»† NÆ¯á»šC".equals(element)) return "/media/image/battle/battle_move_water.png";
-        if ("Há»† Cá»Ž".equals(element)) return "/media/image/battle/battle_move_grass.png";
+        if ("HỆ LỬA".equals(element)) return "/media/image/battle/battle_move_fire.png";
+        if ("HỆ NƯỚC".equals(element)) return "/media/image/battle/battle_move_water.png";
+        if ("HỆ CỎ".equals(element)) return "/media/image/battle/battle_move_grass.png";
         return "/media/image/battle/battle_move_normal.png";
     }
 
     private static String elementChipClass(String element) {
-        if ("Há»† Lá»¬A".equals(element)) return "chip-fire";
-        if ("Há»† NÆ¯á»šC".equals(element)) return "chip-water";
-        if ("Há»† Cá»Ž".equals(element)) return "chip-grass";
+        if ("HỆ LỬA".equals(element)) return "chip-fire";
+        if ("HỆ NƯỚC".equals(element)) return "chip-water";
+        if ("HỆ CỎ".equals(element)) return "chip-grass";
         return "chip-normal";
     }
 
     private static String shortElementName(String element) {
-        if ("Há»† Lá»¬A".equals(element)) return "Lá»¬A";
-        if ("Há»† NÆ¯á»šC".equals(element)) return "NÆ¯á»šC";
-        if ("Há»† Cá»Ž".equals(element)) return "Cá»Ž";
-        if ("Há»† ÄIá»†N".equals(element)) return "ÄIá»†N";
-        if ("Há»† Äáº¤T".equals(element)) return "Äáº¤T";
-        if ("Há»† GIÃ“".equals(element)) return "GIÃ“";
-        if ("Há»† SÃNG".equals(element)) return "SÃNG";
-        if ("Há»† BÃ“NG Tá»I".equals(element)) return "Tá»I";
-        return "THÆ¯á»œNG";
+        if ("HỆ LỬA".equals(element)) return "LỬA";
+        if ("HỆ NƯỚC".equals(element)) return "NƯỚC";
+        if ("HỆ CỎ".equals(element)) return "CỎ";
+        if ("HỆ ĐIỆN".equals(element)) return "ĐIỆN";
+        if ("HỆ ĐẤT".equals(element)) return "ĐẤT";
+        if ("HỆ GIÓ".equals(element)) return "GIÓ";
+        if ("HỆ SÁNG".equals(element)) return "SÁNG";
+        if ("HỆ BÓNG TỐI".equals(element)) return "TỐI";
+        return "THƯỜNG";
     }
 
     private static GridPane createTwoByTwoGrid() {

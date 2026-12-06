@@ -46,8 +46,13 @@ public class Team {
         }
         int removedIndex = members.indexOf(monster);
         boolean removed = members.remove(monster);
-        if (removed && activeIndex >= members.size()) {
-            activeIndex = Math.max(0, members.size() - 1);
+        if (removed) {
+            if (removedIndex < activeIndex) {
+                activeIndex--;
+            }
+            if (activeIndex >= members.size()) {
+                activeIndex = Math.max(0, members.size() - 1);
+            }
         }
         return removed;
     }

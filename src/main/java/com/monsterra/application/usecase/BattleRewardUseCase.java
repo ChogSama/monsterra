@@ -65,9 +65,8 @@ public class BattleRewardUseCase {
 
         Trainer trainer = battle.getPlayerTrainer();
         List<Monster> recipients = findParticipants(battle, result);
-        int enemyLevel = resolveEnemyLevel(battle);
-        int totalExperience = BattleRewardRules.calculateExperience(battle.getType(), enemyLevel);
-        int money = BattleRewardRules.calculateMoney(battle.getType(), enemyLevel);
+        int totalExperience = calculateTotalExperience(battle, result);
+        int money = BattleRewardRules.calculateMoney(battle.getType(), resolveEnemyLevel(battle));
 
         Map<String, List<LevelUpResult>> levelUps = new LinkedHashMap<>();
         int awardedExperience = 0;
@@ -151,6 +150,28 @@ public class BattleRewardUseCase {
         if (monsterId != null && team.containsMonsterId(monsterId)) {
             participantIds.add(monsterId);
         }
+    }
+
+    private static int calculateTotalExperience(Battle battle, BattleResult result) {
+        if (battle.getEnemyTrainer() != null) {
+            Set<String> defeatedIds = new LinkedHashSet<>();
+            for (BattleEvent event : result.getEvents()) {
+                if (BattleEvent.TYPE_MONSTER_DEFEATED.equals(event.getEventType())
+                        && event.getTargetMonsterId() != null) {
+                    defeatedIds.add(event.getTargetMonsterId());
+                }
+            }
+            int summedExp = 0;
+            for (Monster enemy : battle.getEnemyTrainer().getTeam().getMembers()) {
+                if (enemy.isFainted() || defeatedIds.contains(enemy.getId())) {
+                    summedExp += BattleRewardRules.calculateExperience(battle.getType(), enemy.getLevel());
+                }
+            }
+            if (summedExp > 0) {
+                return summedExp;
+            }
+        }
+        return BattleRewardRules.calculateExperience(battle.getType(), resolveEnemyLevel(battle));
     }
 
     private static int resolveEnemyLevel(Battle battle) {

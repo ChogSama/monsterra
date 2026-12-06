@@ -31,6 +31,7 @@ import com.monsterra.domain.model.battle.BattleState;
 import com.monsterra.domain.model.item.Item;
 import com.monsterra.domain.model.monster.Monster;
 import com.monsterra.domain.model.monster.Skill;
+import com.monsterra.domain.model.monster.StatusEffect;
 import com.monsterra.domain.model.player.Team;
 import com.monsterra.domain.model.player.Trainer;
 
@@ -47,10 +48,10 @@ import java.util.Random;
  * capture/run actions, forced switches, and terminal battle results with zero JavaFX dependencies.
  */
 public class DefaultBattleEngine implements BattleEngine {
-    public static final String EVENT_MONSTER_CAPTURED = "MONSTER_CAPTURED";
-    public static final String EVENT_ACTION_BLOCKED = "ACTION_BLOCKED";
-    public static final String EVENT_ATTACK_MISSED = "ATTACK_MISSED";
-    public static final String EVENT_ATTACK_IMMUNE = "ATTACK_IMMUNE";
+    public static final String EVENT_MONSTER_CAPTURED = BattleEvent.TYPE_MONSTER_CAPTURED;
+    public static final String EVENT_ACTION_BLOCKED = BattleEvent.TYPE_ACTION_BLOCKED;
+    public static final String EVENT_ATTACK_MISSED = BattleEvent.TYPE_ATTACK_MISSED;
+    public static final String EVENT_ATTACK_IMMUNE = BattleEvent.TYPE_ATTACK_IMMUNE;
 
     private final BattleActionValidator validator;
     private final TurnOrderResolver turnOrderResolver;
@@ -63,6 +64,7 @@ public class DefaultBattleEngine implements BattleEngine {
     private final ItemResolver itemResolver;
     private final CaptureHandler captureHandler;
     private final BattleAI fallbackAi;
+    private final Random random;
     private final Map<String, BattleSessionContext> sessions = new HashMap<>();
 
     public DefaultBattleEngine() {
@@ -79,7 +81,8 @@ public class DefaultBattleEngine implements BattleEngine {
                 new StandardRunCalculator(random),
                 new StatusEffectProcessor(random),
                 new DefaultCaptureHandler(),
-                null
+                null,
+                random
         );
     }
 
@@ -94,6 +97,32 @@ public class DefaultBattleEngine implements BattleEngine {
             CaptureHandler captureHandler,
             BattleAI fallbackAi
     ) {
+        this(
+                rulePolicy,
+                itemResolver,
+                damageCalculator,
+                turnOrderResolver,
+                captureCalculator,
+                runCalculator,
+                statusEffectProcessor,
+                captureHandler,
+                fallbackAi,
+                new Random()
+        );
+    }
+
+    public DefaultBattleEngine(
+            BattleRulePolicy rulePolicy,
+            ItemResolver itemResolver,
+            DamageCalculator damageCalculator,
+            TurnOrderResolver turnOrderResolver,
+            CaptureCalculator captureCalculator,
+            RunCalculator runCalculator,
+            StatusEffectProcessor statusEffectProcessor,
+            CaptureHandler captureHandler,
+            BattleAI fallbackAi,
+            Random random
+    ) {
         Objects.requireNonNull(rulePolicy, "BattleRulePolicy cannot be null.");
         this.itemResolver = Objects.requireNonNull(itemResolver, "ItemResolver cannot be null.");
         this.validator = new DefaultBattleActionValidator(rulePolicy, itemResolver);
@@ -106,6 +135,7 @@ public class DefaultBattleEngine implements BattleEngine {
         this.victoryConditionEvaluator = new VictoryConditionEvaluator();
         this.legalActionProvider = new LegalActionProvider(validator);
         this.fallbackAi = fallbackAi;
+        this.random = Objects.requireNonNull(random, "Random cannot be null.");
     }
 
     public BattleActionValidator getValidator() {
@@ -114,6 +144,10 @@ public class DefaultBattleEngine implements BattleEngine {
 
     public LegalActionProvider getLegalActionProvider() {
         return legalActionProvider;
+    }
+
+    public ItemResolver getItemResolver() {
+        return itemResolver;
     }
 
     @Override
@@ -156,8 +190,25 @@ public class DefaultBattleEngine implements BattleEngine {
         }
 
         battle.setState(BattleState.PLAYER_TURN);
-        sessions.put(battle.getId(), new BattleSessionContext());
+        BattleSessionContext context = new BattleSessionContext();
+        Monster enemyActive = battle.getEnemyActiveMonster();
+        context.addEvents(List.of(new BattleEvent(
+                BattleEvent.TYPE_BATTLE_STARTED,
+                playerActive.getId(),
+                enemyActive != null ? enemyActive.getId() : null,
+                battle.getPlayerTrainer().getName() + " entered battle with " + playerActive.getNickname() + "!"
+        )));
+        sessions.put(battle.getId(), context);
         return battle;
+    }
+
+    /**
+     * Releases transient session state after post-battle processing has finished.
+     */
+    public void releaseBattleSession(String battleId) {
+        if (battleId != null) {
+            sessions.remove(battleId);
+        }
     }
 
     @Override
@@ -396,7 +447,22 @@ public class DefaultBattleEngine implements BattleEngine {
 
             if (defender.isFainted()) {
                 handleDefenderFainted(battle, context, attacker, defender, isPlayer, turnEvents);
+            } else {
+                tryApplySkillStatus(defender, skill, turnEvents);
             }
+        } else {
+            tryApplySkillStatus(defender, skill, turnEvents);
+        }
+    }
+
+    private void tryApplySkillStatus(Monster defender, Skill skill, List<BattleEvent> turnEvents) {
+        StatusEffect effect = skill.getInflictedStatus();
+        int chance = skill.getStatusChance();
+        if (defender == null || defender.isFainted() || effect == null || effect == StatusEffect.NONE || chance <= 0) {
+            return;
+        }
+        if (chance >= 100 || random.nextInt(100) < chance) {
+            statusEffectProcessor.tryApplyStatus(defender, effect, turnEvents);
         }
     }
 
@@ -452,10 +518,6 @@ public class DefaultBattleEngine implements BattleEngine {
 
         if (!trainer.getTeam().switchActiveMonster(target)) {
             throw new InvalidActionException("Cannot switch to fainted monster: " + target.getId());
-        }
-
-        if (currentActive != null) {
-            context.clearBoosts(currentActive.getId());
         }
 
         if (isPlayer) {
@@ -546,12 +608,12 @@ public class DefaultBattleEngine implements BattleEngine {
                 if (wild != null && captureCalculator.attemptCapture(wild, item)) {
                     CaptureHandler.CapturePlacement placement = captureHandler.handleCapture(owner, wild);
                     turnEvents.add(new BattleEvent(
-                            EVENT_MONSTER_CAPTURED,
+                            BattleEvent.TYPE_MONSTER_CAPTURED,
                             actor.getId(),
                             wild.getId(),
                             wild.getNickname() + " was captured! Placement: " + placement.name()
                     ));
-                    finalizeBattle(battle, context, BattleOutcome.PLAYER_WIN, turnEvents);
+                    finalizeBattle(battle, context, BattleOutcome.CAPTURED, turnEvents);
                 }
             }
             case KEY_ITEM -> throw new InvalidActionException("Key items cannot be used in battle.");
@@ -577,7 +639,7 @@ public class DefaultBattleEngine implements BattleEngine {
         ));
 
         if (escaped) {
-            finalizeBattle(battle, context, BattleOutcome.DRAW, turnEvents);
+            finalizeBattle(battle, context, BattleOutcome.ESCAPED, turnEvents);
         }
     }
 

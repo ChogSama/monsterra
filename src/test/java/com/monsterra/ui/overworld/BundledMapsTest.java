@@ -1,6 +1,5 @@
 package com.monsterra.ui.overworld;
 
-import com.monsterra.ui.overworld.OverworldMap.MapObject;
 import com.monsterra.ui.overworld.WorldEntity.Kind;
 import org.junit.jupiter.api.Test;
 

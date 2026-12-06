@@ -8,6 +8,7 @@ import com.monsterra.domain.exception.GameException;
 import com.monsterra.domain.model.monster.Skill;
 import com.monsterra.domain.model.monster.Species;
 import com.monsterra.domain.model.monster.Stats;
+import com.monsterra.domain.model.monster.StatusEffect;
 import com.monsterra.domain.model.monster.Type;
 import com.monsterra.domain.model.world.AreaDefinition;
 
@@ -98,7 +99,21 @@ public class JsonGameCatalog implements GameCatalog {
         Map<String, Skill> map = new LinkedHashMap<>();
         for (SkillDto s : dto.skills) {
             Type skillType = Type.valueOf(s.type.trim().toUpperCase());
-            Skill skill = new Skill(s.id, s.name, skillType, s.power, s.accuracy, s.maxPp, s.priority, s.description);
+            StatusEffect inflictedStatus = (s.inflictedStatus != null && !s.inflictedStatus.isBlank())
+                    ? StatusEffect.valueOf(s.inflictedStatus.trim().toUpperCase())
+                    : StatusEffect.NONE;
+            Skill skill = new Skill(
+                    s.id,
+                    s.name,
+                    skillType,
+                    s.power,
+                    s.accuracy,
+                    s.maxPp,
+                    s.priority,
+                    s.description,
+                    inflictedStatus,
+                    s.statusChance
+            );
             if (map.putIfAbsent(skill.getId(), skill) != null) {
                 throw new GameException("Duplicate skill ID in seed data: " + skill.getId());
             }
@@ -261,6 +276,8 @@ public class JsonGameCatalog implements GameCatalog {
         int maxPp;
         int priority;
         String description;
+        String inflictedStatus;
+        int statusChance;
     }
 
     private static final class SpeciesDto {
