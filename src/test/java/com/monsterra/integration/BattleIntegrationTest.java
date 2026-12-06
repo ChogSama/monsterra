@@ -22,6 +22,7 @@ import com.monsterra.domain.mechanic.battle.rules.DefaultCaptureHandler;
 import com.monsterra.domain.mechanic.battle.rules.StatusEffectProcessor;
 import com.monsterra.domain.mechanic.progression.DefaultProgressionService;
 import com.monsterra.domain.mechanic.progression.MonsterFactory;
+import com.monsterra.domain.model.battle.ActionType;
 import com.monsterra.domain.model.battle.Battle;
 import com.monsterra.domain.model.battle.BattleAction;
 import com.monsterra.domain.model.battle.BattleOutcome;
@@ -61,7 +62,7 @@ class BattleIntegrationTest {
         JsonGameCatalog catalog = JsonGameCatalog.loadDefault();
         JsonRuleCatalog ruleCatalog = JsonRuleCatalog.loadDefault();
         DefaultProgressionService progression = new DefaultProgressionService();
-        ProgressionUseCase progressionUseCase = new ProgressionUseCase(progression, catalog.getSpeciesRegistry());
+        ProgressionUseCase progressionUseCase = new ProgressionUseCase(progression);
         CollectionService collection = new CollectionService();
         BattleRewardUseCase reward = new BattleRewardUseCase(progressionUseCase);
 
@@ -112,10 +113,10 @@ class BattleIntegrationTest {
         assertTrue(ruleCatalog.getItemResolver().findById("status_cure").isPresent());
         assertEquals(ItemType.POKEBALL, ruleCatalog.getItemResolver().findById("capture_orb").orElseThrow().getType());
 
-        assertFalse(ruleCatalog.getBattleRulePolicy().isRunAllowed(BattleType.TRAINER));
-        assertFalse(ruleCatalog.getBattleRulePolicy().isRunAllowed(BattleType.GYM));
-        assertFalse(ruleCatalog.getBattleRulePolicy().isRunAllowed(BattleType.BOSS));
-        assertTrue(ruleCatalog.getBattleRulePolicy().isRunAllowed(BattleType.WILD));
+        assertTrue(ruleCatalog.getBattleRulePolicy().isEscapeAllowed(BattleType.TRAINER));
+        assertFalse(ruleCatalog.getBattleRulePolicy().isEscapeAllowed(BattleType.GYM));
+        assertFalse(ruleCatalog.getBattleRulePolicy().isEscapeAllowed(BattleType.BOSS));
+        assertTrue(ruleCatalog.getBattleRulePolicy().isEscapeAllowed(BattleType.WILD));
     }
 
     @Test
@@ -136,32 +137,36 @@ class BattleIntegrationTest {
 
         // Fire vs Grass (2.0x)
         session.startWildBattle(grassWild);
-        int grassBefore = grassWild.getCurrentHp();
-        session.executeBattleTurn(BattleAction.createSkillAction(fireStarter.getId(), grassWild.getId(), fireSkill.getId()));
-        int grassDamage = grassBefore - grassWild.getCurrentHp();
+        Monster battleGrassEnemy = session.getActiveBattle().getEnemyActiveMonster();
+        int grassBefore = battleGrassEnemy.getCurrentHp();
+        session.executeBattleTurn(BattleAction.createSkillAction(fireStarter.getId(), battleGrassEnemy.getId(), fireSkill.getId()));
+        int grassDamage = grassBefore - battleGrassEnemy.getCurrentHp();
         if (session.getApplicationState() == ApplicationState.BATTLE) {
-            session.executeBattleTurn(BattleAction.createRunAction(fireStarter.getId()));
+            session.executeBattleTurn(BattleAction.createEscapeAction(fireStarter.getId()));
         }
 
         // Fire vs Water (0.5x)
         fireStarter.fullRestore();
         session.startWildBattle(waterWild);
-        int waterBefore = waterWild.getCurrentHp();
-        session.executeBattleTurn(BattleAction.createSkillAction(fireStarter.getId(), waterWild.getId(), fireSkill.getId()));
-        int waterDamage = waterBefore - waterWild.getCurrentHp();
+        Monster battleWaterEnemy = session.getActiveBattle().getEnemyActiveMonster();
+        int waterBefore = battleWaterEnemy.getCurrentHp();
+        session.executeBattleTurn(BattleAction.createSkillAction(fireStarter.getId(), battleWaterEnemy.getId(), fireSkill.getId()));
+        int waterDamage = waterBefore - battleWaterEnemy.getCurrentHp();
 
         assertTrue(grassDamage > waterDamage, "Super effective Fire vs Grass should deal more damage than resisted Fire vs Water");
     }
 
     @Test
-    void it11ToIt13SwitchInBattleSharesExpAndUnlocksEvolution() {
+    void it11ToIt13SwitchInBattleCompletesVictoryAndUnlocksAscensionWithMaterials() {
         GameSessionUseCase session = createSession(tempDir.resolve("it11.db"), new AdaptiveBattleAI(Difficulty.EASY, new Random(2)));
         GameState state = session.startNewGame("SwitchMaster", "sp_pyrodillo");
         Monster starter = state.getTrainer().getTeam().getActiveMonster();
-        starter.setLevel(7);
-        starter.setExperience(370); // Only needs 5 EXP to hit Level 8 and unlock evolution
+        starter.setLevel(20);
+        state.getWorldProgress().setStoryStep(1);
+        state.getInventory().addItem("fire_stone", 5);
+        state.getTrainer().addMoney(1_000);
 
-        Species allySp = session.getCatalog().getSpeciesRegistry().findById("sp_aquafin").orElseThrow();
+        Species allySp = session.getCatalog().getSpeciesRegistry().findById("sp_ignisaur").orElseThrow();
         Monster ally = new MonsterFactory(new DefaultProgressionService()).createMonster(allySp, 12);
         new CollectionService().addCapturedMonster(state.getTrainer(), ally);
 
@@ -182,18 +187,25 @@ class BattleIntegrationTest {
             );
             assertFalse(t2.battleResult().isFinished());
 
-            Skill finisher = ally.getSkills().getLast();
             GameSessionUseCase.TurnOutcome finalTurn = null;
-            for (int i = 0; i < 6 && session.getApplicationState() == ApplicationState.BATTLE; i++) {
-                finalTurn = session.executeBattleTurn(
-                        BattleAction.createSkillAction(ally.getId(), wild.getId(), finisher.getId())
-                );
+            for (int i = 0; i < 15 && session.getApplicationState() == ApplicationState.BATTLE; i++) {
+                Monster activeBattleMon = session.getActiveBattle().getPlayerActiveMonster();
+                BattleAction legalSkill = session.getLegalPlayerActions().stream()
+                        .filter(a -> a.getType() == ActionType.SKILL)
+                        .max(java.util.Comparator.comparingInt(a -> activeBattleMon.getSkills().stream()
+                                .filter(s -> s.getId().equals(a.getSkillId()))
+                                .mapToInt(Skill::getPower)
+                                .findFirst()
+                                .orElse(0)))
+                        .orElseThrow();
+                finalTurn = session.executeBattleTurn(legalSkill);
             }
             assertNotNull(finalTurn);
             assertEquals(BattleOutcome.PLAYER_WIN, finalTurn.battleResult().getOutcome());
-            assertTrue(starter.getExperience() > 0 || starter.getLevel() >= 8);
-            assertTrue(ally.getExperience() > 0);
-            assertTrue(session.canMonsterEvolve(starter));
+            assertNotNull(finalTurn.rewardResult());
+            assertTrue(finalTurn.rewardResult().getExperienceCandiesAwarded() > 0);
+            assertTrue(state.getInventory().getItemCount(BattleRewardUseCase.EXP_CANDY_ITEM_ID) > 0);
+            assertTrue(session.canMonsterAscend(starter));
         }
     }
 
@@ -205,13 +217,15 @@ class BattleIntegrationTest {
 
         Species allySp = session.getCatalog().getSpeciesRegistry().findById("sp_aquafin").orElseThrow();
         Monster faintedAlly = new MonsterFactory(new DefaultProgressionService()).createMonster(allySp, 5);
-        faintedAlly.takeDamage(9999);
-        assertTrue(faintedAlly.isFainted());
         new CollectionService().addCapturedMonster(state.getTrainer(), faintedAlly);
 
         Species wildSp = session.getCatalog().getSpeciesRegistry().findById("sp_gloomlet").orElseThrow();
         Monster wild = new MonsterFactory(new DefaultProgressionService()).createMonster(wildSp, 3);
         session.startWildBattle(wild);
+        session.getActiveBattle().getPlayerBattleTeam()
+                .findMonsterById(faintedAlly.getId())
+                .orElseThrow()
+                .takeDamage(9999);
 
         assertTrue(session.getBattlePartyOptions().stream()
                 .filter(p -> p.monsterId().equals(faintedAlly.getId()))
@@ -240,14 +254,14 @@ class BattleIntegrationTest {
 
         session.startTrainerBattle(BattleType.GYM, gymLeader);
 
-        assertFalse(session.isRunLegal());
+        assertFalse(session.isEscapeLegal());
         assertTrue(session.getUsableBattleItems().stream().noneMatch(i -> i.itemType() == ItemType.POKEBALL));
-        assertThrows(InvalidActionException.class, () -> session.executeBattleTurn(BattleAction.createRunAction(starter.getId())));
+        assertThrows(InvalidActionException.class, () -> session.executeBattleTurn(BattleAction.createEscapeAction(starter.getId())));
 
         GameSessionUseCase.TurnOutcome outcome = null;
         for (int i = 0; i < 15 && session.getApplicationState() == ApplicationState.BATTLE; i++) {
             Monster currentEnemy = session.getActiveBattle().getEnemyActiveMonster();
-            Skill fireMove = starter.getSkills().stream()
+            Skill fireMove = session.getActiveBattle().getPlayerActiveMonster().getSkills().stream()
                     .filter(s -> s.getType() == Type.FIRE && s.isUsable())
                     .findFirst()
                     .orElse(starter.getSkills().getFirst());
@@ -260,14 +274,14 @@ class BattleIntegrationTest {
         assertEquals(BattleOutcome.PLAYER_WIN, outcome.battleResult().getOutcome());
         assertNotNull(outcome.rewardResult());
         assertTrue(outcome.rewardResult().getMoneyAwarded() > 0);
-        // Gym EXP sums both defeated gym monsters: (5*10*2.0) + (7*10*2.0) = 240
-        assertEquals(240, outcome.rewardResult().getExperienceAwarded());
+        // Gym EXP Yield sums both defeated COMMON gym monsters: Lv.5 (120) + Lv.7 (130) = 250
+        assertEquals(250, outcome.rewardResult().getExperienceAwarded());
     }
 
     @Test
     void it20ToIt23AdaptiveAiPatternAndInvalidActionFallbackWorkEndToEnd() {
-        // IT-23: AI intentionally proposes an illegal RUN action in a BOSS battle -> engine safely falls back
-        BattleAI illegalProposingAi = snapshot -> BattleAction.createRunAction(snapshot.getEnemyMonster().getId());
+        // IT-23: AI intentionally proposes an illegal ESCAPE action in a BOSS battle -> engine safely falls back
+        BattleAI illegalProposingAi = snapshot -> BattleAction.createEscapeAction(snapshot.getEnemyMonster().getId());
         GameSessionUseCase session = createSession(tempDir.resolve("it23.db"), illegalProposingAi);
         session.setBattleDifficulty(Difficulty.BOSS);
         GameState state = session.startNewGame("BossHunter", "sp_pyrodillo");
@@ -299,7 +313,8 @@ class BattleIntegrationTest {
                         directEngine.getLegalActionProvider().getLegalActionsForEnemy(bossBattle), 1))
         );
         assertEquals(BattleOutcome.ONGOING, turn.getOutcome());
-        assertTrue(starter.getCurrentHp() < starter.getMaxHp(), "Fallback AI must execute a legal skill when proposed action was illegal");
+        assertTrue(bossBattle.getPlayerActiveMonster().getCurrentHp() < bossBattle.getPlayerActiveMonster().getMaxHp(),
+                "Fallback AI must execute a legal skill when proposed action was illegal");
 
         // IT-20 & IT-21: Adaptive AI + PatternAnalyzer recognizes player tendency and chooses legal action
         AdaptiveBattleAI adaptiveAi = new AdaptiveBattleAI(Difficulty.BOSS, new Random(7));

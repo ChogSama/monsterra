@@ -46,10 +46,10 @@ class EncounterServiceTest {
         assertFalse(wild.getSkills().isEmpty());
         assertTrue(wild.getCurrentHp() > 0);
 
-        // Verify two spawned monsters do not share mutable Skill PP state
+        // Verify two spawned monsters do not share mutable Skill cooldown state
         Monster second = service.spawnWildMonster(trail);
-        wild.getSkills().getFirst().consumePp();
-        assertEquals(second.getSkills().getFirst().getMaxPp(), second.getSkills().getFirst().getPp());
+        wild.getSkills().get(1).setCooldown(1);
+        assertEquals(0, second.getSkills().get(1).getCooldown());
     }
 
     @Test

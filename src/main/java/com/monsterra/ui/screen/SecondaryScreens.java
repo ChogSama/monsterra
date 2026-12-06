@@ -4,7 +4,7 @@ import com.monsterra.domain.state.GameState;
 import com.monsterra.domain.model.monster.Monster;
 import com.monsterra.domain.model.monster.Type;
 import com.monsterra.common.settings.GameSettings;
-import com.monsterra.domain.mechanic.progression.EvolutionResult;
+import com.monsterra.domain.mechanic.progression.AscensionResult;
 import com.monsterra.application.session.GameSessionUseCase;
 import com.monsterra.application.port.SavePort;
 import com.monsterra.ui.component.IconFactory;
@@ -213,7 +213,7 @@ public final class SecondaryScreens {
         subtitle.setWrapText(true);
         subtitle.getStyleClass().add("body-text");
 
-        Label feedbackBanner = new Label("Nhấp chọn một ô Save Slot bên dưới để kích hoạt nút Xác nhận.");
+        Label feedbackBanner = new Label("Nhấp chọn một ô lưu bên dưới để kích hoạt nút Xác nhận.");
         feedbackBanner.setWrapText(true);
         feedbackBanner.getStyleClass().addAll("inline-banner", "banner-info");
         feedbackBanner.setMaxWidth(Double.MAX_VALUE);
@@ -363,7 +363,7 @@ public final class SecondaryScreens {
                 feedbackBanner.setText("Đã chọn " + slot.slotLabel + " (đã có dữ liệu). Bấm [XÁC NHẬN] để chọn Tiếp tục, Ghi đè hoặc Xóa ô lưu.");
             } else {
                 feedbackBanner.getStyleClass().setAll("inline-banner", "banner-success");
-                feedbackBanner.setText("Đã chọn " + slot.slotLabel + " (ô trống). Bấm [XÁC NHẬN] để nhập tên & chọn quái thú khởi đầu!");
+                feedbackBanner.setText("Đã chọn " + slot.slotLabel + " (ô trống). Bấm [XÁC NHẬN] để nhập tên và chọn quái thú khởi đầu!");
             }
         };
 
@@ -479,8 +479,8 @@ public final class SecondaryScreens {
             boolean overwrite
     ) {
         Label subtitle = new Label(overwrite
-                ? "Tạo hồ sơ mới để ghi đè " + slotLabel + ": nhập tên Huấn luyện viên và chọn 1 quái thú khởi đầu."
-                : "Khởi tạo hành trình tại " + slotLabel + ": nhập tên Huấn luyện viên và chọn 1 quái thú đồng hành.");
+                ? "Tạo hồ sơ mới để ghi đè " + slotLabel + ": nhập tên Huấn luyện viên và chọn quái thú khởi đầu."
+                : "Khởi tạo hành trình tại " + slotLabel + ": nhập tên Huấn luyện viên và chọn quái thú đồng hành.");
         subtitle.setWrapText(true);
         subtitle.getStyleClass().add("body-text");
 
@@ -502,7 +502,7 @@ public final class SecondaryScreens {
         nameRow.setAlignment(Pos.CENTER_LEFT);
         nameRow.getStyleClass().add("selectable-card");
 
-        Label feedbackBanner = new Label("Hãy nhập tên Huấn luyện viên và chọn một trong 3 quái thú Hệ Nước, Hệ Lửa hoặc Hệ Cỏ.");
+        Label feedbackBanner = new Label("Hãy nhập tên Huấn luyện viên và chọn một trong 3 quái thú hệ Nước, hệ Lửa hoặc hệ Cỏ.");
         feedbackBanner.setWrapText(true);
         feedbackBanner.getStyleClass().addAll("inline-banner", "banner-info");
         feedbackBanner.setMaxWidth(Double.MAX_VALUE);
@@ -751,7 +751,7 @@ public final class SecondaryScreens {
         welcomeTitle.setWrapText(true);
 
         Label slotDetail = new Label("Hồ sơ hoạt động: " + slotTitle
-                + "\nQuái thú đồng hành: " + starterName + " (" + starterElement + ") — Đã sẵn sàng khám phá bản đồ & chiến đấu!");
+                + "\nQuái thú đồng hành: " + starterName + " (" + starterElement + ") — Đã sẵn sàng khám phá bản đồ và chiến đấu!");
         slotDetail.setWrapText(true);
         slotDetail.getStyleClass().add("body-text");
 
@@ -1005,22 +1005,23 @@ public final class SecondaryScreens {
             GameState state = session.getCurrentGameState();
             for (Monster m : state.getTrainer().getCollection()) {
                 String meta = String.format(
-                        "Lv.%d • HP %d/%d • EXP %d • Hệ: %s",
+                        "A%d • Lv.%d • HP %d/%d • EXP %d • Hệ: %s",
+                        m.getAscensionPhase(),
                         m.getLevel(),
                         m.getCurrentHp(),
                         m.getMaxHp(),
                         m.getExperience(),
                         m.getTypes().stream().map(Type::name).reduce((a, b) -> a + "/" + b).orElse("-")
                 );
-                boolean canEvolve = session.canMonsterEvolve(m);
+                boolean canAscend = session.canMonsterAscend(m);
                 list.getChildren().add(createInteractiveEntry(
                         m.getNickname() + " (" + m.getSpecies().getName() + ")",
                         meta,
-                        canEvolve ? "TIẾN HÓA!" : (state.getTrainer().getTeam().containsMonster(m) ? "ĐỘI HÌNH" : "KHO LƯU"),
-                        canEvolve ? "pill-warning" : "pill-success",
+                        canAscend ? "THĂNG BẬC" : (state.getTrainer().getTeam().containsMonster(m) ? "ĐỘI HÌNH" : "KHO LƯU"),
+                        canAscend ? "pill-warning" : "pill-success",
                         () -> {
-                            if (canEvolve) {
-                                EvolutionResult res = session.confirmEvolution(m.getId());
+                            if (canAscend) {
+                                AscensionResult res = session.ascendMonster(m.getId());
                                 if (res.isSuccess()) {
                                     session.saveCurrentGame();
                                     navigator.navigateToCollection();

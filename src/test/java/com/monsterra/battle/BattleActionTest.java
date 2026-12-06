@@ -40,10 +40,10 @@ public class BattleActionTest {
     }
 
     @Test
-    void testRunActionCreation() {
-        BattleAction action = BattleAction.createRunAction("mon-01");
+    void testEscapeActionCreation() {
+        BattleAction action = BattleAction.createEscapeAction("mon-01");
 
-        assertEquals(ActionType.RUN, action.getType());
+        assertEquals(ActionType.ESCAPE, action.getType());
         assertEquals("mon-01", action.getActorMonsterId());
     }
 

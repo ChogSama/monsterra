@@ -32,9 +32,9 @@ class DefaultPatternAnalyzerTest {
 
     @Test
     void snapshotAnalysisResolvesPreferredSkillTypeAndExcludesEnemyEvents() {
-        Skill flameBurst = new Skill("flame_burst", "Flame Burst", Type.FIRE, 70, 100, 15, "");
-        Skill tackle = new Skill("tackle", "Tackle", Type.EARTH, 40, 100, 30, "");
-        Skill hydroPulse = new Skill("hydro_pulse", "Hydro Pulse", Type.WATER, 60, 100, 20, "");
+        Skill flameBurst = new Skill("flame_burst", "Flame Burst", Type.FIRE, 70, 100, "");
+        Skill tackle = new Skill("tackle", "Tackle", Type.NORMAL, 40, 100, "");
+        Skill hydroPulse = new Skill("hydro_pulse", "Hydro Pulse", Type.WATER, 60, 100, "");
 
         Species fireSp = new Species("sp_fire", "Pyro", new Stats(100, 90, 60, 80), List.of(Type.FIRE));
         Species waterSp = new Species("sp_water", "Aqua", new Stats(100, 80, 70, 70), List.of(Type.WATER));
@@ -72,8 +72,8 @@ class DefaultPatternAnalyzerTest {
 
     @Test
     void respectsMaxHistoryWindowAndIgnoresForcedSentOutSwitches() {
-        Skill ember = new Skill("ember", "Ember", Type.FIRE, 40, 100, 25, "");
-        Skill vine = new Skill("vine", "Vine Whip", Type.GRASS, 45, 100, 25, "");
+        Skill ember = new Skill("ember", "Ember", Type.FIRE, 40, 100, "");
+        Skill vine = new Skill("vine", "Vine Whip", Type.GRASS, 45, 100, "");
         DefaultPatternAnalyzer analyzer = new DefaultPatternAnalyzer(2, List.of(ember, vine));
 
         List<BattleEvent> history = List.of(

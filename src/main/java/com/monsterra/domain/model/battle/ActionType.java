@@ -6,6 +6,7 @@ package com.monsterra.domain.model.battle;
 public enum ActionType {
     SKILL,
     SWITCH,
+    CATCH,
     ITEM,
-    RUN
+    ESCAPE
 }

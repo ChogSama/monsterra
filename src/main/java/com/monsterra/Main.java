@@ -46,8 +46,7 @@ public class Main extends Application {
         GameSettings settings = new GameSettings();
         GameCatalog catalog = JsonGameCatalog.loadDefault();
         ProgressionService progressionService = new DefaultProgressionService();
-        ProgressionUseCase progressionUseCase = new ProgressionUseCase(
-                progressionService, catalog.getSpeciesRegistry());
+        ProgressionUseCase progressionUseCase = new ProgressionUseCase(progressionService);
         SavePort savePort = new SqliteSaveAdapter(
                 defaultDatabasePath(), catalog, progressionService);
 

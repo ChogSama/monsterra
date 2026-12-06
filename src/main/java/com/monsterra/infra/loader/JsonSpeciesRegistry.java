@@ -9,7 +9,7 @@ import java.util.Optional;
 /**
  * Classpath-backed {@link SpeciesRegistry} that reads the bundled game catalog.
  *
- * <p>The species catalog is shared with {@link JsonGameCatalog} so that skills, evolutions,
+ * <p>The species catalog is shared with {@link JsonGameCatalog} so that skills, ascension metadata,
  * starters, and areas all come from a single validated data source.</p>
  */
 public final class JsonSpeciesRegistry implements SpeciesRegistry {

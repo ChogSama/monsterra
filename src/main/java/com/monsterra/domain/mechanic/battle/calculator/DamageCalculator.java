@@ -32,4 +32,16 @@ public interface DamageCalculator {
             double attackModifier,
             double defenseModifier
     );
+
+    default DamageResult calculate(
+            Monster attacker,
+            Monster defender,
+            Skill skill,
+            double attackModifier,
+            double defenseModifier,
+            double critRateModifier,
+            double critDamageModifier
+    ) {
+        return calculate(attacker, defender, skill, attackModifier, defenseModifier);
+    }
 }

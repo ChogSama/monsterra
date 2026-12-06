@@ -1,8 +1,10 @@
 package com.monsterra.domain.model.battle;
 
 import com.monsterra.domain.model.monster.Monster;
+import com.monsterra.domain.model.player.Team;
 import com.monsterra.domain.model.player.Trainer;
 
+import java.util.List;
 import java.util.Objects;
 
 /**
@@ -13,6 +15,8 @@ public class Battle {
     private final BattleType type;
     private final Trainer playerTrainer;
     private final Trainer enemyTrainer;
+    private final Team playerBattleTeam;
+    private final Team enemyBattleTeam;
     private final Monster wildMonster;
 
     private Monster playerActiveMonster;
@@ -35,20 +39,24 @@ public class Battle {
         this.type = type;
         this.playerTrainer = playerTrainer;
         this.enemyTrainer = enemyTrainer;
-        this.wildMonster = wildMonster;
+        this.playerBattleTeam = createBattleTeam(playerTrainer.getTeam());
+        this.wildMonster = wildMonster == null ? null : wildMonster.createBattleInstance();
+        this.enemyBattleTeam = enemyTrainer != null
+                ? createBattleTeam(enemyTrainer.getTeam())
+                : this.wildMonster == null ? new Team() : new Team(List.of(this.wildMonster));
 
-        this.playerActiveMonster = playerTrainer.getTeam().getActiveMonster();
-        if (this.playerActiveMonster == null && playerTrainer.getTeam().hasAliveMonster()) {
-            this.playerActiveMonster = playerTrainer.getTeam().getFirstAliveMonster().orElse(null);
+        this.playerActiveMonster = playerBattleTeam.getActiveMonster();
+        if (this.playerActiveMonster == null && playerBattleTeam.hasAliveMonster()) {
+            this.playerActiveMonster = playerBattleTeam.getFirstAliveMonster().orElse(null);
         }
 
         if (enemyTrainer != null) {
-            this.enemyActiveMonster = enemyTrainer.getTeam().getActiveMonster();
-            if (this.enemyActiveMonster == null && enemyTrainer.getTeam().hasAliveMonster()) {
-                this.enemyActiveMonster = enemyTrainer.getTeam().getFirstAliveMonster().orElse(null);
+            this.enemyActiveMonster = enemyBattleTeam.getActiveMonster();
+            if (this.enemyActiveMonster == null && enemyBattleTeam.hasAliveMonster()) {
+                this.enemyActiveMonster = enemyBattleTeam.getFirstAliveMonster().orElse(null);
             }
         } else {
-            this.enemyActiveMonster = wildMonster;
+            this.enemyActiveMonster = this.wildMonster;
         }
 
         this.state = BattleState.PLAYER_TURN;
@@ -81,6 +89,14 @@ public class Battle {
 
     public Monster getWildMonster() {
         return wildMonster;
+    }
+
+    public Team getPlayerBattleTeam() {
+        return playerBattleTeam;
+    }
+
+    public Team getEnemyBattleTeam() {
+        return enemyBattleTeam;
     }
 
     public Monster getPlayerActiveMonster() {
@@ -123,6 +139,17 @@ public class Battle {
 
     public boolean isFinished() {
         return state == BattleState.FINISHED;
+    }
+
+    private static Team createBattleTeam(Team ownedTeam) {
+        List<Monster> battleMonsters = ownedTeam.getMembers().stream()
+                .map(Monster::createBattleInstance)
+                .toList();
+        Team battleTeam = new Team(battleMonsters);
+        if (!battleMonsters.isEmpty()) {
+            battleTeam.switchActiveMonster(ownedTeam.getActiveIndex());
+        }
+        return battleTeam;
     }
 
     @Override

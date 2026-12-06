@@ -14,12 +14,11 @@ public class Species {
     private final Stats baseStats;
     private final List<Type> types;
     private final List<Skill> learnableSkills;
-    private final int evolutionLevel;
-    private final String targetSpeciesId;
     private final String description;
+    private final Tier tier;
 
     public Species(String id, String name, Stats baseStats, List<Type> types,
-                   List<Skill> learnableSkills, int evolutionLevel, String targetSpeciesId, String description) {
+                   List<Skill> learnableSkills, String description, Tier tier) {
         if (id == null || id.isBlank()) {
             throw new IllegalArgumentException("Species ID cannot be null or empty.");
         }
@@ -29,8 +28,8 @@ public class Species {
         if (baseStats == null) {
             throw new IllegalArgumentException("Base stats cannot be null.");
         }
-        if (types == null || types.isEmpty()) {
-            throw new IllegalArgumentException("Species must have at least one elemental type.");
+        if (types == null || types.size() != 1 || types.getFirst() == null) {
+            throw new IllegalArgumentException("Species must have exactly one elemental type.");
         }
 
         this.id = id;
@@ -38,13 +37,17 @@ public class Species {
         this.baseStats = baseStats;
         this.types = List.copyOf(types);
         this.learnableSkills = learnableSkills != null ? List.copyOf(learnableSkills) : Collections.emptyList();
-        this.evolutionLevel = evolutionLevel;
-        this.targetSpeciesId = targetSpeciesId;
         this.description = description != null ? description : "";
+        this.tier = tier != null ? tier : Tier.COMMON;
+    }
+
+    public Species(String id, String name, Stats baseStats, List<Type> types,
+                   List<Skill> learnableSkills, String description) {
+        this(id, name, baseStats, types, learnableSkills, description, Tier.COMMON);
     }
 
     public Species(String id, String name, Stats baseStats, List<Type> types) {
-        this(id, name, baseStats, types, new ArrayList<>(), 0, null, "");
+        this(id, name, baseStats, types, new ArrayList<>(), "", Tier.COMMON);
     }
 
     public String getId() {
@@ -63,25 +66,23 @@ public class Species {
         return types;
     }
 
+    public Type getType() {
+        return types.getFirst();
+    }
+
     public List<Skill> getLearnableSkills() {
         return learnableSkills;
     }
 
-    public int getEvolutionLevel() {
-        return evolutionLevel;
-    }
-
-    public String getTargetSpeciesId() {
-        return targetSpeciesId;
-    }
 
     public String getDescription() {
         return description;
     }
 
-    public boolean canEvolveAt(int currentLevel) {
-        return targetSpeciesId != null && evolutionLevel > 0 && currentLevel >= evolutionLevel;
+    public Tier getTier() {
+        return tier;
     }
+
 
     @Override
     public boolean equals(Object o) {

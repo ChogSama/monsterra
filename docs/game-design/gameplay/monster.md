@@ -46,8 +46,8 @@
 
 * `Tier rules`:
   * Each  monster belongs to exactly one of the following five tiers: `Common`, `Elite`, `Epic`, `Legendary`, `Mythical`.
-  * A monster's tier dictates its pand Total Base Core Stats
-  * For wild/enemy monsters, the tier also determines their Encounter Rate, Base Catch Rate, Gold reward, as well as the drop rate and quantity of EXP Candies and Ascension Materials upon victory.
+  * A monster's tier dictates its Total Base Core Stats
+  * For wild monsters, the tier also determines their Encounter Rate, Catch Rate, Gold reward, as well as quantity of EXP Candies upon victory.
   * Tier Multiplier (TM):
 
 | Tier | Tier Multiplier (`TM`)|
@@ -61,12 +61,12 @@
 * `Type rules`: Every monster belongs to **exactly one type** out of the 6 types (`Normal`, `Fire`, `Water`, `Grass`, `Light`, `Dark`).
   * Each  monster belongs to exactly one of the following six types: `Normal`, `Fire`, `Water`, `Grass`, `Light`, `Dark`.
   * A monster's type dictates the types of its Basic Attack, Signature Skill
-  * For wild/enemy monsters, their type also determines which Type Stone is dropped upon victory.
+  * For wild, their type also determines which Type Stone is dropped upon victory.
 
 * `Species rules`:
   * Each  monster belongs to exactly one species.
   * A monster's species determines its learnable Species Skill.
-  * For wild/enemy monsters, their Species also determines which Species Shard is dropped upon victory.
+  * Releasing a monster from your collection grants Species Shards corresponding to that monster's species.
 
 * `Habitat rule`: Placeholder
 
@@ -169,6 +169,7 @@ Every skill must follow the standardized Skill Template
 * `DMG multiplier`: The damage scaling percentage based on the monster's ATK stat
 * `Cooldown` : The number of turns the user must wait before using the skill again
 * `Effects List`: A skill can contain zero or multiple effects. Each effect consists of
+  * `Effect Name`:
   * `Effect Category`: The action group of the effect (e.g., Stat Buff, Stat Debuff, Status Condition, Heal).
   * `Effect Modifier`: The specific stat or status affected (e.g., ATK, DEF, SPD, HP, Burn, Stun)
   * `Target`: The recipient of the effect (`Self`/ `Enemy`)
@@ -314,6 +315,17 @@ Every skill belongs to exactly one of the following two Categories:
 
 * **Effect Category & Modifier**
   * Effect Category defines the broad action type (e.g., Stat Buff, Stat Debuff, Status Condition, Heal, Recoil), while Modifier specifies the exact stat or condition affected (e.g., ATK, DEF, SPD, HP, Burn, Stun).
+
+| Effect Category | Function | Examples |
+| :--- | :--- | :--- |
+| **Stat Buff** | Increases Battle Stats | `ATK +20%`, `SPD +15%` |
+| **Stat Debuff** | Decreases Battle Stats | `DEF -20%`, `SPD -15%` |
+| **Status Condition** | Inflicts status effects on a Monster | Burn, Poison, Stun, Freeze, Silence, Sleep |
+| **Sustain** | Restores HP/Gain Shield | Heal 20% Max HP |
+| **Damage** | Deals damage via an Effect | Recoil, Damage Reflection |
+| **Cleanse** | Removes Status Conditions or Stat Debuffs | Remove Burn, Remove ATK Debuff |
+| **Dispel** | Removes beneficial effects (Buffs) | Remove ATK Buff, Remove Shield |
+
   * Pairing Rule: Every Modifier must logically match its Effect Category (e.g., Stat Buff pairs with stats like ATK or SPD; Status Condition pairs with conditions like Burn or Stun).
 
 * **Effect Target Rules:**

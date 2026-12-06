@@ -8,6 +8,12 @@ public enum StatusEffect {
     BURN,
     POISON,
     PARALYSIS,
+    STUN,
     SLEEP,
-    FREEZE
+    FREEZE,
+    SILENCE,
+    REGENERATION,
+    PROTECTION,
+    IMMUNITY,
+    EVASION
 }

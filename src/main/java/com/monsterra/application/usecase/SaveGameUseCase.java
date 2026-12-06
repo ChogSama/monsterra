@@ -3,6 +3,8 @@ package com.monsterra.application.usecase;
 import com.monsterra.application.port.SavePort;
 import com.monsterra.application.port.SpeciesRegistry;
 import com.monsterra.common.settings.GameSettings;
+import com.monsterra.domain.mechanic.progression.DefaultProgressionService;
+import com.monsterra.domain.mechanic.progression.MonsterFactory;
 import com.monsterra.domain.model.item.Inventory;
 import com.monsterra.domain.model.monster.Monster;
 import com.monsterra.domain.model.monster.Skill;
@@ -45,7 +47,8 @@ public final class SaveGameUseCase {
                 .orElseThrow(() -> new IllegalArgumentException("Unknown starter species: " + starterSpeciesId));
 
         Species starterSpeciesInstance = copySpecies(starterSpecies);
-        Monster starter = new Monster(saveId + "-starter", starterSpeciesInstance, 1);
+        Monster starter = new MonsterFactory(new DefaultProgressionService())
+                .createMonster(saveId + "-starter", starterSpeciesInstance, starterSpeciesInstance.getName(), 1);
         Inventory inventory = new Inventory();
         inventory.addItem("battle_potion", 2);
         inventory.addItem("capture_orb", 3);
@@ -107,9 +110,11 @@ public final class SaveGameUseCase {
                         skill.getType(),
                         skill.getPower(),
                         skill.getAccuracy(),
-                        skill.getMaxPp(),
-                        skill.getPriority(),
-                        skill.getDescription()
+                        skill.getDescription(),
+                        skill.getSlot(),
+                        skill.getCategory(),
+                        skill.getInitialCooldown(),
+                        skill.getEffects()
                 ))
                 .toList();
         return new Species(
@@ -118,9 +123,8 @@ public final class SaveGameUseCase {
                 source.getBaseStats(),
                 source.getTypes(),
                 skills,
-                source.getEvolutionLevel(),
-                source.getTargetSpeciesId(),
-                source.getDescription()
+                source.getDescription(),
+                source.getTier()
         );
     }
 }

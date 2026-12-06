@@ -1,14 +1,14 @@
 package com.monsterra.service;
 
 import com.monsterra.application.usecase.ProgressionUseCase;
+import com.monsterra.domain.mechanic.progression.AscensionResult;
 import com.monsterra.domain.mechanic.progression.DefaultProgressionService;
-import com.monsterra.domain.mechanic.progression.EvolutionResult;
 import com.monsterra.domain.model.monster.Monster;
-import com.monsterra.domain.model.monster.Skill;
 import com.monsterra.domain.model.monster.Species;
 import com.monsterra.domain.model.monster.Stats;
 import com.monsterra.domain.model.monster.Type;
-import com.monsterra.infra.loader.InMemorySpeciesRegistry;
+import com.monsterra.domain.model.player.Trainer;
+import com.monsterra.domain.state.WorldProgress;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -16,137 +16,87 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertSame;
-import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-class DefaultProgressionServiceEvolutionTest {
+class DefaultProgressionServiceAscensionTest {
 
-    private Species baseSpecies;
-    private Species evolvedSpecies;
+    private Species species;
     private ProgressionUseCase service;
 
     @BeforeEach
     void setUp() {
-        baseSpecies = new Species(
-                "sp-base", "Ember", new Stats(100, 50, 40, 60), List.of(Type.FIRE),
-                List.of(), 16, "sp-evolved", "Base form");
-        evolvedSpecies = new Species(
-                "sp-evolved", "Blaze", new Stats(150, 80, 60, 90), List.of(Type.FIRE),
-                List.of(), 0, null, "Evolved form");
-        service = new ProgressionUseCase(
-                new DefaultProgressionService(),
-                new InMemorySpeciesRegistry(List.of(baseSpecies, evolvedSpecies))
-        );
+        species = new Species("sp-base", "Ember", new Stats(100, 50, 40, 60), List.of(Type.FIRE));
+        service = new ProgressionUseCase(new DefaultProgressionService());
     }
 
     @Test
-    void evolutionIsOnlyAvailableAtOrAboveRequiredLevel() {
-        Monster monster = new Monster("m-1", baseSpecies, 15);
-        assertFalse(service.canEvolve(monster));
+    void ascensionRequiresLevelChapterAndMaterials() {
+        Monster monster = new Monster("m-1", species, 20);
+        Trainer trainer = new Trainer("t-1", "Ada");
+        WorldProgress progress = new WorldProgress("area_starter");
 
-        monster.setLevel(16);
-        assertTrue(service.canEvolve(monster));
+        assertFalse(service.canAscend(monster, trainer, progress));
+        progress.setStoryStep(1);
+        assertFalse(service.canAscend(monster, trainer, progress));
+
+        trainer.getInventory().addItem("fire_stone", 5);
+        trainer.addMoney(1_000);
+        assertTrue(service.canAscend(monster, trainer, progress));
     }
 
     @Test
-    void evolutionBelowRequiredLevelFailsWithoutMutation() {
-        Monster monster = new Monster("m-1", baseSpecies, 15);
+    void successfulAscensionConsumesResourcesAndRaisesPhaseStats() {
+        Monster monster = new Monster("m-1", species, 20);
+        monster.setCurrentHp(100);
+        Trainer trainer = new Trainer("t-1", "Ada");
+        trainer.getInventory().addItem("fire_stone", 5);
+        trainer.addMoney(1_000);
+        WorldProgress progress = new WorldProgress("area_starter");
+        progress.setStoryStep(1);
+        Stats statsBefore = monster.getStats();
 
-        EvolutionResult result = service.evolve(monster);
-
-        assertFalse(result.isSuccess());
-        assertSame(baseSpecies, monster.getSpecies());
-    }
-
-    @Test
-    void successfulEvolutionPreservesIndividualData() {
-        Monster monster = new Monster("m-1", baseSpecies, 16);
-        monster.setNickname("Sparky");
-        monster.setExperience(123);
-        monster.setCurrentHp(30);
-        Skill skill = new Skill("sk-1", "Ember", Type.FIRE, 40, 100, 10, "A small flame.");
-        monster.learnSkill(skill);
-
-        EvolutionResult result = service.evolve(monster);
+        AscensionResult result = service.ascend(monster, trainer, progress);
 
         assertTrue(result.isSuccess());
-        assertSame(monster, result.getEvolvedMonster());
-        assertSame(evolvedSpecies, monster.getSpecies());
-        assertEquals("Sparky", monster.getNickname());
-        assertEquals(16, monster.getLevel());
-        assertEquals(123, monster.getExperience());
-        assertEquals(1, monster.getSkills().size());
-        assertEquals(skill, monster.getSkills().getFirst());
-        assertEquals(30, monster.getCurrentHp());
-        assertEquals(new Stats(262, 140, 105, 140, 105, 157), monster.getStats());
-        assertTrue(result.getMessage().contains("Ember"));
-        assertTrue(result.getMessage().contains("Blaze"));
+        assertEquals(1, monster.getAscensionPhase());
+        assertEquals(40, monster.getLevelCap());
+        assertNotSame(statsBefore, monster.getStats());
+        assertTrue(monster.getStats().getAttack() > statsBefore.getAttack());
+        assertEquals(0, trainer.getInventory().getItemCount("fire_stone"));
+        assertEquals(0, trainer.getMoney());
     }
 
     @Test
-    void evolutionClampsCurrentHpToNewMaximum() {
-        Species shrinkingBase = new Species(
-                "sp-shrinking-base", "Cinderling", new Stats(100, 50, 40, 60), List.of(Type.FIRE),
-                List.of(), 16, "sp-smaller", "Base form with a smaller evolution");
-        Species smallerEvolution = new Species(
-                "sp-smaller", "Cinder", new Stats(50, 40, 30, 50), List.of(Type.FIRE),
-                List.of(), 0, null, "Smaller evolved form");
-        ProgressionUseCase shrinkingService = new ProgressionUseCase(
-                new DefaultProgressionService(),
-                new InMemorySpeciesRegistry(List.of(shrinkingBase, smallerEvolution))
-        );
-        Monster monster = new Monster("m-1", shrinkingBase, 16);
-        monster.setCurrentHp(100);
+    void failedAscensionDoesNotConsumeAnyResources() {
+        Monster monster = new Monster("m-1", species, "Ember", 40, 0,
+                new DefaultProgressionService().statsForLevel(species, 40, 1), List.of(), 1);
+        Trainer trainer = new Trainer("t-1", "Ada");
+        trainer.getInventory().addItem("fire_stone", 15);
+        trainer.addMoney(5_000);
+        WorldProgress progress = new WorldProgress("area_starter");
+        progress.setStoryStep(2);
+        trainer.getInventory().addItem("species_shard_sp-base", 4);
 
-        shrinkingService.evolve(monster);
-
-        assertEquals(87, monster.getMaxHp());
-        assertEquals(87, monster.getCurrentHp());
-    }
-
-    @Test
-    void evolutionFailsWhenTargetSpeciesIsMissing() {
-        Species orphan = new Species(
-                "sp-orphan", "Orphan", new Stats(100, 50, 40, 60), List.of(Type.FIRE),
-                List.of(), 10, "sp-missing", "Broken evolution data");
-        ProgressionUseCase orphanService = new ProgressionUseCase(
-                new DefaultProgressionService(),
-                new InMemorySpeciesRegistry(List.of(orphan))
-        );
-        Monster monster = new Monster("m-2", orphan, 20);
-
-        assertFalse(orphanService.canEvolve(monster));
-        EvolutionResult result = orphanService.evolve(monster);
+        AscensionResult result = service.ascend(monster, trainer, progress);
 
         assertFalse(result.isSuccess());
-        assertTrue(result.getMessage().contains("sp-missing"));
-        assertSame(orphan, monster.getSpecies());
+        assertEquals(1, monster.getAscensionPhase());
+        assertEquals(15, trainer.getInventory().getItemCount("fire_stone"));
+        assertEquals(4, trainer.getInventory().getItemCount("species_shard_sp-base"));
+        assertEquals(5_000, trainer.getMoney());
     }
 
     @Test
-    void speciesWithoutEvolutionRuleCannotEvolve() {
-        Monster monster = new Monster("m-3", evolvedSpecies, 50);
+    void reachingLevelOneHundredAutomaticallyGrantsFinalAscension() {
+        DefaultProgressionService progression = new DefaultProgressionService();
+        Monster monster = new Monster("m-1", species, "Ember", 99, 6_450,
+                progression.statsForLevel(species, 99), List.of(), 4);
 
-        assertFalse(service.canEvolve(monster));
-        assertFalse(service.evolve(monster).isSuccess());
-    }
+        progression.processLevelUp(monster);
 
-    @Test
-    void cannotEvolveIntoSpeciesNotConfiguredAsTarget() {
-        Species unrelatedSpecies = new Species(
-                "sp-unrelated", "Unrelated", new Stats(90, 45, 45, 45), List.of(Type.WATER)
-        );
-        Monster monster = new Monster("m-4", baseSpecies, 16);
-        DefaultProgressionService progressionService = new DefaultProgressionService();
-
-        assertFalse(progressionService.canEvolve(monster, unrelatedSpecies));
-        assertFalse(progressionService.evolve(monster, unrelatedSpecies).isSuccess());
-        assertSame(baseSpecies, monster.getSpecies());
-    }
-
-    @Test
-    void nullMonsterIsRejected() {
-        assertThrows(NullPointerException.class, () -> service.evolve(null));
+        assertEquals(100, monster.getLevel());
+        assertEquals(5, monster.getAscensionPhase());
+        assertEquals(100, monster.getLevelCap());
     }
 }

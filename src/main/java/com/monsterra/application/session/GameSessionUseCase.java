@@ -15,7 +15,7 @@ import com.monsterra.domain.mechanic.battle.ai.BattleAIFactory;
 import com.monsterra.domain.mechanic.battle.ai.BattleSnapshot;
 import com.monsterra.domain.mechanic.battle.ai.Difficulty;
 import com.monsterra.domain.mechanic.battle.engine.DefaultBattleEngine;
-import com.monsterra.domain.mechanic.progression.EvolutionResult;
+import com.monsterra.domain.mechanic.progression.AscensionResult;
 import com.monsterra.domain.mechanic.progression.MonsterFactory;
 import com.monsterra.domain.model.battle.ActionType;
 import com.monsterra.domain.model.battle.Battle;
@@ -46,7 +46,7 @@ import java.util.UUID;
 
 /**
  * Central application service orchestrating the MONSTERRA core gameplay loop:
- * New Game, Continue, Area Exploration, Wild Encounters, Battle Turns, Rewards, Evolution, and Save/Load.
+ * New Game, Continue, Area Exploration, Wild Encounters, Battle Turns, Rewards, Ascension, and Save/Load.
  *
  * <p>Strictly independent of JavaFX and direct database details.</p>
  */
@@ -62,7 +62,7 @@ public class GameSessionUseCase {
     public record TurnOutcome(
             BattleResult battleResult,
             RewardResult rewardResult,
-            List<Monster> evolvableMonsters,
+            List<Monster> ascensionEligibleMonsters,
             boolean captured,
             boolean recoveredFromDefeat,
             ApplicationState applicationState
@@ -383,16 +383,17 @@ public class GameSessionUseCase {
         return active != null && active.isFainted() && isSwitchLegal();
     }
 
-    public boolean isRunLegal() {
-        return getLegalPlayerActions().stream().anyMatch(a -> a.getType() == ActionType.RUN);
+    public boolean isEscapeLegal() {
+        return getLegalPlayerActions().stream().anyMatch(a -> a.getType() == ActionType.ESCAPE);
     }
 
     public boolean isSwitchLegal() {
         return getLegalPlayerActions().stream().anyMatch(a -> a.getType() == ActionType.SWITCH);
     }
 
-    public boolean isItemLegal() {
-        return getLegalPlayerActions().stream().anyMatch(a -> a.getType() == ActionType.ITEM);
+    public boolean isBagLegal() {
+        return getLegalPlayerActions().stream()
+                .anyMatch(a -> a.getType() == ActionType.CATCH || a.getType() == ActionType.ITEM);
     }
 
     public List<PartyMemberOption> getBattlePartyOptions() {
@@ -402,7 +403,7 @@ public class GameSessionUseCase {
         Monster active = activeBattle.getPlayerActiveMonster();
         List<BattleAction> legalActions = getLegalPlayerActions();
         List<PartyMemberOption> options = new ArrayList<>();
-        for (Monster member : activeBattle.getPlayerTrainer().getTeam().getMembers()) {
+        for (Monster member : activeBattle.getPlayerBattleTeam().getMembers()) {
             boolean isActive = active != null && active.getId().equals(member.getId());
             boolean canSwitch = legalActions.stream()
                     .anyMatch(a -> a.getType() == ActionType.SWITCH && member.getId().equals(a.getTargetMonsterId()));
@@ -432,7 +433,8 @@ public class GameSessionUseCase {
         Map<String, BattleItemOption> uniqueItems = new LinkedHashMap<>();
 
         for (BattleAction action : legalActions) {
-            if (action.getType() != ActionType.ITEM || action.getItemId() == null) {
+            if ((action.getType() != ActionType.CATCH && action.getType() != ActionType.ITEM)
+                    || action.getItemId() == null) {
                 continue;
             }
             if (uniqueItems.containsKey(action.getItemId())) {
@@ -496,16 +498,21 @@ public class GameSessionUseCase {
                         .anyMatch(e -> BattleEvent.TYPE_MONSTER_CAPTURED.equals(e.getEventType()));
 
         RewardResult rewardResult = null;
-        List<Monster> evolvable = Collections.emptyList();
+        List<Monster> ascensionEligible = Collections.emptyList();
         boolean recoveredFromDefeat = false;
 
+        battleRewardUseCase.applyOutcomePenalties(battle, fullBattleResult);
         if (result.getOutcome() == BattleOutcome.PLAYER_WIN) {
-            rewardResult = battleRewardUseCase.processBattleRewards(battle, fullBattleResult);
-            evolvable = findEvolvableTeamMonsters();
+            rewardResult = battleRewardUseCase.processBattleRewards(
+                    battle,
+                    fullBattleResult,
+                    currentGameState.getWorldProgress().getStoryStep() > 0);
+            ascensionEligible = findAscensionEligibleTeamMonsters();
         } else if (result.getOutcome() == BattleOutcome.PLAYER_LOSE) {
             applyDefeatRecovery();
             recoveredFromDefeat = true;
         }
+        currentGameState.getTrainer().getTeam().getMembers().forEach(Monster::fullRestore);
 
         battleEngine.releaseBattleSession(battle.getId());
         this.activeBattle = null;
@@ -515,7 +522,7 @@ public class GameSessionUseCase {
             savePort.saveGame(activeSaveSlotId, currentGameState);
         }
 
-        return new TurnOutcome(result, rewardResult, evolvable, captured, recoveredFromDefeat, applicationState);
+        return new TurnOutcome(result, rewardResult, ascensionEligible, captured, recoveredFromDefeat, applicationState);
     }
 
     private BattleAction chooseEnemyActionIfNeeded(Battle battle, BattleAction playerAction) {
@@ -539,10 +546,10 @@ public class GameSessionUseCase {
         return effectiveAi.chooseAction(snapshot);
     }
 
-    private List<Monster> findEvolvableTeamMonsters() {
+    private List<Monster> findAscensionEligibleTeamMonsters() {
         List<Monster> result = new ArrayList<>();
         for (Monster monster : currentGameState.getTrainer().getTeam().getMembers()) {
-            if (progressionUseCase.canEvolve(monster)) {
+            if (canMonsterAscend(monster)) {
                 result.add(monster);
             }
         }
@@ -555,10 +562,14 @@ public class GameSessionUseCase {
     }
 
     /**
-     * Checks whether the given Monster currently meets evolution requirements.
+     * Checks whether the given Monster currently meets Ascension requirements.
      */
-    public boolean canMonsterEvolve(Monster monster) {
-        return monster != null && progressionUseCase.canEvolve(monster);
+    public boolean canMonsterAscend(Monster monster) {
+        return monster != null && currentGameState != null
+                && progressionUseCase.canAscend(
+                        monster,
+                        currentGameState.getTrainer(),
+                        currentGameState.getWorldProgress());
     }
 
     /**
@@ -568,17 +579,34 @@ public class GameSessionUseCase {
         if (monster == null) {
             return 0;
         }
-        return progressionUseCase.expToNextLevel(monster.getLevel());
+        return progressionUseCase.expToNextLevel(monster.getLevel(), monster.getSpecies().getTier());
+    }
+
+    public boolean equipSpeciesSkill(String monsterId, String skillId) {
+        if (currentGameState == null || activeBattle != null || monsterId == null || skillId == null) {
+            return false;
+        }
+        Monster monster = currentGameState.getTrainer().getCollection().stream()
+                .filter(candidate -> candidate.getId().equals(monsterId))
+                .findFirst()
+                .orElse(null);
+        if (monster == null || !progressionUseCase.equipSpeciesSkill(monster, skillId)) {
+            return false;
+        }
+        if (currentGameState.getSettings().isAutoSaveEnabled()) {
+            savePort.saveGame(activeSaveSlotId, currentGameState);
+        }
+        return true;
     }
 
     /**
-     * Confirms evolution for an eligible owned Monster.
+     * Ascends an eligible owned Monster, consuming its required materials and Gold.
      */
-    public EvolutionResult confirmEvolution(String monsterId) {
-        ensureSessionActive();
+    public AscensionResult ascendMonster(String monsterId) {
+        ensureExploring();
         Monster monster = collectionService.findById(currentGameState.getTrainer(), monsterId)
                 .orElseThrow(() -> new GameException("Monster not found in collection: " + monsterId));
-        return progressionUseCase.evolve(monster);
+        return progressionUseCase.ascend(monster, currentGameState.getTrainer(), currentGameState.getWorldProgress());
     }
 
     /**
@@ -592,7 +620,7 @@ public class GameSessionUseCase {
     }
 
     /**
-     * Restores HP, status, and PP for every owned Monster while exploring.
+     * Restores HP and status for every owned Monster while exploring.
      */
     public void healTeam() {
         ensureExploring();

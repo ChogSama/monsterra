@@ -55,7 +55,7 @@ public class BattleSnapshot {
     ) {
         Objects.requireNonNull(battle, "Battle cannot be null.");
         List<Monster> ownTeam = battle.getEnemyTrainer() != null
-                ? battle.getEnemyTrainer().getTeam().getMembers()
+                ? battle.getEnemyBattleTeam().getMembers()
                 : Collections.emptyList();
         return new BattleSnapshot(
                 battle.getPlayerActiveMonster(),

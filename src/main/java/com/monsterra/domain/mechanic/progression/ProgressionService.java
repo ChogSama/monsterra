@@ -3,11 +3,12 @@ package com.monsterra.domain.mechanic.progression;
 import com.monsterra.domain.model.monster.Monster;
 import com.monsterra.domain.model.monster.Species;
 import com.monsterra.domain.model.monster.Stats;
+import com.monsterra.domain.model.monster.Tier;
 
 import java.util.List;
 
 /**
- * Service interface governing experience awards, level ups, stat scaling, and Monster evolution.
+ * Service interface governing experience awards, level ups, stat scaling, and Monster ascension.
  */
 public interface ProgressionService {
 
@@ -19,6 +20,8 @@ public interface ProgressionService {
      */
     int expToNextLevel(int currentLevel);
 
+    int expToNextLevel(int currentLevel, Tier tier);
+
     /**
      * Awards experience points to a target Monster.
      *
@@ -26,6 +29,8 @@ public interface ProgressionService {
      * @param exp the amount of experience points to grant
      */
     void grantExperience(Monster monster, int exp);
+
+    int deductExperience(Monster monster, int exp);
 
     /**
      * Evaluates whether the Monster has accumulated enough EXP to level up and applies all
@@ -46,18 +51,12 @@ public interface ProgressionService {
     Stats statsForLevel(Species species, int level);
 
     /**
-     * Checks if the Monster currently satisfies all conditions required to evolve.
-     *
-     * @param monster the Monster to evaluate
-     * @return true if eligible for evolution, false otherwise
+     * Calculates derived stats at a specific Ascension Phase.
      */
-    boolean canEvolve(Monster monster, Species targetSpecies);
+    Stats statsForLevel(Species species, int level, int ascensionPhase);
 
     /**
-     * Executes the evolution of a Monster if eligible.
-     *
-     * @param monster the Monster to evolve
-     * @return result describing the evolution outcome
+     * Applies one manual Ascension and recalculates the Monster's stats.
      */
-    EvolutionResult evolve(Monster monster, Species targetSpecies);
+    void applyAscension(Monster monster);
 }

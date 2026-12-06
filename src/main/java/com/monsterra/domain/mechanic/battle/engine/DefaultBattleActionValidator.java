@@ -7,9 +7,11 @@ import com.monsterra.domain.model.battle.ActionType;
 import com.monsterra.domain.model.battle.Battle;
 import com.monsterra.domain.model.battle.BattleAction;
 import com.monsterra.domain.model.item.Item;
+import com.monsterra.domain.model.item.ItemType;
 import com.monsterra.domain.model.monster.Monster;
 import com.monsterra.domain.model.monster.Skill;
 import com.monsterra.domain.model.monster.StatusEffect;
+import com.monsterra.domain.model.player.Team;
 import com.monsterra.domain.model.player.Trainer;
 
 import java.util.Objects;
@@ -17,7 +19,7 @@ import java.util.Optional;
 
 /**
  * Default {@link BattleActionValidator} enforcing all gameplay policies,
- * forced-switch constraints, PP/inventory checks, and active monster ownership.
+ * forced-switch constraints, cooldown/inventory checks, and active monster ownership.
  */
 public class DefaultBattleActionValidator implements BattleActionValidator {
     private final BattleRulePolicy rulePolicy;
@@ -69,7 +71,7 @@ public class DefaultBattleActionValidator implements BattleActionValidator {
             if (action.getType() != ActionType.SWITCH) {
                 return false;
             }
-            return isValidSwitch(ownerTrainer, actor, action.getTargetMonsterId());
+            return isValidSwitch(battle, isPlayer, actor, action.getTargetMonsterId());
         }
 
         if (!rulePolicy.isActionAllowed(battle.getType(), action.getType())) {
@@ -78,10 +80,29 @@ public class DefaultBattleActionValidator implements BattleActionValidator {
 
         return switch (action.getType()) {
             case SKILL -> isValidSkill(actor, opponent, action);
-            case SWITCH -> isValidSwitch(ownerTrainer, actor, action.getTargetMonsterId());
-            case ITEM -> isValidItem(battle, isPlayer, ownerTrainer, actor, opponent, action);
-            case RUN -> isPlayer && rulePolicy.isRunAllowed(battle.getType());
+            case SWITCH -> isValidSwitch(battle, isPlayer, actor, action.getTargetMonsterId());
+            case CATCH -> isValidCatch(battle, isPlayer, ownerTrainer, opponent, action);
+            case ITEM -> false;
+            case ESCAPE -> isPlayer && rulePolicy.isEscapeAllowed(battle.getType());
         };
+    }
+
+    private boolean isValidCatch(
+            Battle battle,
+            boolean isPlayer,
+            Trainer ownerTrainer,
+            Monster opponent,
+            BattleAction action
+    ) {
+        if (!isPlayer || ownerTrainer == null || !battle.isWild()
+                || isBlank(action.getItemId()) || !ownerTrainer.getInventory().hasItem(action.getItemId())
+                || opponent == null || !opponent.canFight()
+                || !opponent.getId().equals(action.getTargetMonsterId())) {
+            return false;
+        }
+        return itemResolver.findById(action.getItemId())
+                .map(item -> item.getType() == ItemType.POKEBALL)
+                .orElse(false);
     }
 
     private boolean isValidSkill(Monster actor, Monster opponent, BattleAction action) {
@@ -94,14 +115,20 @@ public class DefaultBattleActionValidator implements BattleActionValidator {
         Optional<Skill> skillOpt = actor.getSkills().stream()
                 .filter(skill -> skill.getId().equals(action.getSkillId()))
                 .findFirst();
-        return skillOpt.isPresent() && skillOpt.get().isUsable();
+        return skillOpt.isPresent()
+                && (skillOpt.get().getSlot() != com.monsterra.domain.model.monster.SkillSlot.SPECIES_SKILL
+                || actor.getAscensionPhase() >= 1)
+                && !(actor.hasStatusEffect(StatusEffect.SILENCE)
+                && skillOpt.get().getCategory() == com.monsterra.domain.model.monster.SkillCategory.SUPPORT)
+                && skillOpt.get().isUsable();
     }
 
-    private boolean isValidSwitch(Trainer ownerTrainer, Monster currentActive, String targetMonsterId) {
-        if (ownerTrainer == null || isBlank(targetMonsterId) || targetMonsterId.equals(currentActive.getId())) {
+    private boolean isValidSwitch(Battle battle, boolean isPlayer, Monster currentActive, String targetMonsterId) {
+        Team team = isPlayer ? battle.getPlayerBattleTeam() : battle.getEnemyBattleTeam();
+        if (team == null || isBlank(targetMonsterId) || targetMonsterId.equals(currentActive.getId())) {
             return false;
         }
-        return ownerTrainer.getTeam().findMonsterById(targetMonsterId)
+        return team.findMonsterById(targetMonsterId)
                 .map(Monster::canFight)
                 .orElse(false);
     }
@@ -134,10 +161,10 @@ public class DefaultBattleActionValidator implements BattleActionValidator {
                     && opponent != null
                     && opponent.canFight()
                     && (isBlank(action.getTargetMonsterId()) || action.getTargetMonsterId().equals(opponent.getId()));
-            case POTION -> findTeamTarget(ownerTrainer, action.getTargetMonsterId())
+            case POTION -> findTeamTarget(battle, isPlayer, action.getTargetMonsterId())
                     .map(target -> target.canFight() && target.getCurrentHp() < target.getMaxHp())
                     .orElse(false);
-            case STATUS_CURE -> findTeamTarget(ownerTrainer, action.getTargetMonsterId())
+            case STATUS_CURE -> findTeamTarget(battle, isPlayer, action.getTargetMonsterId())
                     .map(target -> target.canFight() && target.getStatusEffect() != StatusEffect.NONE)
                     .orElse(false);
             case STAT_BOOST -> !isBlank(action.getTargetMonsterId())
@@ -147,11 +174,12 @@ public class DefaultBattleActionValidator implements BattleActionValidator {
         };
     }
 
-    private Optional<Monster> findTeamTarget(Trainer ownerTrainer, String targetMonsterId) {
-        if (ownerTrainer == null || isBlank(targetMonsterId)) {
+    private Optional<Monster> findTeamTarget(Battle battle, boolean isPlayer, String targetMonsterId) {
+        if (isBlank(targetMonsterId)) {
             return Optional.empty();
         }
-        return ownerTrainer.getTeam().findMonsterById(targetMonsterId);
+        Team team = isPlayer ? battle.getPlayerBattleTeam() : battle.getEnemyBattleTeam();
+        return team.findMonsterById(targetMonsterId);
     }
 
     private boolean isBlank(String value) {

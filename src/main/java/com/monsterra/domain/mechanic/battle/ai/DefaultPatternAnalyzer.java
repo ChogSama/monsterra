@@ -113,7 +113,7 @@ public class DefaultPatternAnalyzer implements PatternAnalyzer {
         int skillUses = 0;
         int switches = 0;
         int items = 0;
-        int runs = 0;
+        int escapes = 0;
 
         Map<String, Integer> skillCounts = new HashMap<>();
         Map<Type, Integer> typeCounts = new HashMap<>();
@@ -158,14 +158,14 @@ public class DefaultPatternAnalyzer implements PatternAnalyzer {
                     }
                 }
                 case BattleEvent.TYPE_ITEM_USED -> items++;
-                case BattleEvent.TYPE_RUN_ATTEMPTED -> runs++;
+                case BattleEvent.TYPE_ESCAPE_ATTEMPTED -> escapes++;
                 default -> {
                     // Outcome/status log events do not represent separate player action choices.
                 }
             }
         }
 
-        int totalDecisions = skillUses + switches + items + runs;
+        int totalDecisions = skillUses + switches + items + escapes;
         if (totalDecisions == 0) {
             return new PlayerPattern(null, null, 0.0, 0.0);
         }
@@ -204,7 +204,7 @@ public class DefaultPatternAnalyzer implements PatternAnalyzer {
                 continue;
             }
             switch (event.getEventType()) {
-                case BattleEvent.TYPE_SKILL_USED, BattleEvent.TYPE_ITEM_USED, BattleEvent.TYPE_RUN_ATTEMPTED -> count++;
+                case BattleEvent.TYPE_SKILL_USED, BattleEvent.TYPE_ITEM_USED, BattleEvent.TYPE_ESCAPE_ATTEMPTED -> count++;
                 case BattleEvent.TYPE_MONSTER_SWITCHED -> {
                     if (isVoluntarySwitch(event)) {
                         count++;

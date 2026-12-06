@@ -3,6 +3,7 @@ package com.monsterra.domain.mechanic.progression;
 import com.monsterra.domain.model.monster.Monster;
 import com.monsterra.domain.model.monster.Species;
 import com.monsterra.domain.model.monster.Stats;
+import com.monsterra.domain.model.monster.Tier;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -15,8 +16,8 @@ import java.util.Objects;
  * <ul>
  *     <li>EXP thresholds for levels 1-100 (tiered curve from the gameplay design document).</li>
  *     <li>Applying one or more consecutive level ups from a single EXP reward.</li>
- *     <li>Recalculating derived stats from the Species base stats and the new level.</li>
- *     <li>Validating and applying Evolution when the target Species is supplied.</li>
+ *     <li>Recalculating derived stats from the Species base stats, level, and Ascension Phase.</li>
+ *     <li>Applying permanent stat growth when a Monster ascends.</li>
  * </ul>
  *
  * <p>The service mutates the supplied {@link Monster} in place, which keeps a single owned instance
@@ -54,26 +55,31 @@ public class DefaultProgressionService implements ProgressionService {
      */
     @Override
     public int expToNextLevel(int currentLevel) {
+        return expToNextLevel(currentLevel, Tier.COMMON);
+    }
+
+    @Override
+    public int expToNextLevel(int currentLevel, Tier tier) {
         validateLevel(currentLevel, "Current level");
+        Objects.requireNonNull(tier, "Tier cannot be null.");
         if (currentLevel >= MAX_LEVEL) {
             return 0;
         }
+        int baseExp;
         if (currentLevel == 1) {
-            return LEVEL_ONE_REQUIRED_EXP;
+            baseExp = LEVEL_ONE_REQUIRED_EXP;
+        } else if (currentLevel < 20) {
+            baseExp = 75 + 50 * (currentLevel - 1);
+        } else if (currentLevel < 40) {
+            baseExp = 525 + 50 * (currentLevel - 20);
+        } else if (currentLevel < 60) {
+            baseExp = 1050 + 100 * (currentLevel - 40);
+        } else if (currentLevel < 80) {
+            baseExp = 2550 + 100 * (currentLevel - 60);
+        } else {
+            baseExp = 4550 + 100 * (currentLevel - 80);
         }
-        if (currentLevel < 20) {
-            return 75 + 50 * (currentLevel - 1);
-        }
-        if (currentLevel < 40) {
-            return 525 + 50 * (currentLevel - 20);
-        }
-        if (currentLevel < 60) {
-            return 1050 + 100 * (currentLevel - 40);
-        }
-        if (currentLevel < 80) {
-            return 2550 + 100 * (currentLevel - 60);
-        }
-        return 4550 + 100 * (currentLevel - 80);
+        return (int) Math.floor(baseExp * tier.getMultiplier());
     }
 
     /**
@@ -83,10 +89,14 @@ public class DefaultProgressionService implements ProgressionService {
      * @return total EXP required to reach the target level
      */
     public int totalExpToLevel(int targetLevel) {
+        return totalExpToLevel(targetLevel, Tier.COMMON);
+    }
+
+    public int totalExpToLevel(int targetLevel, Tier tier) {
         validateLevel(targetLevel, "Target level");
         int total = 0;
         for (int level = 1; level < targetLevel; level++) {
-            total += expToNextLevel(level);
+            total += expToNextLevel(level, tier);
         }
         return total;
     }
@@ -99,8 +109,8 @@ public class DefaultProgressionService implements ProgressionService {
      */
     public boolean canLevelUp(Monster monster) {
         Objects.requireNonNull(monster, "Monster cannot be null.");
-        return monster.getLevel() < MAX_LEVEL
-                && monster.getExperience() >= expToNextLevel(monster.getLevel());
+        return monster.getLevel() < monster.getLevelCap()
+                && monster.getExperience() >= expToNextLevel(monster.getLevel(), monster.getSpecies().getTier());
     }
 
     @Override
@@ -109,10 +119,42 @@ public class DefaultProgressionService implements ProgressionService {
         if (exp < 0) {
             throw new IllegalArgumentException("Experience award cannot be negative.");
         }
-        if (exp == 0 || monster.getLevel() >= MAX_LEVEL) {
+        if (exp == 0 || monster.getLevel() >= monster.getLevelCap()) {
             return;
         }
         monster.addExperience(exp);
+    }
+
+    @Override
+    public int deductExperience(Monster monster, int exp) {
+        Objects.requireNonNull(monster, "Monster cannot be null.");
+        if (exp < 0) {
+            throw new IllegalArgumentException("Experience deduction cannot be negative.");
+        }
+        int phaseStartLevel = monster.getAscensionPhase() * 20;
+        int minimumLevel = Math.max(1, phaseStartLevel);
+        int phaseExperience = monster.getExperience();
+        for (int level = minimumLevel; level < monster.getLevel(); level++) {
+            phaseExperience += expToNextLevel(level, monster.getSpecies().getTier());
+        }
+        int actualDeduction = Math.min(exp, phaseExperience);
+        int remainingPhaseExperience = phaseExperience - actualDeduction;
+        int previousLevel = monster.getLevel();
+        int level = minimumLevel;
+        while (level < monster.getLevel() && level < monster.getLevelCap()) {
+            int requiredExp = expToNextLevel(level, monster.getSpecies().getTier());
+            if (remainingPhaseExperience < requiredExp) {
+                break;
+            }
+            remainingPhaseExperience -= requiredExp;
+            level++;
+        }
+        monster.setLevel(level);
+        monster.setExperience(remainingPhaseExperience);
+        if (level != previousLevel) {
+            monster.setStats(statsForLevel(monster.getSpecies(), level, monster.getAscensionPhase()));
+        }
+        return actualDeduction;
     }
 
     @Override
@@ -120,72 +162,47 @@ public class DefaultProgressionService implements ProgressionService {
         Objects.requireNonNull(monster, "Monster cannot be null.");
         List<LevelUpResult> results = new ArrayList<>();
 
-        while (monster.getLevel() < MAX_LEVEL
-                && monster.getExperience() >= expToNextLevel(monster.getLevel())) {
+        while (monster.getLevel() < monster.getLevelCap()
+                && monster.getExperience() >= expToNextLevel(monster.getLevel(), monster.getSpecies().getTier())) {
             int previousLevel = monster.getLevel();
             Stats previousStats = monster.getStats();
             int currentHp = monster.getCurrentHp();
-            int requiredExp = expToNextLevel(previousLevel);
+            int requiredExp = expToNextLevel(previousLevel, monster.getSpecies().getTier());
 
             monster.setExperience(monster.getExperience() - requiredExp);
             monster.setLevel(previousLevel + 1);
 
-            Stats newStats = statsForLevel(monster.getSpecies(), monster.getLevel());
+            if (monster.getLevel() == MAX_LEVEL && monster.getAscensionPhase() == 4) {
+                monster.setAscensionPhase(5);
+            }
+
+            Stats newStats = statsForLevel(monster.getSpecies(), monster.getLevel(), monster.getAscensionPhase());
             monster.setStats(newStats);
             monster.setCurrentHp(preservedHpAfterGrowth(currentHp, previousStats.getMaxHp(), newStats.getMaxHp()));
 
             results.add(new LevelUpResult(previousLevel, monster.getLevel(), previousStats, newStats));
         }
 
-        if (monster.getLevel() >= MAX_LEVEL) {
+        if (monster.getLevel() >= monster.getLevelCap()) {
             monster.setExperience(0);
         }
         return results;
     }
 
     @Override
-    public boolean canEvolve(Monster monster, Species targetSpecies) {
-        if (monster == null || targetSpecies == null) {
-            return false;
-        }
-        Species species = monster.getSpecies();
-        return species.canEvolveAt(monster.getLevel())
-                && targetSpecies.getId().equals(species.getTargetSpeciesId())
-                && !targetSpecies.equals(species);
-    }
-
-    @Override
-    public EvolutionResult evolve(Monster monster, Species targetSpecies) {
+    public void applyAscension(Monster monster) {
         Objects.requireNonNull(monster, "Monster cannot be null.");
-        Species currentSpecies = monster.getSpecies();
-
-        if (!currentSpecies.canEvolveAt(monster.getLevel())) {
-            return EvolutionResult.failure(
-                    "Monster has not reached the required level to evolve from " + currentSpecies.getName() + ".");
+        if (monster.getAscensionPhase() >= 4) {
+            throw new IllegalStateException("Ascension to Phase 5 is automatic at Level 100.");
         }
 
-        if (targetSpecies == null) {
-            return EvolutionResult.failure("Evolution target species is not available.");
-        }
-        if (!targetSpecies.getId().equals(currentSpecies.getTargetSpeciesId())) {
-            return EvolutionResult.failure("Evolution target does not match the configured target species.");
-        }
-        if (targetSpecies.equals(currentSpecies)) {
-            return EvolutionResult.failure("Evolution target must differ from the current species.");
-        }
-
+        int previousPhase = monster.getAscensionPhase();
         int currentHp = monster.getCurrentHp();
-        Species evolvedSpecies = targetSpecies;
-
-        // Mutate the existing instance so ownership, identity, and history are preserved.
-        monster.setSpecies(evolvedSpecies);
-        Stats evolvedStats = statsForLevel(evolvedSpecies, monster.getLevel());
-        monster.setStats(evolvedStats);
-        monster.setCurrentHp(Math.min(currentHp, evolvedStats.getMaxHp()));
-
-        return EvolutionResult.success(
-                monster,
-                currentSpecies.getName() + " evolved into " + evolvedSpecies.getName() + "!");
+        Stats previousStats = monster.getStats();
+        monster.setAscensionPhase(previousPhase + 1);
+        Stats ascendedStats = statsForLevel(monster.getSpecies(), monster.getLevel(), monster.getAscensionPhase());
+        monster.setStats(ascendedStats);
+        monster.setCurrentHp(preservedHpAfterGrowth(currentHp, previousStats.getMaxHp(), ascendedStats.getMaxHp()));
     }
 
     /**
@@ -196,10 +213,34 @@ public class DefaultProgressionService implements ProgressionService {
      * @return the derived stats
      */
     public Stats statsForLevel(Species species, int level) {
+        return statsForLevel(species, level, 0);
+    }
+
+    @Override
+    public Stats statsForLevel(Species species, int level, int ascensionPhase) {
         Objects.requireNonNull(species, "Species cannot be null.");
         validateLevel(level, "Level");
-        double growthFactor = 1.0 + STAT_GROWTH_PER_LEVEL * (level - 1);
-        return species.getBaseStats().scale(growthFactor);
+        if (ascensionPhase < 0 || ascensionPhase > 5) {
+            throw new IllegalArgumentException("Ascension phase must be between 0 and 5.");
+        }
+        double growthFactor = (1.0 + STAT_GROWTH_PER_LEVEL * (level - 1))
+                * (1.0 + 0.20 * ascensionPhase);
+        Stats baseStats = species.getBaseStats();
+        int maxHp = (int) Math.floor(baseStats.getMaxHp() * 5.0 * growthFactor);
+        int attack = (int) Math.floor(baseStats.getAttack() * growthFactor);
+        int defense = (int) Math.floor(baseStats.getDefense() * growthFactor);
+        int speed = (int) Math.floor(baseStats.getSpeed() * growthFactor);
+        int criticalGrowth = Math.max(0, ascensionPhase - 2);
+        double critRate = 5.0 + 2.5 * criticalGrowth * (criticalGrowth + 1);
+        double critDamage = 150.0 + 5.0 * criticalGrowth * (criticalGrowth + 1);
+        return new Stats(
+                maxHp,
+                attack,
+                defense,
+                speed,
+                critRate,
+                critDamage
+        );
     }
 
     private static int preservedHpAfterGrowth(int currentHp, int previousMaxHp, int newMaxHp) {

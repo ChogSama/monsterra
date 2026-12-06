@@ -18,16 +18,16 @@ import static org.junit.jupiter.api.Assertions.*;
 class DefaultActionEvaluatorTest {
 
     @Test
-    void prefersSuperEffectiveSkillAndPenalizesImmuneMovesWithoutMutatingState() {
-        Skill spark = new Skill("spark", "Spark", Type.ELECTRIC, 80, 100, 15, "");
-        Skill aquaJet = new Skill("aqua", "Aqua Jet", Type.WATER, 60, 100, 20, "");
-        Skill ember = new Skill("ember", "Ember", Type.FIRE, 50, 100, 20, "");
+    void prefersSuperEffectiveSkillWithoutMutatingState() {
+        Skill spark = new Skill("spark", "Spark", Type.DARK, 80, 100, "");
+        Skill aquaJet = new Skill("aqua", "Aqua Jet", Type.WATER, 120, 100, "");
+        Skill ember = new Skill("ember", "Ember", Type.FIRE, 50, 100, "");
 
-        Species earthSp = new Species("sp_e", "Terra", new Stats(120, 70, 70, 50), List.of(Type.EARTH));
-        Species electricSp = new Species("sp_el", "Volt", new Stats(110, 90, 70, 80), List.of(Type.ELECTRIC));
+        Species fireSp = new Species("sp_f", "Flame", new Stats(120, 70, 70, 50), List.of(Type.FIRE));
+        Species waterSp = new Species("sp_w", "Tide", new Stats(110, 90, 70, 80), List.of(Type.WATER));
 
-        Monster player = new Monster("p-1", earthSp, "Terra", 15, 0, earthSp.getBaseStats(), List.of());
-        Monster enemy = new Monster("e-1", electricSp, "Volt", 15, 0, electricSp.getBaseStats(), List.of(spark, aquaJet, ember));
+        Monster player = new Monster("p-1", fireSp, "Flame", 15, 0, fireSp.getBaseStats(), List.of());
+        Monster enemy = new Monster("e-1", waterSp, "Tide", 15, 0, waterSp.getBaseStats(), List.of(spark, aquaJet, ember));
 
         List<BattleAction> legal = List.of(
                 BattleAction.createSkillAction("e-1", "p-1", "spark"),
@@ -41,47 +41,43 @@ class DefaultActionEvaluatorTest {
 
         assertEquals(3, scored.size());
         assertEquals("aqua", scored.getFirst().action().getSkillId());
-        assertEquals("spark", scored.getLast().action().getSkillId());
+        assertEquals("ember", scored.getLast().action().getSkillId());
         assertTrue(scored.getLast().score() < 0.0);
 
         // Non-mutation verification
         assertEquals(120, player.getCurrentHp());
-        assertEquals(15, spark.getPp());
-        assertEquals(20, aquaJet.getPp());
+        assertTrue(spark.isUsable());
+        assertTrue(aquaJet.isUsable());
     }
 
     @Test
-    void prioritizesHealingPotionWhenCriticallyLowAndStatusCureWhenAsleep() {
-        Skill tackle = new Skill("tackle", "Tackle", Type.AIR, 35, 100, 20, "");
-        Species airSp = new Species("sp_air", "Zephyr", new Stats(100, 60, 60, 60), List.of(Type.AIR));
+    void rejectsItemAndCatchActionsForNpcBattle() {
+        Skill tackle = new Skill("tackle", "Tackle", Type.NORMAL, 35, 100, "");
+        Species normalSp = new Species("sp_normal", "Common", new Stats(100, 60, 60, 60), List.of(Type.NORMAL));
 
-        Monster player = new Monster("p-1", airSp, "P1", 10, 0, airSp.getBaseStats(), List.of(tackle));
-        Monster enemy = new Monster("e-1", airSp, "E1", 10, 0, airSp.getBaseStats(), List.of(tackle));
-        enemy.setCurrentHp(20);
-        enemy.setStatusEffect(StatusEffect.SLEEP);
+        Monster player = new Monster("p-1", normalSp, "P1", 10, 0, normalSp.getBaseStats(), List.of(tackle));
+        Monster enemy = new Monster("e-1", normalSp, "E1", 10, 0, normalSp.getBaseStats(), List.of(tackle));
 
         List<BattleAction> legal = List.of(
                 BattleAction.createSkillAction("e-1", "p-1", "tackle"),
                 BattleAction.createItemAction("e-1", "e-1", "potion_super"),
-                BattleAction.createItemAction("e-1", "e-1", "status_cure")
+                BattleAction.createCatchAction("e-1", "p-1", "capture_orb")
         );
 
         BattleSnapshot snapshot = new BattleSnapshot(player, enemy, legal, 2, BattleType.GYM, List.of(), List.of(enemy));
         DefaultActionEvaluator evaluator = new DefaultActionEvaluator();
         List<ActionScore> scored = evaluator.evaluate(snapshot, new PlayerPattern(null, null, 0.0, 0.8), AIStrategyProfile.forDifficulty(Difficulty.HARD));
 
-        assertEquals(ActionType.ITEM, scored.getFirst().action().getType());
-        assertTrue(
-                "status_cure".equals(scored.getFirst().action().getItemId())
-                        || "potion_super".equals(scored.getFirst().action().getItemId())
-        );
+        assertEquals(ActionType.SKILL, scored.getFirst().action().getType());
+        assertTrue(scored.get(1).score() < 0.0);
+        assertTrue(scored.getLast().score() < 0.0);
     }
 
     @Test
     void gymProfileScoresCounterSwitchHighlyWhenActiveMonsterIsDisadvantaged() {
-        Skill vine = new Skill("vine", "Vine", Type.GRASS, 45, 100, 20, "");
-        Skill flame = new Skill("flame", "Flame", Type.FIRE, 80, 100, 15, "");
-        Skill hydro = new Skill("hydro", "Hydro", Type.WATER, 85, 100, 15, "");
+        Skill vine = new Skill("vine", "Vine", Type.GRASS, 45, 100, "");
+        Skill flame = new Skill("flame", "Flame", Type.FIRE, 80, 100, "");
+        Skill hydro = new Skill("hydro", "Hydro", Type.WATER, 85, 100, "");
 
         Species fireSp = new Species("sp_f", "Pyro", new Stats(120, 100, 70, 95), List.of(Type.FIRE));
         Species grassSp = new Species("sp_g", "Leafy", new Stats(100, 65, 65, 60), List.of(Type.GRASS));

@@ -1,5 +1,6 @@
 package com.monsterra.domain.model.monster;
 
+import java.util.List;
 import java.util.Objects;
 
 /**
@@ -11,15 +12,16 @@ public class Skill {
     private final Type type;
     private final int power;
     private final int accuracy;
-    private int pp;
-    private final int maxPp;
-    private final int priority;
     private final String description;
-    private final StatusEffect inflictedStatus;
-    private final int statusChance;
+    private final SkillSlot slot;
+    private final SkillCategory category;
+    private final int initialCooldown;
+    private final List<SkillEffect> effects;
+    private int cooldown;
 
-    public Skill(String id, String name, Type type, int power, int accuracy, int maxPp, int priority, String description) {
-        this(id, name, type, power, accuracy, maxPp, priority, description, StatusEffect.NONE, 0);
+    public Skill(String id, String name, Type type, int power, int accuracy, String description) {
+        this(id, name, type, power, accuracy, description,
+                SkillSlot.SIGNATURE_SKILL, SkillCategory.ATTACK, 0);
     }
 
     public Skill(
@@ -28,11 +30,25 @@ public class Skill {
             Type type,
             int power,
             int accuracy,
-            int maxPp,
-            int priority,
             String description,
-            StatusEffect inflictedStatus,
-            int statusChance
+            SkillSlot slot,
+            SkillCategory category,
+            int initialCooldown
+    ) {
+        this(id, name, type, power, accuracy, description, slot, category, initialCooldown, List.of());
+    }
+
+    public Skill(
+            String id,
+            String name,
+            Type type,
+            int power,
+            int accuracy,
+            String description,
+            SkillSlot slot,
+            SkillCategory category,
+            int initialCooldown,
+            List<SkillEffect> effects
     ) {
         if (id == null || id.isBlank()) {
             throw new IllegalArgumentException("Skill ID cannot be null or empty.");
@@ -43,14 +59,11 @@ public class Skill {
         if (type == null) {
             throw new IllegalArgumentException("Skill type cannot be null.");
         }
-        if (accuracy < 0 || accuracy > 100) {
-            throw new IllegalArgumentException("Skill accuracy must be between 0 and 100.");
+        if (accuracy < 80 || accuracy > 100) {
+            throw new IllegalArgumentException("Skill accuracy must be between 80 and 100.");
         }
-        if (maxPp <= 0) {
-            throw new IllegalArgumentException("Skill max PP must be positive.");
-        }
-        if (statusChance < 0 || statusChance > 100) {
-            throw new IllegalArgumentException("Skill status chance must be between 0 and 100.");
+        if (initialCooldown < 0) {
+            throw new IllegalArgumentException("Skill cooldown cannot be negative.");
         }
 
         this.id = id;
@@ -58,17 +71,24 @@ public class Skill {
         this.type = type;
         this.power = Math.max(0, power);
         this.accuracy = accuracy;
-        this.maxPp = maxPp;
-        this.pp = maxPp;
-        this.priority = priority;
         this.description = description != null ? description : "";
-        this.inflictedStatus = inflictedStatus != null ? inflictedStatus : StatusEffect.NONE;
-        this.statusChance = this.inflictedStatus == StatusEffect.NONE ? 0 : statusChance;
+        this.slot = slot != null ? slot : SkillSlot.SIGNATURE_SKILL;
+        this.category = category != null ? category : SkillCategory.ATTACK;
+        this.initialCooldown = this.slot == SkillSlot.BASIC_ATTACK ? 0 : initialCooldown;
+        this.effects = effects == null ? List.of() : List.copyOf(effects);
+        if (this.slot == SkillSlot.BASIC_ATTACK
+                && (this.accuracy != 100 || this.category != SkillCategory.ATTACK || !this.effects.isEmpty())) {
+            throw new IllegalArgumentException("Basic Attack must be an effect-free 100% accuracy Attack skill.");
+        }
+        if (this.category == SkillCategory.SUPPORT && (this.power != 0 || this.effects.isEmpty())) {
+            throw new IllegalArgumentException("Support skills require zero power and at least one effect.");
+        }
+        if (this.category == SkillCategory.ATTACK && this.power <= 0) {
+            throw new IllegalArgumentException("Attack skills must have a positive damage multiplier.");
+        }
+        this.cooldown = 0;
     }
 
-    public Skill(String id, String name, Type type, int power, int accuracy, int maxPp, String description) {
-        this(id, name, type, power, accuracy, maxPp, 0, description);
-    }
 
     public String getId() {
         return id;
@@ -90,55 +110,55 @@ public class Skill {
         return accuracy;
     }
 
-    public int getPp() {
-        return pp;
-    }
-
-    public void setPp(int pp) {
-        this.pp = Math.clamp(pp, 0, this.maxPp);
-    }
-
-    public int getMaxPp() {
-        return maxPp;
-    }
-
-    public int getPriority() {
-        return priority;
-    }
 
     public String getDescription() {
         return description;
     }
 
-    public StatusEffect getInflictedStatus() {
-        return inflictedStatus;
+    public SkillSlot getSlot() {
+        return slot;
     }
 
-    public int getStatusChance() {
-        return statusChance;
+    public SkillCategory getCategory() {
+        return category;
+    }
+
+    public int getInitialCooldown() {
+        return initialCooldown;
+    }
+
+    public List<SkillEffect> getEffects() {
+        return effects;
+    }
+
+    public int getCooldown() {
+        return cooldown;
+    }
+
+    public void setCooldown(int cooldown) {
+        this.cooldown = Math.clamp(cooldown, 0, initialCooldown);
+    }
+
+    public void startCooldown() {
+        cooldown = initialCooldown;
+    }
+
+    public void reduceCooldown() {
+        cooldown = Math.max(0, cooldown - 1);
+    }
+
+    public void resetCooldown() {
+        cooldown = 0;
+    }
+
+    public void initializeBattleCooldown() {
+        cooldown = initialCooldown;
     }
 
     public boolean isUsable() {
-        return pp > 0;
+        return cooldown == 0;
     }
 
-    public boolean consumePp() {
-        if (pp > 0) {
-            pp--;
-            return true;
-        }
-        return false;
-    }
-
-    public void restorePp(int amount) {
-        if (amount > 0) {
-            this.pp = Math.min(this.maxPp, this.pp + amount);
-        }
-    }
-
-    public void restoreAllPp() {
-        this.pp = this.maxPp;
-    }
 
     @Override
     public boolean equals(Object o) {
@@ -161,7 +181,7 @@ public class Skill {
                 ", type=" + type +
                 ", power=" + power +
                 ", accuracy=" + accuracy +
-                ", pp=" + pp + "/" + maxPp +
+                ", cooldown=" + cooldown +
                 '}';
     }
 }

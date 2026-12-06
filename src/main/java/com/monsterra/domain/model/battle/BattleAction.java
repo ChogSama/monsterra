@@ -35,8 +35,12 @@ public class BattleAction {
         return new BattleAction(ActionType.ITEM, actorMonsterId, targetMonsterId, null, itemId);
     }
 
-    public static BattleAction createRunAction(String actorMonsterId) {
-        return new BattleAction(ActionType.RUN, actorMonsterId, null, null, null);
+    public static BattleAction createCatchAction(String actorMonsterId, String targetMonsterId, String itemId) {
+        return new BattleAction(ActionType.CATCH, actorMonsterId, targetMonsterId, null, itemId);
+    }
+
+    public static BattleAction createEscapeAction(String actorMonsterId) {
+        return new BattleAction(ActionType.ESCAPE, actorMonsterId, null, null, null);
     }
 
     public ActionType getType() {

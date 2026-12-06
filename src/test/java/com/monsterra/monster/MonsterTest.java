@@ -16,18 +16,16 @@ public class MonsterTest {
 
     @BeforeEach
     void setUp() {
-        emberSkill = new Skill("ember", "Ember", Type.FIRE, 40, 100, 20, "Ember attack");
-        flameBurstSkill = new Skill("flame_burst", "Flame Burst", Type.FIRE, 70, 95, 15, "Burst of flame");
+        emberSkill = new Skill("ember", "Ember", Type.FIRE, 40, 100, "Ember attack");
+        flameBurstSkill = new Skill("flame_burst", "Flame Burst", Type.FIRE, 70, 95, "Burst of flame");
 
-        Stats baseStats = new Stats(80, 50, 45, 60, 50, 65);
+        Stats baseStats = new Stats(80, 50, 45, 60, 5, 150);
         flametailSpecies = new Species(
                 "flametail",
                 "Flametail",
                 baseStats,
                 List.of(Type.FIRE),
                 List.of(emberSkill),
-                16,
-                "pyroclast",
                 "A fire-breathing fox creature."
         );
     }
@@ -91,12 +89,12 @@ public class MonsterTest {
         // Cannot learn duplicate
         assertFalse(monster.learnSkill(flameBurstSkill));
 
-        Skill s3 = new Skill("s3", "Skill 3", Type.FIRE, 20, 100, 10, "");
-        Skill s4 = new Skill("s4", "Skill 4", Type.FIRE, 30, 100, 10, "");
-        Skill s5 = new Skill("s5", "Skill 5", Type.FIRE, 40, 100, 10, "");
+        Skill s3 = new Skill("s3", "Skill 3", Type.FIRE, 20, 100, "");
+        Skill s4 = new Skill("s4", "Skill 4", Type.FIRE, 30, 100, "");
+        Skill s5 = new Skill("s5", "Skill 5", Type.FIRE, 40, 100, "");
 
         assertTrue(monster.learnSkill(s3));
-        assertTrue(monster.learnSkill(s4));
+        assertFalse(monster.learnSkill(s4));
         assertEquals(Monster.MAX_SKILLS, monster.getSkills().size());
 
         // Should reject 5th skill
@@ -104,14 +102,38 @@ public class MonsterTest {
 
         // Forget skill and replace
         assertTrue(monster.forgetSkill("s3"));
-        assertEquals(3, monster.getSkills().size());
+        assertEquals(2, monster.getSkills().size());
         assertTrue(monster.learnSkill(s5));
     }
 
     @Test
-    void testSpeciesEvolutionEligibility() {
-        assertTrue(flametailSpecies.canEvolveAt(16));
-        assertTrue(flametailSpecies.canEvolveAt(20));
-        assertFalse(flametailSpecies.canEvolveAt(15));
+    void startsAtAscensionPhaseZeroWithLevelCapTwenty() {
+        Monster monster = new Monster("m-01", flametailSpecies, 5);
+
+        assertEquals(0, monster.getAscensionPhase());
+        assertEquals(20, monster.getLevelCap());
+    }
+
+    @Test
+    void speciesSkillUnlocksAtAscensionAndCanBeEquippedOnlyFromItsSpeciesPool() {
+        Skill basic = new Skill("basic", "Basic Attack", Type.FIRE, 120, 100, "",
+                SkillSlot.BASIC_ATTACK, SkillCategory.ATTACK, 0);
+        Skill signature = new Skill("signature", "Signature", Type.FIRE, 130, 95, "",
+                SkillSlot.SIGNATURE_SKILL, SkillCategory.ATTACK, 2);
+        Skill speciesSkill = new Skill("species_skill", "Species Skill", Type.NORMAL, 100, 95, "",
+                SkillSlot.SPECIES_SKILL, SkillCategory.ATTACK, 2);
+        Species species = new Species("slot_species", "Slot Species", new Stats(100, 80, 60, 60),
+                List.of(Type.FIRE), List.of(basic, signature, speciesSkill), "");
+        Monster monster = new Monster("slot-monster", species, "Slot Monster", 1, 0,
+                species.getBaseStats(), species.getLearnableSkills());
+
+        assertEquals(2, monster.getSkills().size());
+        assertFalse(monster.equipSpeciesSkill("species_skill"));
+
+        monster.setAscensionPhase(1);
+        assertTrue(monster.getSkills().stream().anyMatch(skill -> skill.getSlot() == SkillSlot.SPECIES_SKILL));
+        assertTrue(monster.equipSpeciesSkill("species_skill"));
+        assertEquals("species_skill", monster.getSkills().getLast().getId());
+        assertFalse(monster.equipSpeciesSkill("not_in_species_pool"));
     }
 }
