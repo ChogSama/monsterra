@@ -46,38 +46,21 @@ public class StatusEffectProcessorTest {
     }
 
     @Test
-    void testSleepCanBlockOrWakeUpDeterministically() {
-        Random wakeRandom = new Random() {
-            @Override
-            public double nextDouble() {
-                return 0.1; // < 0.33 => wakes up
-            }
-        };
-        StatusEffectProcessor wakeProcessor = new StatusEffectProcessor(wakeRandom);
+    void sleepBlocksActionsUntilItsDurationExpires() {
+        StatusEffectProcessor processor = new StatusEffectProcessor(new Random(1));
         Monster sleeping = createMonster(100, StatusEffect.SLEEP);
         List<BattleEvent> events = new ArrayList<>();
+        sleeping.setStatusEffect(StatusEffect.NONE);
+        sleeping.addStatusEffect(StatusEffect.SLEEP, 1);
 
-        assertTrue(wakeProcessor.canActThisTurn(sleeping, events));
+        assertFalse(processor.canActThisTurn(sleeping, events));
+        processor.applyEndOfTurnEffects(sleeping, events);
         assertEquals(StatusEffect.NONE, sleeping.getStatusEffect());
-        assertEquals(1, events.size());
-        assertEquals(BattleEvent.TYPE_STATUS_REMOVED, events.getFirst().getEventType());
-
-        Random stayAsleepRandom = new Random() {
-            @Override
-            public double nextDouble() {
-                return 0.9; // >= 0.33 => stays asleep
-            }
-        };
-        StatusEffectProcessor blockProcessor = new StatusEffectProcessor(stayAsleepRandom);
-        Monster stillSleeping = createMonster(100, StatusEffect.SLEEP);
-        events.clear();
-
-        assertFalse(blockProcessor.canActThisTurn(stillSleeping, events));
-        assertEquals(StatusEffect.SLEEP, stillSleeping.getStatusEffect());
+        assertTrue(events.isEmpty());
     }
 
     @Test
-    void testTryApplyStatusDoesNotOverwriteExistingStatus() {
+    void testDifferentStatusesCoexistAndDuplicateDoesNotStack() {
         StatusEffectProcessor processor = new StatusEffectProcessor(new Random(1));
         Monster monster = createMonster(100, StatusEffect.NONE);
         List<BattleEvent> events = new ArrayList<>();
@@ -86,7 +69,23 @@ public class StatusEffectProcessorTest {
         assertEquals(StatusEffect.BURN, monster.getStatusEffect());
         assertEquals(BattleEvent.TYPE_STATUS_APPLIED, events.getFirst().getEventType());
 
+        assertTrue(processor.tryApplyStatus(monster, StatusEffect.POISON, events));
+        assertTrue(monster.hasStatusEffect(StatusEffect.BURN));
+        assertTrue(monster.hasStatusEffect(StatusEffect.POISON));
         assertFalse(processor.tryApplyStatus(monster, StatusEffect.POISON, events));
         assertEquals(StatusEffect.BURN, monster.getStatusEffect());
+    }
+
+    @Test
+    void immunityBlocksNegativeStatusesButAllowsPositiveStatuses() {
+        StatusEffectProcessor processor = new StatusEffectProcessor(new Random(1));
+        Monster monster = createMonster(100, StatusEffect.IMMUNITY);
+        List<BattleEvent> events = new ArrayList<>();
+
+        assertFalse(processor.tryApplyStatus(monster, StatusEffect.BURN, 2, 0.0, events));
+        assertTrue(processor.tryApplyStatus(monster, StatusEffect.REGENERATION, 2, 25.0, events));
+        assertTrue(monster.hasStatusEffect(StatusEffect.IMMUNITY));
+        assertTrue(monster.hasStatusEffect(StatusEffect.REGENERATION));
+        assertFalse(monster.hasStatusEffect(StatusEffect.BURN));
     }
 }

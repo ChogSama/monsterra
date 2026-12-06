@@ -619,7 +619,7 @@
     -fx-effect: dropshadow(one-pass-box, #FFFFFF, 0, 1.0, 1, 1);
 }
 
-.battle-move-pp {
+.battle-move-cooldown {
     -fx-font-family: "VT323", "JetBrains Mono", "Monospaced";
     -fx-font-size: 22px;
     -fx-text-fill: #2B2D36;

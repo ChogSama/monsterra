@@ -8,9 +8,6 @@ public enum Type {
     FIRE,
     WATER,
     GRASS,
-    ELECTRIC,
-    EARTH,
-    AIR,
     LIGHT,
     DARK
 }

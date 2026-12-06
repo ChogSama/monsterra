@@ -1,7 +1,7 @@
 package com.monsterra.domain.exception;
 
 /**
- * Thrown when an illegal progression or evolution operation is attempted.
+ * Thrown when an illegal progression or ascension operation is attempted.
  */
 public class ProgressionException extends GameException {
     public ProgressionException(String message) {

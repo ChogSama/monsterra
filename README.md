@@ -39,32 +39,6 @@ macOS/Linux:
 ./mvnw -version
 ```
 
-## Project Structure
-
-```text
-MONSTERRA/
-├── pom.xml
-├── README.md
-├── .gitignore
-├── docs/
-│   └── architecture/
-└── src/
-    ├── main/
-    │   ├── java/com/monsterra/
-    │   │   └── app/
-    │   │       └── Main.java
-    │   └── resources/
-    │       ├── fxml/
-    │       ├── css/
-    │       ├── images/
-    │       ├── sounds/
-    │       ├── maps/
-    │       └── data/
-    └── test/
-        └── java/com/monsterra/
-            └── AppTest.java
-```
-
 ## Build and Run
 
 Run the commands from the project root. The Maven Wrapper (`mvnw`) runs the Maven version configured for this project; it may download Maven the first time you use it. You do not need to install Maven separately.

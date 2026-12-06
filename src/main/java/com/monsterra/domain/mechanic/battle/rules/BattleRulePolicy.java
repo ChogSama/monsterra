@@ -34,19 +34,19 @@ public class BattleRulePolicy {
         }
         return switch (actionType) {
             case SKILL, SWITCH -> true;
-            case RUN -> isRunAllowed(battleType);
-            case ITEM -> battleType != BattleType.BOSS || allowBossItems;
+            case CATCH -> isCaptureAllowed(battleType);
+            case ESCAPE -> isEscapeAllowed(battleType);
+            case ITEM -> false;
         };
     }
 
-    public boolean isRunAllowed(BattleType battleType) {
+    public boolean isEscapeAllowed(BattleType battleType) {
         if (battleType == null) {
             return false;
         }
         return switch (battleType) {
-            case WILD -> true;
-            case TRAINER, GYM -> false;
-            case BOSS -> allowBossRun;
+            case WILD, TRAINER -> true;
+            case GYM, BOSS -> false;
         };
     }
 
@@ -58,12 +58,6 @@ public class BattleRulePolicy {
         if (battleType == null || itemType == null) {
             return false;
         }
-        if (itemType == ItemType.KEY_ITEM) {
-            return false;
-        }
-        if (itemType == ItemType.POKEBALL) {
-            return isCaptureAllowed(battleType);
-        }
-        return battleType != BattleType.BOSS || allowBossItems;
+        return false;
     }
 }

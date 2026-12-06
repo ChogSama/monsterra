@@ -359,14 +359,20 @@ public final class SqliteSaveAdapter implements SavePort {
         dto.speciesId = monster.getSpecies().getId();
         dto.nickname = monster.getNickname();
         dto.level = monster.getLevel();
+        dto.ascensionPhase = monster.getAscensionPhase();
         dto.experience = monster.getExperience();
         dto.currentHp = monster.getCurrentHp();
         dto.statusEffect = monster.getStatusEffect().name();
+        dto.statusEffects = new HashMap<>();
+        dto.statusEffectValues = new HashMap<>();
+        monster.getStatusEffects().forEach(effect ->
+                dto.statusEffects.put(effect.name(), monster.getStatusEffectDuration(effect)));
+        monster.getStatusEffects().forEach(effect ->
+                dto.statusEffectValues.put(effect.name(), monster.getStatusEffectValue(effect)));
         dto.skills = new ArrayList<>();
         for (Skill skill : monster.getSkills()) {
             SkillStateDto state = new SkillStateDto();
             state.skillId = skill.getId();
-            state.pp = skill.getPp();
             dto.skills.add(state);
         }
         return dto;
@@ -470,7 +476,23 @@ public final class SqliteSaveAdapter implements SavePort {
         Species species = speciesRegistryView.findById(dto.speciesId)
                 .orElseThrow(() -> new PersistenceException("SAVE_CORRUPTED: Unknown species ID: " + dto.speciesId));
 
-        Stats stats = progressionService.statsForLevel(species, dto.level);
+        int ascensionPhase = dto.ascensionPhase;
+        if (ascensionPhase == 0 && dto.level > 20) {
+            ascensionPhase = dto.level == 100 ? 5 : Math.min(4, (dto.level - 1) / 20);
+        }
+        if (ascensionPhase < 0 || ascensionPhase > 5) {
+            throw new PersistenceException("SAVE_CORRUPTED: Monster Ascension Phase out of range: "
+                    + ascensionPhase);
+        }
+        int levelCap = ascensionPhase == 5 ? 100 : (ascensionPhase + 1) * 20;
+        int minimumLevel = ascensionPhase == 0 ? 1 : ascensionPhase * 20;
+        if (dto.level < minimumLevel || dto.level > levelCap
+                || (ascensionPhase == 5 && dto.level != 100)) {
+            throw new PersistenceException("SAVE_CORRUPTED: Monster level exceeds its Ascension Phase cap: "
+                    + dto.level);
+        }
+
+        Stats stats = progressionService.statsForLevel(species, dto.level, ascensionPhase);
         if (dto.currentHp < 0 || dto.currentHp > stats.getMaxHp()) {
             throw new PersistenceException("SAVE_CORRUPTED: Monster HP out of bounds for " + dto.id);
         }
@@ -485,19 +507,29 @@ public final class SqliteSaveAdapter implements SavePort {
                         .orElseThrow(() -> new PersistenceException("SAVE_CORRUPTED: Unknown skill ID: "
                                 + skillDto.skillId));
                 Skill copy = MonsterFactory.copySkill(template);
-                if (skillDto.pp < 0 || skillDto.pp > copy.getMaxPp()) {
-                    throw new PersistenceException("SAVE_CORRUPTED: Skill PP out of bounds for " + skillDto.skillId);
-                }
-                copy.setPp(skillDto.pp);
                 skills.add(copy);
             }
         } else {
             skills.addAll(MonsterFactory.copyUpToMaxSkills(species.getLearnableSkills()));
         }
 
-        Monster monster = new Monster(dto.id, species, dto.nickname, dto.level, dto.experience, stats, skills);
+        Monster monster = new Monster(
+                dto.id, species, dto.nickname, dto.level, dto.experience, stats, skills, ascensionPhase);
         monster.setCurrentHp(dto.currentHp);
-        if (!isBlank(dto.statusEffect)) {
+        if (dto.statusEffects != null && !dto.statusEffects.isEmpty()) {
+            for (Map.Entry<String, Integer> entry : dto.statusEffects.entrySet()) {
+                try {
+                    StatusEffect effect = StatusEffect.valueOf(entry.getKey());
+                    double value = dto.statusEffectValues == null
+                            ? 0.0 : dto.statusEffectValues.getOrDefault(entry.getKey(), 0.0);
+                    if (entry.getValue() == null || !monster.addStatusEffect(effect, entry.getValue(), value)) {
+                        throw new PersistenceException("SAVE_CORRUPTED: Invalid status condition: " + entry.getKey());
+                    }
+                } catch (IllegalArgumentException ex) {
+                    throw new PersistenceException("SAVE_CORRUPTED: Invalid status condition: " + entry.getKey(), ex);
+                }
+            }
+        } else if (!isBlank(dto.statusEffect)) {
             try {
                 monster.setStatusEffect(StatusEffect.valueOf(dto.statusEffect));
             } catch (IllegalArgumentException ex) {
@@ -578,15 +610,17 @@ public final class SqliteSaveAdapter implements SavePort {
         String speciesId;
         String nickname;
         int level;
+        int ascensionPhase;
         int experience;
         int currentHp;
         String statusEffect;
+        Map<String, Integer> statusEffects;
+        Map<String, Double> statusEffectValues;
         List<SkillStateDto> skills;
     }
 
     private static final class SkillStateDto {
         String skillId;
-        int pp;
     }
 
     private static final class WorldProgressDto {

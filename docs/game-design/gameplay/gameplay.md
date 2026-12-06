@@ -9,7 +9,7 @@ This is the fundamental cycle of actions the player repeats throughout the entir
 ### 2.1. Pre-Endgame Loop (Power Optimization & Story Completion)
 • Primary Goal: Vertical Progression (stat growth and team optimization).
 • Motivation: Overcoming power gates (Gym Leaders, Regional Bosses, and the Final Boss).
-• Meta Loop: Spend Core Loop resources → Upgrade stats, evolve, and optimize team → Defeat Gym/Regional Bosses → Unlock new regions with stronger monsters → Gather higher-tier resources.
+• Meta Loop: Spend Core Loop resources → Ascend monsters, upgrade stats, and optimize team → Defeat Gym/Regional Bosses → Unlock new regions with stronger monsters → Gather higher-tier resources.
 
 ### 2.2. Post-Endgame Loop (Rare Monster Collection & Bestiary Completion)
 • Primary Goal: Horizontal Progression (collection expansion and mastery).
@@ -45,7 +45,7 @@ This is the fundamental cycle of actions the player repeats throughout the entir
 
 ## 5. Resource Acquisition & Progression
 
-• EXP & Evolution: Battles grant EXP to level up monsters, learn new moves, and trigger evolutions at specific milestones.
+• EXP & Ascension: EXP raises monster levels; Ascension at level-cap milestones expands the cap and improves stats.
 • Currency & Loot: Victories and map exploration yield currency and items used to buy capture devices, healing supplies, and held gear.
 • Bestiary / Encyclopedia: Automatically logs encountered and captured species, granting milestone rewards for completionists (core to Post-Endgame).
 
@@ -104,7 +104,7 @@ Each map region acts as a self-contained chapter governed by a strict progressio
 | **Post-Endgame** | **All Maps + Secret Dungeons** | Lv. 60 – 100 | Defeat Final Boss. | Unlocks **Legendary Encounters**, Shiny hunting lures, and **100% Bestiary** rewards. |
 
 ### 3. Core Progression Vectors
-* **Monster Scaling:** Stat growth via leveling, multi-stage **Evolutions** at key level thresholds (e.g., Lv.16, Lv.36) or via evolutionary items, and expanding move pools.
+* **Monster Scaling:** Stat growth via leveling and up to five **Ascensions** that expand the level cap and strengthen the Monster; Ascensions require chapter progress and materials.
 * **Traversal Unlocks:** Gradual acquisition of field skills and mounts (Cut → Mount → Strength → Surf → Fast Travel), encouraging backtracking to uncover secret areas and rare spawns.
 * **Economy & Item Tiering:** Higher-tier capture devices, healing items, and specialized hunting lures unlock progressively as the player earns more Regional Badges.
 
@@ -133,3 +133,146 @@ Players can unlock Species Skills by spending:
 - They are particularly valuable for acquiring skills belonging to difficult-to-obtain Species, especially Mythical-tier monsters.
 # Chapter 3: Unlock Species Shard System
 # Chapter 4: Unlock Held Item System
+
+# Capture system
+
+
+Catching allows Players to capture Wild Monsters using Capture Balls during Wild Battles.
+
+**Requirements:**
+
+- Catching is only available during Wild Battles.
+- The target must be a valid, undefeated Wild Enemy Monster.
+- The Player must possess at least one Capture Ball.
+- Each Capture Action consumes one Capture Ball.
+- Catching consumes one voluntary Battle Action.
+- A successful Capture immediately terminates the Battle.
+- An unsuccessful Capture does not terminate the Battle.
+
+#### Capture Probability System
+
+Capture Probability is determined by three factors:
+
+1. Target Monster's Tier Multiplier (TM).
+2. Target Monster's Remaining HP.
+3. Selected Capture Ball Multiplier (BM).
+
+**A. Base Capture Rate**
+
+The universal Base Capture Rate is:
+
+$$
+BCR = 60\%
+$$
+
+**B. Remaining HP Factor**
+
+$$
+HPF = 1 - 0.75 \times H
+$$
+
+Where:
+
+- HPF: Remaining HP Factor.
+- H: Target Monster's Remaining HP percentage, expressed as a decimal between 0 and 1.
+
+$$
+H = \frac{Current\ HP}{Max\ HP}
+$$
+
+| Remaining HP | HP Factor |
+| :--- | :---: |
+| 100% | 0.25 |
+| 75% | 0.4375 |
+| 50% | 0.625 |
+| 25% | 0.8125 |
+| 10% | 0.925 |
+| 1% | 0.9925 |
+
+**C. Capture Ball Multiplier**
+
+| Capture Ball | BM | Description |
+| :--- | :---: | :--- |
+| Basic Ball | 1.0x | Standard Capture Ball |
+| Great Ball | 1.5x | Improved Capture Performance |
+| Ultra Ball | 2.0x | High Capture Performance |
+| Master Ball | Guaranteed | Guarantees successful Capture |
+
+**D. Capture Probability Formula**
+
+$$
+CP = \min\left(95\%,\max\left(1\%,
+\frac{BCR}{TM}\times HPF\times BM
+\right)\right)
+$$
+
+Where:
+
+- CP: Final Capture Probability.
+- BCR: Base Capture Rate (60%).
+- TM: Target Monster's Tier Multiplier.
+- HPF: Remaining HP Factor.
+- BM: Selected Capture Ball Multiplier.
+
+**Special Rules:**
+
+- Master Ball bypasses the Capture Probability Formula and guarantees successful Capture.
+- Other Capture Balls have a minimum Capture Probability of 1%.
+- Other Capture Balls have a maximum Capture Probability of 95%.
+- Higher-tier Monsters have lower Capture Probability.
+- Lower target HP increases Capture Probability.
+
+#### Capture Probability Examples
+
+| Target Tier | Remaining HP | Basic Ball | Great Ball | Ultra Ball |
+| :--- | :---: | :---: | :---: | :---: |
+| Common | 100% | 15% | 22.5% | 30% |
+| Common | 50% | 37.5% | 56.25% | 75% |
+| Common | 10% | 55.5% | 83.25% | 95% |
+| Elite | 50% | 31.25% | 46.88% | 62.5% |
+| Epic | 50% | 25% | 37.5% | 50% |
+| Legendary | 50% | 20.83% | 31.25% | 41.67% |
+| Mythical | 50% | 18.75% | 28.13% | 37.5% |
+| Mythical | 10% | 27.75% | 41.63% | 55.5% |
+
+#### Capture Execution Sequence
+
+When the Player performs a Capture Action:
+
+1. Validate Battle Type.
+2. Validate the target Wild Monster.
+3. Validate Capture Ball availability.
+4. Consume one Capture Ball.
+5. Retrieve the target Monster's TM.
+6. Calculate the target's Remaining HP Factor.
+7. Retrieve the selected Capture Ball's BM.
+8. Calculate Final Capture Probability.
+9. Perform the Capture Check.
+10. Determine the Capture Result.
+
+**Capture Check:**
+
+Generate a random floating-point number R in the range [0, 100).
+
+- If R < CP, Capture succeeds.
+- Otherwise, Capture fails.
+
+#### Capture Results
+
+**Successful Capture:**
+
+- The Wild Monster becomes an Owned Monster.
+- The captured Monster is added to the Player's Monster Storage or Collection.
+- The captured Monster retains its designated Profile, Tier, Type, Species, and Level.
+- Its permanent Stats are calculated according to its Level and Ascension Phase.
+- Its HP is restored to 100% Max HP.
+- The Battle terminates with the Capture Result.
+- No Victory Rewards are distributed unless explicitly specified by another system.
+
+**Failed Capture:**
+
+- The consumed Capture Ball is not refunded.
+- The Wild Monster remains in Battle.
+- The Battle continues normally.
+- The opposing side can execute its previously selected Action if that Action remains valid.
+- The Player can attempt another Capture during a subsequent Turn if sufficient Capture Balls remain.

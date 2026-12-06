@@ -18,11 +18,13 @@ class JsonGameCatalogTest {
         assertEquals(3, catalog.getStarterSpecies().size());
         assertFalse(catalog.getAllSkills().isEmpty());
         assertTrue(catalog.getSpeciesRegistry().getAll().size() >= 12);
+        assertEquals(0.0, catalog.getAllSkills().stream()
+                .filter(skill -> skill.getId().equals("sk_ember_spark"))
+                .findFirst().orElseThrow().getEffects().getFirst().value());
 
         for (Species starter : catalog.getStarterSpecies()) {
             assertFalse(starter.getLearnableSkills().isEmpty());
-            assertTrue(starter.getEvolutionLevel() > 0);
-            assertTrue(catalog.getSpeciesRegistry().findById(starter.getTargetSpeciesId()).isPresent());
+            assertNotNull(starter.getTier());
         }
 
         List<AreaDefinition> areas = catalog.getAllAreas();

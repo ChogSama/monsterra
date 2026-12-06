@@ -13,7 +13,7 @@ public class VictoryConditionEvaluator {
         if (battle == null || battle.getPlayerTrainer() == null) {
             return true;
         }
-        return !battle.getPlayerTrainer().getTeam().hasAliveMonster();
+        return !battle.getPlayerBattleTeam().hasAliveMonster();
     }
 
     public boolean isEnemyDefeated(Battle battle) {
@@ -27,7 +27,7 @@ public class VictoryConditionEvaluator {
         if (battle.getEnemyTrainer() == null) {
             return true;
         }
-        return !battle.getEnemyTrainer().getTeam().hasAliveMonster();
+        return !battle.getEnemyBattleTeam().hasAliveMonster();
     }
 
     public BattleOutcome evaluateOutcome(Battle battle) {

@@ -32,7 +32,7 @@ class BattleUseCaseTest {
         BattleUseCase.BattleView after = battleUseCase.submit(BattleUseCase.BattleCommand.skill(0));
 
         assertTrue(after.actionAccepted());
-        assertEquals(before.player().moves().getFirst().pp() - 1, after.player().moves().getFirst().pp());
+        assertEquals(before.player().moves().getFirst().cooldown(), after.player().moves().getFirst().cooldown());
         assertTrue(after.opponent().hp() < before.opponent().hp());
         assertFalse(after.events().isEmpty());
     }
@@ -51,11 +51,11 @@ class BattleUseCaseTest {
         assertFalse(after.actionAccepted());
         assertEquals(before.player().hp(), after.player().hp());
         assertEquals(before.opponent().hp(), after.opponent().hp());
-        assertEquals(before.player().moves().getFirst().pp(), after.player().moves().getFirst().pp());
+        assertEquals(before.player().moves().getFirst().cooldown(), after.player().moves().getFirst().cooldown());
     }
 
     @Test
-    void grantsVictoryExperienceThroughRewardUseCase() {
+    void grantsExperienceCandyWithoutApplyingExperienceToTheMonster() {
         BattleUseCase battleUseCase = newBattleUseCase();
         battleUseCase.startWildBattle(
                 "Ada",
@@ -67,9 +67,10 @@ class BattleUseCaseTest {
 
         assertTrue(result.finished());
         assertEquals("PLAYER_WIN", result.outcome());
-        assertEquals(50, result.experienceAwarded());
+        assertEquals(120, result.experienceAwarded());
+        assertEquals(1, result.experienceCandiesAwarded());
         assertEquals(0, result.moneyAwarded());
-        assertEquals(50, result.player().experience());
+        assertEquals(0, result.player().experience());
     }
 
     @Test
@@ -82,9 +83,9 @@ class BattleUseCaseTest {
         battleUseCase.submit(BattleUseCase.BattleCommand.skill(0));
         BattleUseCase.BattleView nextBattle = battleUseCase.startWildBattle("Ada", sp_aquafin, sp_pyrodillo);
 
-        assertEquals(4, firstBattle.player().moves().size());
-        assertEquals("Tackle", firstBattle.player().moves().getFirst().name());
-        assertEquals(35, nextBattle.player().moves().getFirst().pp());
+        assertEquals(2, firstBattle.player().moves().size());
+        assertEquals("Basic Attack", firstBattle.player().moves().getFirst().name());
+        assertEquals(0, nextBattle.player().moves().getFirst().cooldown());
     }
 
     @Test
@@ -93,8 +94,7 @@ class BattleUseCaseTest {
         TestSavePort savePort = new TestSavePort();
         SaveGameUseCase saveGameUseCase = new SaveGameUseCase(savePort, speciesRegistry);
         saveGameUseCase.createNewGame("slot-1", "Ada", "sp_aquafin", new com.monsterra.common.settings.GameSettings());
-        ProgressionUseCase progressionUseCase = new ProgressionUseCase(
-                new DefaultProgressionService(), speciesRegistry);
+        ProgressionUseCase progressionUseCase = new ProgressionUseCase(new DefaultProgressionService());
         BattleUseCase battleUseCase = new BattleUseCase(
                 new DefaultBattleEngine(new Random(7)),
                 new BattleRewardUseCase(progressionUseCase),
@@ -114,11 +114,13 @@ class BattleUseCaseTest {
         Monster savedStarter = restored.getTrainer().getTeam().getMembers().getFirst();
 
         assertEquals(1, initial.player().level());
-        assertEquals(50, result.experienceAwarded());
-        assertEquals(50, savedStarter.getExperience());
+        assertEquals(120, result.experienceAwarded());
+        assertEquals(1, result.experienceCandiesAwarded());
+        assertEquals(0, savedStarter.getExperience());
+        assertEquals(1, restored.getInventory().getItemCount(BattleRewardUseCase.EXP_CANDY_ITEM_ID));
         assertEquals(2, restored.getTrainer().getInventory().getItemCount(BattleUseCase.POTION_ITEM_ID));
-        assertEquals(35, speciesRegistry.findById("sp_aquafin").orElseThrow()
-                .getLearnableSkills().getFirst().getPp());
+        assertEquals(0, speciesRegistry.findById("sp_aquafin").orElseThrow()
+                .getLearnableSkills().getFirst().getCooldown());
     }
 
     private static BattleUseCase.CombatantSetup combatant(String key, String name, int hp, int power) {
@@ -128,7 +130,7 @@ class BattleUseCaseTest {
                 "NORMAL",
                 5,
                 hp,
-                List.of(new BattleUseCase.MoveSetup(key + "-strike", "Strike", "NORMAL", power, 10))
+                List.of(new BattleUseCase.MoveSetup(key + "-strike", "Strike", "NORMAL", power))
         );
     }
 
@@ -141,8 +143,7 @@ class BattleUseCaseTest {
     }
 
     private static BattleUseCase newBattleUseCase(SpeciesRegistry speciesRegistry, SavePort savePort) {
-        ProgressionUseCase progressionUseCase = new ProgressionUseCase(
-                new DefaultProgressionService(), speciesRegistry);
+        ProgressionUseCase progressionUseCase = new ProgressionUseCase(new DefaultProgressionService());
         BattleRewardUseCase rewardUseCase = new BattleRewardUseCase(progressionUseCase);
         return new BattleUseCase(
                 new DefaultBattleEngine(new Random(7)), rewardUseCase, progressionUseCase, speciesRegistry, savePort);

@@ -11,8 +11,7 @@ import java.util.Objects;
 import java.util.UUID;
 
 /**
- * Creates valid {@link Monster} instances with level-scaled stats and independent {@link Skill} copies
- * so mutable PP state is never shared across instances.
+ * Creates valid {@link Monster} instances with level-scaled stats and independent {@link Skill} copies.
  */
 public class MonsterFactory {
 
@@ -57,11 +56,13 @@ public class MonsterFactory {
                 source.getType(),
                 source.getPower(),
                 source.getAccuracy(),
-                source.getMaxPp(),
-                source.getPriority(),
-                source.getDescription()
+                source.getDescription(),
+                source.getSlot(),
+                source.getCategory(),
+                source.getInitialCooldown(),
+                source.getEffects()
         );
-        copy.setPp(source.getPp());
+        copy.setCooldown(source.getCooldown());
         return copy;
     }
 }

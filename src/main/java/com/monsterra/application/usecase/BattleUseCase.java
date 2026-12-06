@@ -6,6 +6,7 @@ import com.monsterra.domain.exception.InvalidActionException;
 import com.monsterra.domain.mechanic.battle.engine.BattleEngine;
 import com.monsterra.domain.model.battle.Battle;
 import com.monsterra.domain.model.battle.BattleAction;
+import com.monsterra.domain.model.battle.BattleEvent;
 import com.monsterra.domain.model.battle.BattleOutcome;
 import com.monsterra.domain.model.battle.BattleResult;
 import com.monsterra.domain.model.item.Inventory;
@@ -119,29 +120,34 @@ public final class BattleUseCase {
             }
             case ITEM -> {
                 String itemId = switch (command.itemId() == null ? "" : command.itemId()) {
-                    case "potion" -> POTION_ITEM_ID;
                     case "capture-orb" -> CAPTURE_ORB_ITEM_ID;
                     default -> null;
                 };
                 if (itemId == null) {
-                    return rejectedView("Vật phẩm đã chọn không hợp lệ.");
+                    return rejectedView("Chỉ có thể dùng hành động Catch trong trận đấu.");
                 }
-                String targetId = itemId.equals(CAPTURE_ORB_ITEM_ID) ? target.getId() : actor.getId();
-                action = BattleAction.createItemAction(actor.getId(), targetId, itemId);
+                action = BattleAction.createCatchAction(actor.getId(), target.getId(), itemId);
             }
-            case RUN -> action = BattleAction.createRunAction(actor.getId());
+            case ESCAPE -> action = BattleAction.createEscapeAction(actor.getId());
             default -> throw new IllegalStateException("Unsupported battle command: " + command.type());
         }
 
         try {
             BattleResult result = battleEngine.resolveTurn(activeBattle, action, null);
             boolean captured = result.getEvents().stream()
-                    .anyMatch(event -> event.getEventType().equals("MONSTER_CAPTURED"));
+                    .anyMatch(event -> event.getEventType().equals(BattleEvent.TYPE_MONSTER_CAPTURED));
             RewardResult rewards = null;
-            if (result.isFinished() && result.getOutcome() == BattleOutcome.PLAYER_WIN) {
-                rewards = battleRewardUseCase.processBattleRewards(activeBattle, result);
+            if (result.isFinished()) {
+                battleRewardUseCase.applyOutcomePenalties(activeBattle, result);
+                if (result.getOutcome() == BattleOutcome.PLAYER_WIN) {
+                    rewards = battleRewardUseCase.processBattleRewards(
+                            activeBattle,
+                            result,
+                            activeGameState != null && activeGameState.getWorldProgress().getStoryStep() > 0);
+                }
+                activeBattle.getPlayerTrainer().getTeam().getMembers().forEach(Monster::fullRestore);
             }
-            if (result.isFinished() && activeGameState != null && result.getOutcome() != BattleOutcome.PLAYER_LOSE) {
+            if (result.isFinished() && activeGameState != null) {
                 activeGameState.setInventory(activeGameState.getTrainer().getInventory());
                 savePort.saveGame(activeSaveId, activeGameState);
             }
@@ -197,6 +203,7 @@ public final class BattleUseCase {
                 trainer.getInventory().getItemCount(POTION_ITEM_ID),
                 trainer.getInventory().getItemCount(CAPTURE_ORB_ITEM_ID),
                 rewards == null ? 0 : rewards.getExperienceAwarded(),
+                rewards == null ? 0 : rewards.getExperienceCandiesAwarded(),
                 rewards == null ? 0 : rewards.getMoneyAwarded()
         );
     }
@@ -213,9 +220,8 @@ public final class BattleUseCase {
                     registeredSpecies.getBaseStats(),
                     registeredSpecies.getTypes(),
                     skills,
-                    registeredSpecies.getEvolutionLevel(),
-                    registeredSpecies.getTargetSpeciesId(),
-                    registeredSpecies.getDescription()
+                    registeredSpecies.getDescription(),
+                    registeredSpecies.getTier()
             );
             return new Monster(
                     id,
@@ -223,7 +229,7 @@ public final class BattleUseCase {
                     setup.name(),
                     setup.level(),
                     0,
-                    battleSpecies.getBaseStats(),
+                    progressionUseCase.statsForLevel(battleSpecies, setup.level()),
                     skills
             );
         }
@@ -237,13 +243,12 @@ public final class BattleUseCase {
                     Type.valueOf(move.elementCode().toUpperCase(Locale.ROOT)),
                     move.power(),
                     100,
-                    move.maxPp(),
                     ""
             ));
         }
         int baseStat = Math.max(1, setup.maxHp() / 2);
-        Stats stats = new Stats(setup.maxHp(), baseStat, baseStat, baseStat, baseStat, baseStat);
-        Species species = new Species(setup.speciesKey(), setup.name(), stats, List.of(type), skills, 0, null, "");
+        Stats stats = new Stats(setup.maxHp(), baseStat, baseStat, baseStat);
+        Species species = new Species(setup.speciesKey(), setup.name(), stats, List.of(type), skills, "");
         return new Monster(id, species, setup.name(), setup.level(), 0, stats, skills);
     }
 
@@ -254,9 +259,11 @@ public final class BattleUseCase {
                 skill.getType(),
                 skill.getPower(),
                 skill.getAccuracy(),
-                skill.getMaxPp(),
-                skill.getPriority(),
-                skill.getDescription()
+                skill.getDescription(),
+                skill.getSlot(),
+                skill.getCategory(),
+                skill.getInitialCooldown(),
+                skill.getEffects()
         );
     }
 
@@ -267,8 +274,11 @@ public final class BattleUseCase {
                         skill.getName(),
                         skill.getType().name(),
                         skill.getPower(),
-                        skill.getPp(),
-                        skill.getMaxPp()
+                        skill.getSlot(),
+                        skill.getCategory(),
+                        skill.getCooldown(),
+                        skill.getInitialCooldown(),
+                        skill.getEffects()
                 ))
                 .toList();
         return new CombatantView(
@@ -277,21 +287,18 @@ public final class BattleUseCase {
                 monster.getSpecies().getTypes().getFirst().name(),
                 monster.getLevel(),
                 monster.getExperience(),
-                progressionUseCase.expToNextLevel(monster.getLevel()),
+                progressionUseCase.expToNextLevel(monster.getLevel(), monster.getSpecies().getTier()),
                 monster.getCurrentHp(),
                 monster.getMaxHp(),
                 moves
         );
     }
 
-    public record MoveSetup(String id, String name, String elementCode, int power, int maxPp) {
+    public record MoveSetup(String id, String name, String elementCode, int power) {
         public MoveSetup {
             Objects.requireNonNull(id, "Move ID cannot be null.");
             Objects.requireNonNull(name, "Move name cannot be null.");
             Objects.requireNonNull(elementCode, "Move element cannot be null.");
-            if (maxPp <= 0) {
-                throw new IllegalArgumentException("Move PP must be positive.");
-            }
         }
     }
 
@@ -323,18 +330,31 @@ public final class BattleUseCase {
             return new BattleCommand(CommandType.ITEM, -1, itemId);
         }
 
-        public static BattleCommand run() {
-            return new BattleCommand(CommandType.RUN, -1, null);
+        public static BattleCommand escape() {
+            return new BattleCommand(CommandType.ESCAPE, -1, null);
         }
     }
 
     public enum CommandType {
         SKILL,
         ITEM,
-        RUN
+        ESCAPE
     }
 
-    public record MoveView(String id, String name, String elementCode, int power, int pp, int maxPp) {
+    public record MoveView(
+            String id,
+            String name,
+            String elementCode,
+            int damageMultiplier,
+            com.monsterra.domain.model.monster.SkillSlot slot,
+            com.monsterra.domain.model.monster.SkillCategory category,
+            int cooldown,
+            int initialCooldown,
+            List<com.monsterra.domain.model.monster.SkillEffect> effects
+    ) {
+        public MoveView {
+            effects = List.copyOf(effects);
+        }
     }
 
     public record CombatantView(
@@ -364,6 +384,7 @@ public final class BattleUseCase {
             int potions,
             int captureOrbs,
             int experienceAwarded,
+            int experienceCandiesAwarded,
             int moneyAwarded
     ) {
     }

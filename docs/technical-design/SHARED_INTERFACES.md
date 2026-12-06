@@ -653,8 +653,7 @@ The Battle Engine must validate:
 
 - Actor ownership and availability.
 - Target validity.
-- Skill availability.
-- Remaining PP or equivalent Skill usage resource, if implemented.
+- Skill availability, including active cooldown state.
 - Item availability.
 - Switching restrictions.
 - Running restrictions.

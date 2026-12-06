@@ -2,6 +2,8 @@ package com.monsterra.domain.mechanic.battle.rules;
 
 import com.monsterra.domain.mechanic.collection.CollectionService;
 import com.monsterra.domain.model.monster.Monster;
+import com.monsterra.domain.mechanic.progression.DefaultProgressionService;
+import com.monsterra.domain.mechanic.progression.MonsterFactory;
 import com.monsterra.domain.model.player.Trainer;
 
 import java.util.Objects;
@@ -27,7 +29,9 @@ public class DefaultCaptureHandler implements CaptureHandler {
             return CapturePlacement.REJECTED;
         }
         boolean teamHasSpace = !trainer.getTeam().isFull();
-        if (!collectionService.addCapturedMonster(trainer, capturedMonster)) {
+        Monster ownedCapture = new MonsterFactory(new DefaultProgressionService())
+                .createMonster(capturedMonster.getId(), capturedMonster.getSpecies(), capturedMonster.getNickname(), 1);
+        if (!collectionService.addCapturedMonster(trainer, ownedCapture)) {
             return CapturePlacement.REJECTED;
         }
         return teamHasSpace ? CapturePlacement.ACTIVE_TEAM : CapturePlacement.COLLECTION;

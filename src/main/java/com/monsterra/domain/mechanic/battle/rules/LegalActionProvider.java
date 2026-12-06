@@ -5,6 +5,7 @@ import com.monsterra.domain.model.battle.Battle;
 import com.monsterra.domain.model.battle.BattleAction;
 import com.monsterra.domain.model.monster.Monster;
 import com.monsterra.domain.model.monster.Skill;
+import com.monsterra.domain.model.player.Team;
 import com.monsterra.domain.model.player.Trainer;
 
 import java.util.ArrayList;
@@ -75,9 +76,10 @@ public class LegalActionProvider {
             }
         }
 
-        // Switches and Items for Trainer-owned sides
+        // Switches and catch actions for Trainer-owned sides
         if (ownerTrainer != null) {
-            for (Monster member : ownerTrainer.getTeam().getMembers()) {
+            Team battleTeam = isPlayer ? battle.getPlayerBattleTeam() : battle.getEnemyBattleTeam();
+            for (Monster member : battleTeam.getMembers()) {
                 if (!member.getId().equals(actor.getId())) {
                     BattleAction switchAction = BattleAction.createSwitchAction(actor.getId(), member.getId());
                     if (validator.isValid(battle, switchAction)) {
@@ -86,27 +88,21 @@ public class LegalActionProvider {
                 }
             }
 
-            for (String itemId : ownerTrainer.getInventory().getItems().keySet()) {
-                for (Monster member : ownerTrainer.getTeam().getMembers()) {
-                    BattleAction teamItem = BattleAction.createItemAction(actor.getId(), member.getId(), itemId);
-                    if (validator.isValid(battle, teamItem)) {
-                        candidates.add(teamItem);
+            if (isPlayer && battle.isWild() && opponent != null) {
+                ownerTrainer.getInventory().getItems().keySet().forEach(itemId -> {
+                    BattleAction catchAction = BattleAction.createCatchAction(actor.getId(), opponent.getId(), itemId);
+                    if (validator.isValid(battle, catchAction)) {
+                        candidates.add(catchAction);
                     }
-                }
-                if (opponent != null) {
-                    BattleAction opponentItem = BattleAction.createItemAction(actor.getId(), opponent.getId(), itemId);
-                    if (validator.isValid(battle, opponentItem)) {
-                        candidates.add(opponentItem);
-                    }
-                }
+                });
             }
         }
 
-        // Run (player side in eligible battle types)
+        // Escape (player side in eligible battle types)
         if (isPlayer) {
-            BattleAction runAction = BattleAction.createRunAction(actor.getId());
-            if (validator.isValid(battle, runAction)) {
-                candidates.add(runAction);
+            BattleAction escapeAction = BattleAction.createEscapeAction(actor.getId());
+            if (validator.isValid(battle, escapeAction)) {
+                candidates.add(escapeAction);
             }
         }
 

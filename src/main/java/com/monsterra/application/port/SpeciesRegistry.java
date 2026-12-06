@@ -8,7 +8,7 @@ import java.util.Optional;
 /**
  * Read-only lookup of all known Monster species.
  *
- * <p>Progression and evolution logic depend on this abstraction instead of a concrete data source so
+ * <p>Progression and ascension logic depend on this abstraction instead of a concrete data source so
  * the same rules can be exercised with seed data, test fixtures, or a future persistence layer.</p>
  */
 public interface SpeciesRegistry {
@@ -29,7 +29,7 @@ public interface SpeciesRegistry {
     Collection<Species> getAll();
 
     /**
-     * Creates an empty registry, useful when evolution data is not available yet.
+     * Creates an empty registry for contexts without catalog data.
      *
      * @return an empty registry
      */

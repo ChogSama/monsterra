@@ -46,8 +46,8 @@ class AdaptiveBattleAITest {
 
     @Test
     void wildTierUsesRandomnessAndSkipsItemsWhileNpcAndGymUseTacticalLogic() {
-        Skill weakScratch = new Skill("scratch", "Scratch", Type.AIR, 30, 100, 30, "");
-        Skill strongHydro = new Skill("hydro", "Hydro", Type.WATER, 95, 100, 10, "");
+        Skill weakScratch = new Skill("scratch", "Scratch", Type.NORMAL, 30, 100, "");
+        Skill strongHydro = new Skill("hydro", "Hydro", Type.WATER, 95, 100, "");
         Species fireSp = new Species("sp_f", "Pyro", new Stats(100, 90, 60, 80), List.of(Type.FIRE));
         Species waterSp = new Species("sp_w", "Aqua", new Stats(100, 90, 70, 75), List.of(Type.WATER));
 
@@ -83,9 +83,9 @@ class AdaptiveBattleAITest {
 
     @Test
     void gymTierAdaptsToRepeatedPlayerFirePatternWithTacticalSwitch() {
-        Skill vine = new Skill("vine", "Vine", Type.GRASS, 45, 100, 20, "");
-        Skill ember = new Skill("ember", "Ember", Type.FIRE, 75, 100, 15, "");
-        Skill hydro = new Skill("hydro", "Hydro", Type.WATER, 90, 100, 15, "");
+        Skill vine = new Skill("vine", "Vine", Type.GRASS, 45, 100, "");
+        Skill ember = new Skill("ember", "Ember", Type.FIRE, 75, 100, "");
+        Skill hydro = new Skill("hydro", "Hydro", Type.WATER, 90, 100, "");
 
         Species fireSp = new Species("sp_f", "Pyro", new Stats(130, 100, 75, 95), List.of(Type.FIRE));
         Species grassSp = new Species("sp_g", "Leafy", new Stats(100, 65, 65, 60), List.of(Type.GRASS));
@@ -126,10 +126,10 @@ class AdaptiveBattleAITest {
 
     @Test
     void handlesInsufficientHistoryEvaluatorFailureAndEmptyLegalActionsSafely() {
-        Skill tackle = new Skill("tackle", "Tackle", Type.AIR, 40, 100, 20, "");
-        Species airSp = new Species("sp_a", "Zephyr", new Stats(90, 70, 60, 70), List.of(Type.AIR));
-        Monster player = new Monster("p-1", airSp, "P1", 10, 0, airSp.getBaseStats(), List.of(tackle));
-        Monster enemy = new Monster("e-1", airSp, "E1", 10, 0, airSp.getBaseStats(), List.of(tackle));
+        Skill tackle = new Skill("tackle", "Tackle", Type.NORMAL, 40, 100, "");
+        Species normalSp = new Species("sp_n", "Common", new Stats(90, 70, 60, 70), List.of(Type.NORMAL));
+        Monster player = new Monster("p-1", normalSp, "P1", 10, 0, normalSp.getBaseStats(), List.of(tackle));
+        Monster enemy = new Monster("e-1", normalSp, "E1", 10, 0, normalSp.getBaseStats(), List.of(tackle));
 
         BattleAction legalSkill = BattleAction.createSkillAction("e-1", "p-1", "tackle");
         BattleSnapshot noHistoryBoss = new BattleSnapshot(player, enemy, List.of(legalSkill), 1, BattleType.BOSS, List.of(), List.of(enemy));
@@ -171,9 +171,9 @@ class AdaptiveBattleAITest {
                 adaptiveEngineAi
         );
 
-        Skill flame = new Skill("flame", "Flame", Type.FIRE, 75, 100, 15, "");
-        Skill vine = new Skill("vine", "Vine", Type.GRASS, 45, 100, 20, "");
-        Skill hydro = new Skill("hydro", "Hydro", Type.WATER, 80, 100, 15, "");
+        Skill flame = new Skill("flame", "Flame", Type.FIRE, 75, 100, "");
+        Skill vine = new Skill("vine", "Vine", Type.GRASS, 45, 100, "");
+        Skill hydro = new Skill("hydro", "Hydro", Type.WATER, 80, 100, "");
 
         Species fireSp = new Species("sp_f", "Pyro", new Stats(140, 100, 75, 95), List.of(Type.FIRE));
         Species grassSp = new Species("sp_g", "Leafy", new Stats(110, 65, 65, 60), List.of(Type.GRASS));
@@ -199,11 +199,12 @@ class AdaptiveBattleAITest {
         engine.startBattle(npcBattle);
         BattleResult npcTurn = engine.resolveTurn(npcBattle, BattleAction.createSkillAction("p-1", "n-1", "flame"), null);
         assertEquals(BattleOutcome.ONGOING, npcTurn.getOutcome());
-        assertTrue(pMon.getCurrentHp() < pMon.getMaxHp(), "NPC AI should counter-attack Pyro with Hydro.");
+        assertTrue(npcBattle.getPlayerActiveMonster().getCurrentHp() < pMon.getMaxHp(),
+                "NPC AI should counter-attack Pyro with Hydro.");
 
         // Tier 3: Gym battle with bench counter across multiple turns
         pMon.fullRestore();
-        Skill lightFlame = new Skill("light_flame", "Flame", Type.FIRE, 60, 100, 15, "");
+        Skill lightFlame = new Skill("light_flame", "Flame", Type.FIRE, 60, 100, "");
         Monster pGymMon = new Monster("p-gym", fireSp, "Pyro", 20, 0, fireSp.getBaseStats(), List.of(lightFlame));
         Trainer gymPlayer = new Trainer("tr-pgym", "Hero", new Team(List.of(pGymMon)), null, new Inventory(), 0, null);
 
@@ -217,17 +218,18 @@ class AdaptiveBattleAITest {
         // Turn 1: Gym AI recognizes Grass-vs-Fire disadvantage and tactically switches to Water ace before Flame hits
         BattleResult gymTurn1 = engine.resolveTurn(gymBattle, BattleAction.createSkillAction("p-gym", "g-1", "light_flame"), null);
         assertFalse(gymLead.isFainted());
-        assertEquals(gymAce, gymBattle.getEnemyActiveMonster());
+        assertSame(gymBattle.getEnemyBattleTeam().findMonsterById(gymAce.getId()).orElseThrow(),
+                gymBattle.getEnemyActiveMonster());
         assertTrue(gymTurn1.getEvents().stream().anyMatch(e -> BattleEvent.TYPE_MONSTER_SWITCHED.equals(e.getEventType())));
 
         // Turn 2: Water ace counter-attacks player's Fire monster with super-effective Hydro
-        int hpBeforeTurn2 = pGymMon.getCurrentHp();
+        int hpBeforeTurn2 = gymBattle.getPlayerActiveMonster().getCurrentHp();
         BattleResult gymTurn2 = engine.resolveTurn(
                 gymBattle,
                 BattleAction.createSkillAction("p-gym", gymBattle.getEnemyActiveMonster().getId(), "light_flame"),
                 null
         );
-        assertTrue(pGymMon.getCurrentHp() < hpBeforeTurn2);
+        assertTrue(gymBattle.getPlayerActiveMonster().getCurrentHp() < hpBeforeTurn2);
         assertEquals(BattleOutcome.ONGOING, gymTurn2.getOutcome());
     }
 }

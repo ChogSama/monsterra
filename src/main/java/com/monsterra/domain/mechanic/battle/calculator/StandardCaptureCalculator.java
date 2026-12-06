@@ -35,7 +35,7 @@ public class StandardCaptureCalculator implements CaptureCalculator {
 
         double maxHp = Math.max(1.0, target.getMaxHp());
         double hpModifier = (3.0 * maxHp - 2.0 * target.getCurrentHp()) / (3.0 * maxHp);
-        double statusModifier = statusMultiplier(target.getStatusEffect());
+        double statusModifier = statusMultiplier(target);
         double itemModifier = itemMultiplier(captureItem);
 
         return Math.clamp(DEFAULT_BASE_RATE * hpModifier * statusModifier * itemModifier, 0.0, 1.0);
@@ -53,15 +53,16 @@ public class StandardCaptureCalculator implements CaptureCalculator {
         return random.nextDouble() < chance;
     }
 
-    private double statusMultiplier(StatusEffect effect) {
-        if (effect == null) {
-            return 1.0;
+    private double statusMultiplier(Monster target) {
+        if (target.hasStatusEffect(StatusEffect.SLEEP) || target.hasStatusEffect(StatusEffect.FREEZE)
+                || target.hasStatusEffect(StatusEffect.STUN)) {
+            return 2.0;
         }
-        return switch (effect) {
-            case SLEEP, FREEZE -> 2.0;
-            case PARALYSIS, BURN, POISON -> 1.5;
-            case NONE -> 1.0;
-        };
+        if (target.hasStatusEffect(StatusEffect.PARALYSIS) || target.hasStatusEffect(StatusEffect.BURN)
+                || target.hasStatusEffect(StatusEffect.POISON)) {
+            return 1.5;
+        }
+        return 1.0;
     }
 
     private double itemMultiplier(Item captureItem) {

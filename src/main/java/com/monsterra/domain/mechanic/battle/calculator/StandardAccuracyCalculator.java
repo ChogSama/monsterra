@@ -26,6 +26,11 @@ public class StandardAccuracyCalculator implements AccuracyCalculator {
             return false;
         }
         int accuracy = skill.getAccuracy();
+        if (defender.hasStatusEffect(com.monsterra.domain.model.monster.StatusEffect.EVASION)) {
+            double evasion = Math.clamp(defender.getStatusEffectValue(
+                    com.monsterra.domain.model.monster.StatusEffect.EVASION), 0.0, 100.0);
+            accuracy = (int) Math.floor(accuracy * (1.0 - evasion / 100.0));
+        }
         if (accuracy >= 100) {
             return true;
         }

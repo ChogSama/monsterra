@@ -13,7 +13,6 @@ import com.monsterra.domain.mechanic.battle.ai.AdaptiveBattleAI;
 import com.monsterra.domain.mechanic.battle.ai.Difficulty;
 import com.monsterra.domain.mechanic.battle.engine.DefaultBattleEngine;
 import com.monsterra.domain.mechanic.progression.DefaultProgressionService;
-import com.monsterra.domain.mechanic.progression.EvolutionResult;
 import com.monsterra.domain.mechanic.progression.MonsterFactory;
 import com.monsterra.domain.model.battle.ActionType;
 import com.monsterra.domain.model.battle.BattleAction;
@@ -44,7 +43,7 @@ class VerticalSliceIntegrationTest {
     private GameSessionUseCase createDeterministicSession(Path dbPath, double encounterRoll) {
         JsonGameCatalog catalog = JsonGameCatalog.loadDefault();
         DefaultProgressionService progression = new DefaultProgressionService();
-        ProgressionUseCase progressionUseCase = new ProgressionUseCase(progression, catalog.getSpeciesRegistry());
+        ProgressionUseCase progressionUseCase = new ProgressionUseCase(progression);
         CollectionService collection = new CollectionService();
         BattleRewardUseCase reward = new BattleRewardUseCase(progressionUseCase);
 
@@ -99,14 +98,14 @@ class VerticalSliceIntegrationTest {
     }
 
     @Test
-    void it06ToIt08AndIt03FullVerticalSliceExploreBattleProgressionSaveAndContinue() {
+    void it06ToIt08AndIt03FullVerticalSliceExploreBattleRewardsSaveAndContinue() {
         Path dbPath = tempDir.resolve("it08.db");
         GameSessionUseCase session = createDeterministicSession(dbPath, 0.0);
 
         GameState initial = session.startNewGame("Lyra", "sp_pyrodillo");
         Monster starter = initial.getTrainer().getTeam().getActiveMonster();
         starter.setLevel(7);
-        starter.setExperience(360); // Needs 375 for Lv. 8 -> 15 EXP away from Level 8 & evolution!
+        starter.setExperience(360); // Needs 375 for Lv. 8 -> 15 EXP away from Level 8.
 
         // IT-06 & IT-07: Move to Verdant Trail and trigger wild encounter
         session.moveToArea("area_verdant_trail");
@@ -139,13 +138,10 @@ class VerticalSliceIntegrationTest {
         assertEquals(ApplicationState.EXPLORATION, session.getApplicationState());
         assertNotNull(finalOutcome.rewardResult());
         assertTrue(finalOutcome.rewardResult().getExperienceAwarded() > 0);
-        assertTrue(starter.getLevel() >= 8);
-        assertTrue(session.canMonsterEvolve(starter));
-
-        // Confirm evolution
-        EvolutionResult evo = session.confirmEvolution(starter.getId());
-        assertTrue(evo.isSuccess());
-        assertEquals("sp_ignisaur", starter.getSpecies().getId());
+        assertTrue(finalOutcome.rewardResult().getExperienceCandiesAwarded() > 0);
+        assertEquals(7, starter.getLevel());
+        assertEquals(360, starter.getExperience());
+        assertFalse(session.canMonsterAscend(starter));
 
         int levelAfterWin = starter.getLevel();
         int expAfterWin = starter.getExperience();
@@ -161,7 +157,7 @@ class VerticalSliceIntegrationTest {
         assertEquals("Lyra", restored.getTrainer().getName());
         assertEquals("area_verdant_trail", restored.getWorldProgress().getCurrentAreaId());
         Monster restoredStarter = restored.getTrainer().getTeam().getActiveMonster();
-        assertEquals("sp_ignisaur", restoredStarter.getSpecies().getId());
+        assertEquals("sp_pyrodillo", restoredStarter.getSpecies().getId());
         assertEquals(levelAfterWin, restoredStarter.getLevel());
         assertEquals(expAfterWin, restoredStarter.getExperience());
         assertEquals(hpAfterWin, restoredStarter.getCurrentHp());
@@ -195,6 +191,7 @@ class VerticalSliceIntegrationTest {
         Monster strongWild = factory.createMonster(species, 10);
 
         session.startWildBattle(strongWild);
+        session.getActiveBattle().getPlayerActiveMonster().setCurrentHp(1);
         BattleAction tackle = session.getLegalPlayerActions().stream()
                 .filter(a -> a.getType() == ActionType.SKILL)
                 .findFirst()
@@ -228,7 +225,7 @@ class VerticalSliceIntegrationTest {
 
         Monster wild = factory.createMonster(buglet, 3);
         session.startWildBattle(wild);
-        BattleAction throwMasterOrb = BattleAction.createItemAction(
+        BattleAction throwMasterOrb = BattleAction.createCatchAction(
                 state.getTrainer().getTeam().getActiveMonster().getId(),
                 wild.getId(),
                 "master_orb"
@@ -236,7 +233,7 @@ class VerticalSliceIntegrationTest {
 
         GameSessionUseCase.TurnOutcome outcome = session.executeBattleTurn(throwMasterOrb);
         assertTrue(outcome.captured());
-        assertEquals(BattleOutcome.PLAYER_WIN, outcome.battleResult().getOutcome());
+        assertEquals(BattleOutcome.CAPTURED, outcome.battleResult().getOutcome());
         assertEquals(6, state.getTrainer().getTeam().size());
         assertEquals(7, state.getTrainer().getCollection().size());
         assertTrue(state.getTrainer().getCollection().contains(wild));

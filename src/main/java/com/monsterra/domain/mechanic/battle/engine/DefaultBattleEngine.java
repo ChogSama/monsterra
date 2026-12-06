@@ -29,8 +29,15 @@ import com.monsterra.domain.model.battle.BattleOutcome;
 import com.monsterra.domain.model.battle.BattleResult;
 import com.monsterra.domain.model.battle.BattleState;
 import com.monsterra.domain.model.item.Item;
+import com.monsterra.domain.model.item.ItemType;
 import com.monsterra.domain.model.monster.Monster;
 import com.monsterra.domain.model.monster.Skill;
+import com.monsterra.domain.model.monster.SkillCategory;
+import com.monsterra.domain.model.monster.SkillEffect;
+import com.monsterra.domain.model.monster.SkillEffectCategory;
+import com.monsterra.domain.model.monster.SkillEffectModifier;
+import com.monsterra.domain.model.monster.SkillEffectTarget;
+import com.monsterra.domain.model.monster.StatusEffect;
 import com.monsterra.domain.model.player.Team;
 import com.monsterra.domain.model.player.Trainer;
 
@@ -47,7 +54,7 @@ import java.util.Random;
  * capture/run actions, forced switches, and terminal battle results with zero JavaFX dependencies.
  */
 public class DefaultBattleEngine implements BattleEngine {
-    public static final String EVENT_MONSTER_CAPTURED = "MONSTER_CAPTURED";
+    public static final String EVENT_MONSTER_CAPTURED = BattleEvent.TYPE_MONSTER_CAPTURED;
     public static final String EVENT_ACTION_BLOCKED = "ACTION_BLOCKED";
     public static final String EVENT_ATTACK_MISSED = "ATTACK_MISSED";
     public static final String EVENT_ATTACK_IMMUNE = "ATTACK_IMMUNE";
@@ -121,7 +128,7 @@ public class DefaultBattleEngine implements BattleEngine {
         if (battle == null) {
             throw new BattleException("Battle cannot be null.");
         }
-        Team playerTeam = battle.getPlayerTrainer().getTeam();
+        Team playerTeam = battle.getPlayerBattleTeam();
         if (!playerTeam.hasAliveMonster()) {
             throw new BattleException("Player trainer has no alive monster to start battle.");
         }
@@ -133,6 +140,7 @@ public class DefaultBattleEngine implements BattleEngine {
         }
         playerTeam.switchActiveMonster(playerActive);
         battle.setPlayerActiveMonster(playerActive);
+        initializeBattleCooldowns(playerTeam);
 
         if (battle.isWild()) {
             Monster wild = battle.getWildMonster();
@@ -140,12 +148,13 @@ public class DefaultBattleEngine implements BattleEngine {
                 throw new BattleException("Wild battle requires a non-fainted wild monster.");
             }
             battle.setEnemyActiveMonster(wild);
+            initializeBattleCooldowns(battle.getEnemyBattleTeam());
         } else {
             Trainer enemyTrainer = battle.getEnemyTrainer();
-            if (enemyTrainer == null || !enemyTrainer.getTeam().hasAliveMonster()) {
+            if (enemyTrainer == null || !battle.getEnemyBattleTeam().hasAliveMonster()) {
                 throw new BattleException("Enemy trainer has no alive monster to start battle.");
             }
-            Team enemyTeam = enemyTrainer.getTeam();
+            Team enemyTeam = battle.getEnemyBattleTeam();
             Monster enemyActive = battle.getEnemyActiveMonster();
             if (enemyActive == null || enemyActive.isFainted()) {
                 enemyActive = enemyTeam.getFirstAliveMonster()
@@ -153,6 +162,7 @@ public class DefaultBattleEngine implements BattleEngine {
             }
             enemyTeam.switchActiveMonster(enemyActive);
             battle.setEnemyActiveMonster(enemyActive);
+            initializeBattleCooldowns(enemyTeam);
         }
 
         battle.setState(BattleState.PLAYER_TURN);
@@ -281,8 +291,10 @@ public class DefaultBattleEngine implements BattleEngine {
     ) {
         Monster playerActive = battle.getPlayerActiveMonster();
         Monster enemyActive = battle.getEnemyActiveMonster();
-        double playerSpeedMod = playerActive != null ? context.getBoosts(playerActive.getId()).getSpeedMultiplier() : 1.0;
-        double enemySpeedMod = enemyActive != null ? context.getBoosts(enemyActive.getId()).getSpeedMultiplier() : 1.0;
+        double playerSpeedMod = playerActive != null
+                ? context.getStatMultiplier(playerActive.getId(), "SPD") : 1.0;
+        double enemySpeedMod = enemyActive != null
+                ? context.getStatMultiplier(enemyActive.getId(), "SPD") : 1.0;
 
         return turnOrderResolver.isPlayerFirst(battle, playerAction, enemyAction, playerSpeedMod, enemySpeedMod);
     }
@@ -303,12 +315,22 @@ public class DefaultBattleEngine implements BattleEngine {
             // A monster defeated or replaced earlier in this turn must not execute a stale queued action.
             return;
         }
+        if (!statusEffectProcessor.canActThisTurn(actor, turnEvents)) {
+            turnEvents.add(new BattleEvent(
+                    EVENT_ACTION_BLOCKED,
+                    actor.getId(),
+                    actor.getId(),
+                    actor.getNickname() + " could not act due to " + actor.getStatusEffect().name() + "."
+            ));
+            return;
+        }
 
         switch (action.getType()) {
             case SKILL -> executeSkill(battle, context, action, isPlayer, turnEvents);
             case SWITCH -> executeSwitch(battle, context, action, isPlayer, turnEvents);
+            case CATCH -> executeCatch(battle, context, action, isPlayer, turnEvents);
             case ITEM -> executeItem(battle, context, action, isPlayer, turnEvents);
-            case RUN -> executeRun(battle, context, action, turnEvents);
+            case ESCAPE -> executeEscape(battle, context, action, turnEvents);
         }
     }
 
@@ -325,24 +347,24 @@ public class DefaultBattleEngine implements BattleEngine {
             return;
         }
 
-        if (!statusEffectProcessor.canActThisTurn(attacker, turnEvents)) {
-            turnEvents.add(new BattleEvent(
-                    EVENT_ACTION_BLOCKED,
-                    attacker.getId(),
-                    attacker.getId(),
-                    attacker.getNickname() + " could not move due to " + attacker.getStatusEffect().name() + "."
-            ));
-            return;
-        }
-
         Skill skill = attacker.getSkills().stream()
                 .filter(s -> s.getId().equals(action.getSkillId()))
                 .findFirst()
                 .orElseThrow(() -> new InvalidActionException("Skill not found: " + action.getSkillId()));
 
-        if (!skill.consumePp()) {
-            throw new InvalidActionException("Skill '" + skill.getName() + "' has no PP left.");
+        if (!skill.isUsable()) {
+            throw new InvalidActionException("Skill '" + skill.getName() + "' is on cooldown.");
         }
+        if (!statusEffectProcessor.canUseSkill(attacker, skill)) {
+            turnEvents.add(new BattleEvent(
+                    EVENT_ACTION_BLOCKED,
+                    attacker.getId(),
+                    attacker.getId(),
+                    attacker.getNickname() + " cannot use " + skill.getName() + " while silenced."
+            ));
+            return;
+        }
+        skill.startCooldown();
 
         turnEvents.add(new BattleEvent(
                 BattleEvent.TYPE_SKILL_USED,
@@ -351,9 +373,24 @@ public class DefaultBattleEngine implements BattleEngine {
                 attacker.getNickname() + " used " + skill.getName() + "!"
         ));
 
-        double attackMod = context.getBoosts(attacker.getId()).getAttackMultiplier();
-        double defenseMod = context.getBoosts(defender.getId()).getDefenseMultiplier();
-        DamageResult result = damageCalculator.calculate(attacker, defender, skill, attackMod, defenseMod);
+        applySkillEffects(skill, SkillEffectTarget.SELF, attacker, attacker, defender,
+                battle, context, isPlayer, turnEvents, 0);
+        if (attacker.isFainted()) {
+            handleDefenderFainted(battle, context, defender, attacker, !isPlayer, turnEvents);
+            return;
+        }
+        if (skill.getCategory() == SkillCategory.SUPPORT
+                && skill.getEffects().stream().noneMatch(effect -> effect.target() == SkillEffectTarget.ENEMY)) {
+            return;
+        }
+
+        double attackMod = context.getStatMultiplier(attacker.getId(), "ATK");
+        double defenseMod = context.getStatMultiplier(defender.getId(), "DEF");
+        double critRateMod = context.getStatMultiplier(attacker.getId(), "CR");
+        double critDamageMod = context.getStatMultiplier(attacker.getId(), "CD");
+        DamageResult result = damageCalculator.calculate(
+                attacker, defender, skill, attackMod, defenseMod, critRateMod, critDamageMod
+        );
 
         if (!result.hit()) {
             turnEvents.add(new BattleEvent(
@@ -375,10 +412,12 @@ public class DefaultBattleEngine implements BattleEngine {
             return;
         }
 
+        int directDamage = 0;
         if (result.damage() > 0) {
-            int actualDamage = defender.takeDamage(result.damage());
+            directDamage = applyBattleDamage(defender, result.damage(), context, turnEvents, attacker,
+                    false, true);
             StringBuilder desc = new StringBuilder();
-            desc.append(defender.getNickname()).append(" took ").append(actualDamage).append(" damage");
+            desc.append(defender.getNickname()).append(" took ").append(directDamage).append(" damage");
             if (result.critical()) {
                 desc.append(" (Critical hit!)");
             }
@@ -398,6 +437,206 @@ public class DefaultBattleEngine implements BattleEngine {
                 handleDefenderFainted(battle, context, attacker, defender, isPlayer, turnEvents);
             }
         }
+        if (result.hit() && !result.immune() && defender.canFight()) {
+            applySkillEffects(skill, SkillEffectTarget.ENEMY, defender, attacker, defender,
+                    battle, context, isPlayer, turnEvents, directDamage);
+        }
+    }
+
+    private void applySkillEffects(
+            Skill skill,
+            SkillEffectTarget targetType,
+            Monster target,
+            Monster attacker,
+            Monster defender,
+            Battle battle,
+            BattleSessionContext context,
+            boolean attackerIsPlayer,
+            List<BattleEvent> events,
+            int triggeringDamage
+    ) {
+        for (SkillEffect effect : skill.getEffects()) {
+            if (effect.target() != targetType || !statusEffectProcessor.rollChance(effect.chance())) {
+                continue;
+            }
+            switch (effect.category()) {
+                case STAT_BUFF, STAT_DEBUFF -> {
+                    double modifier = effect.value() / 100.0;
+                    if (effect.category() == SkillEffectCategory.STAT_DEBUFF) {
+                        modifier = -modifier;
+                    }
+                    context.addTimedModifier(target, effect.modifier().name(), modifier, effect.duration());
+                    events.add(new BattleEvent(BattleEvent.TYPE_STATUS_APPLIED, attacker.getId(), target.getId(),
+                            target.getNickname() + "'s " + effect.modifier() + " changed for "
+                                    + (effect.duration() == -1 ? "the rest of the battle" : effect.duration() + " turns")
+                                    + "."));
+                }
+                case STATUS_CONDITION -> {
+                    StatusEffect status = statusEffectFor(effect.modifier());
+                    statusEffectProcessor.tryApplyStatus(
+                            target, status, Math.max(1, effect.duration()), effect.value(), events
+                    );
+                }
+                case HEAL -> {
+                    int effectiveMaxHp = context.getEffectiveMaxHp(target);
+                    int amount = (int) Math.ceil(effectiveMaxHp * effect.value() / 100.0);
+                    int healed = target.heal(Math.max(1, amount), effectiveMaxHp);
+                    if (healed > 0) {
+                        events.add(new BattleEvent(BattleEvent.TYPE_HEAL, attacker.getId(), target.getId(),
+                                target.getNickname() + " restored " + healed + " HP."));
+                    }
+                }
+                case SHIELD -> {
+                    int amount = Math.max(1, (int) Math.ceil(
+                            context.getEffectiveMaxHp(target) * effect.value() / 100.0
+                    ));
+                    context.addShield(target.getId(), amount, effect.duration());
+                    events.add(new BattleEvent(BattleEvent.TYPE_STATUS_APPLIED, attacker.getId(), target.getId(),
+                            target.getNickname() + " gained a " + amount + " HP shield."));
+                }
+                case DAMAGE, RECOIL -> {
+                    boolean reflectsDamage = effect.modifier() == SkillEffectModifier.REFLECT_DAMAGE
+                            || hasEffectName(effect, "REFLECT_DAMAGE");
+                    boolean recoil = effect.category() == SkillEffectCategory.RECOIL
+                            || hasEffectName(effect, "RECOIL");
+                    int damage = reflectsDamage
+                            ? (int) Math.ceil(triggeringDamage * effect.value() / 100.0)
+                            : (int) Math.ceil(context.getEffectiveMaxHp(target) * effect.value() / 100.0);
+                    if (damage <= 0) {
+                        continue;
+                    }
+                    int actualDamage = applyBattleDamage(target, damage, context, events, attacker,
+                            !recoil, !recoil);
+                    events.add(new BattleEvent(BattleEvent.TYPE_DAMAGE_DEALT, attacker.getId(), target.getId(),
+                            target.getNickname() + " took " + actualDamage + " effect damage."));
+                    if (target.isFainted() && target == defender) {
+                        handleDefenderFainted(battle, context, attacker, defender, attackerIsPlayer, events);
+                    }
+                }
+                case CLEANSE -> {
+                    clearEffect(target, effect.modifier(), context, events, false, attacker);
+                }
+                case DISPEL -> {
+                    clearEffect(target, effect.modifier(), context, events, true, attacker);
+                }
+            }
+        }
+    }
+
+    private StatusEffect statusEffectFor(SkillEffectModifier modifier) {
+        return switch (modifier) {
+            case BURN -> StatusEffect.BURN;
+            case POISON -> StatusEffect.POISON;
+            case STUN -> StatusEffect.STUN;
+            case FREEZE -> StatusEffect.FREEZE;
+            case SILENCE -> StatusEffect.SILENCE;
+            case SLEEP -> StatusEffect.SLEEP;
+            case REGENERATION -> StatusEffect.REGENERATION;
+            case PROTECTION -> StatusEffect.PROTECTION;
+            case IMMUNITY -> StatusEffect.IMMUNITY;
+            case EVASION -> StatusEffect.EVASION;
+            case ATK, DEF, SPD, CR, CD, MAX_HP, HP, SHIELD, REFLECT_DAMAGE, MAX_HP_DAMAGE,
+                    NEGATIVE_STATUS_CONDITIONS, STAT_DEBUFFS, ALL_NEGATIVE_EFFECTS,
+                    ATK_BUFF, DEF_BUFF, SPD_BUFF, STAT_BUFFS, ALL_STAT_BUFFS, POSITIVE_STATUS_CONDITIONS,
+                    ALL_POSITIVE_EFFECTS -> StatusEffect.NONE;
+        };
+    }
+
+    private void clearEffect(
+            Monster target,
+            SkillEffectModifier modifier,
+            BattleSessionContext context,
+            List<BattleEvent> events,
+            boolean positive,
+            Monster attacker
+    ) {
+        switch (modifier) {
+            case BURN, POISON, STUN -> removeStatusEffect(target, statusEffectFor(modifier), events, attacker);
+            case NEGATIVE_STATUS_CONDITIONS -> clearStatusConditions(target, false, events, attacker);
+            case STAT_DEBUFFS -> context.clearTimedModifiers(target, false);
+            case ALL_NEGATIVE_EFFECTS -> {
+                clearStatusConditions(target, false, events, attacker);
+                context.clearTimedModifiers(target, false);
+            }
+            case ATK_BUFF, DEF_BUFF, SPD_BUFF -> context.clearTimedModifiers(
+                    target, modifier.name().replace("_BUFF", ""), true
+            );
+            case STAT_BUFFS, ALL_STAT_BUFFS -> context.clearTimedModifiers(target, true);
+            case POSITIVE_STATUS_CONDITIONS -> {
+                clearStatusConditions(target, true, events, attacker);
+            }
+            case ALL_POSITIVE_EFFECTS -> {
+                clearStatusConditions(target, true, events, attacker);
+                context.clearTimedModifiers(target, true);
+                context.clearShields(target.getId());
+            }
+            default -> removeStatusEffect(target, statusEffectFor(modifier), events, attacker);
+        }
+    }
+
+    private void clearStatusConditions(
+            Monster target,
+            boolean positive,
+            List<BattleEvent> events,
+            Monster attacker
+    ) {
+        for (StatusEffect status : new ArrayList<>(target.getStatusEffects())) {
+            boolean isPositive = status == StatusEffect.REGENERATION || status == StatusEffect.PROTECTION
+                    || status == StatusEffect.IMMUNITY || status == StatusEffect.EVASION;
+            if (isPositive == positive) {
+                removeStatusEffect(target, status, events, attacker);
+            }
+        }
+    }
+
+    private void removeStatusEffect(
+            Monster target,
+            StatusEffect status,
+            List<BattleEvent> events,
+            Monster attacker
+    ) {
+        if (status != StatusEffect.NONE && target.removeStatusEffect(status)) {
+            events.add(new BattleEvent(BattleEvent.TYPE_STATUS_REMOVED, attacker.getId(), target.getId(),
+                    target.getNickname() + " recovered from " + status.name() + "."));
+        }
+    }
+
+    private boolean hasEffectName(SkillEffect effect, String expected) {
+        if (effect.name() == null) {
+            return false;
+        }
+        String normalized = effect.name().trim().replaceAll("[\\s-]+", "_")
+                .toUpperCase(java.util.Locale.ROOT);
+        return normalized.equals(expected);
+    }
+
+    private int applyBattleDamage(
+            Monster target,
+            int damage,
+            BattleSessionContext context,
+            List<BattleEvent> events,
+            Monster source,
+            boolean protectionApplies,
+            boolean shieldApplies
+    ) {
+        if (target == null || damage <= 0) {
+            return 0;
+        }
+        int reducedDamage = damage;
+        if (protectionApplies && target.hasStatusEffect(StatusEffect.PROTECTION)) {
+            double reduction = Math.clamp(target.getStatusEffectValue(StatusEffect.PROTECTION), 0.0, 100.0);
+            reducedDamage = (int) Math.floor(damage * (1.0 - reduction / 100.0));
+        }
+        if (shieldApplies) {
+            int absorbed = context.absorbShield(target.getId(), reducedDamage);
+            if (absorbed > 0) {
+                events.add(new BattleEvent(BattleEvent.TYPE_SHIELD_ABSORBED,
+                        source == null ? null : source.getId(), target.getId(),
+                        target.getNickname() + "'s shield absorbed " + absorbed + " damage."));
+            }
+            reducedDamage -= absorbed;
+        }
+        return target.takeDamage(reducedDamage);
     }
 
     private void handleDefenderFainted(
@@ -415,9 +654,10 @@ public class DefaultBattleEngine implements BattleEngine {
                 defender.getNickname() + " fainted!"
         ));
         context.clearBoosts(defender.getId());
+        defender.getStatusEffects().forEach(defender::removeStatusEffect);
 
         if (attackerIsPlayer && !battle.isWild() && battle.getEnemyTrainer() != null) {
-            Team enemyTeam = battle.getEnemyTrainer().getTeam();
+            Team enemyTeam = battle.getEnemyBattleTeam();
             if (enemyTeam.hasAliveMonster()) {
                 Monster nextEnemy = enemyTeam.getFirstAliveMonster().orElse(null);
                 if (nextEnemy != null) {
@@ -447,15 +687,12 @@ public class DefaultBattleEngine implements BattleEngine {
             return;
         }
 
-        Monster target = trainer.getTeam().findMonsterById(action.getTargetMonsterId())
+        Team team = isPlayer ? battle.getPlayerBattleTeam() : battle.getEnemyBattleTeam();
+        Monster target = team.findMonsterById(action.getTargetMonsterId())
                 .orElseThrow(() -> new InvalidActionException("Switch target not found: " + action.getTargetMonsterId()));
 
-        if (!trainer.getTeam().switchActiveMonster(target)) {
+        if (!team.switchActiveMonster(target)) {
             throw new InvalidActionException("Cannot switch to fainted monster: " + target.getId());
-        }
-
-        if (currentActive != null) {
-            context.clearBoosts(currentActive.getId());
         }
 
         if (isPlayer) {
@@ -481,6 +718,7 @@ public class DefaultBattleEngine implements BattleEngine {
     ) {
         Trainer owner = isPlayer ? battle.getPlayerTrainer() : battle.getEnemyTrainer();
         Monster actor = isPlayer ? battle.getPlayerActiveMonster() : battle.getEnemyActiveMonster();
+        Team team = isPlayer ? battle.getPlayerBattleTeam() : battle.getEnemyBattleTeam();
         if (owner == null || actor == null) {
             return;
         }
@@ -494,7 +732,7 @@ public class DefaultBattleEngine implements BattleEngine {
 
         switch (item.getType()) {
             case POTION -> {
-                Monster target = owner.getTeam().findMonsterById(action.getTargetMonsterId())
+                Monster target = team.findMonsterById(action.getTargetMonsterId())
                         .orElseThrow(() -> new InvalidActionException("Invalid heal target."));
                 int healed = target.heal(item.getEffectValue());
                 turnEvents.add(new BattleEvent(
@@ -505,7 +743,7 @@ public class DefaultBattleEngine implements BattleEngine {
                 ));
             }
             case STATUS_CURE -> {
-                Monster target = owner.getTeam().findMonsterById(action.getTargetMonsterId())
+                Monster target = team.findMonsterById(action.getTargetMonsterId())
                         .orElseThrow(() -> new InvalidActionException("Invalid cure target."));
                 turnEvents.add(new BattleEvent(
                         BattleEvent.TYPE_ITEM_USED,
@@ -536,29 +774,49 @@ public class DefaultBattleEngine implements BattleEngine {
                 ));
             }
             case POKEBALL -> {
-                Monster wild = battle.getWildMonster();
-                turnEvents.add(new BattleEvent(
-                        BattleEvent.TYPE_ITEM_USED,
-                        actor.getId(),
-                        wild != null ? wild.getId() : null,
-                        owner.getName() + " threw " + item.getName() + "!"
-                ));
-                if (wild != null && captureCalculator.attemptCapture(wild, item)) {
-                    CaptureHandler.CapturePlacement placement = captureHandler.handleCapture(owner, wild);
-                    turnEvents.add(new BattleEvent(
-                            EVENT_MONSTER_CAPTURED,
-                            actor.getId(),
-                            wild.getId(),
-                            wild.getNickname() + " was captured! Placement: " + placement.name()
-                    ));
-                    finalizeBattle(battle, context, BattleOutcome.PLAYER_WIN, turnEvents);
-                }
+                throw new InvalidActionException("Catch items must use the Catch action.");
             }
             case KEY_ITEM -> throw new InvalidActionException("Key items cannot be used in battle.");
         }
     }
 
-    private void executeRun(
+    private void executeCatch(
+            Battle battle,
+            BattleSessionContext context,
+            BattleAction action,
+            boolean isPlayer,
+            List<BattleEvent> turnEvents
+    ) {
+        if (!isPlayer || !battle.isWild()) {
+            throw new InvalidActionException("Catch is only available to the player in Wild Battles.");
+        }
+        Trainer trainer = battle.getPlayerTrainer();
+        Monster wild = battle.getWildMonster();
+        Item item = itemResolver.findById(action.getItemId())
+                .orElseThrow(() -> new InvalidActionException("Unknown capture item: " + action.getItemId()));
+        if (trainer == null || wild == null || item.getType() != ItemType.POKEBALL
+                || !trainer.getInventory().removeItem(item.getId(), 1)) {
+            throw new InvalidActionException("Cannot perform this Catch action.");
+        }
+        turnEvents.add(new BattleEvent(
+                BattleEvent.TYPE_ITEM_USED,
+                action.getActorMonsterId(),
+                wild.getId(),
+                trainer.getName() + " threw " + item.getName() + "!"
+        ));
+        if (captureCalculator.attemptCapture(wild, item)) {
+            CaptureHandler.CapturePlacement placement = captureHandler.handleCapture(trainer, wild);
+            turnEvents.add(new BattleEvent(
+                    EVENT_MONSTER_CAPTURED,
+                    action.getActorMonsterId(),
+                    wild.getId(),
+                    wild.getNickname() + " was captured! Placement: " + placement.name()
+            ));
+            finalizeBattle(battle, context, BattleOutcome.CAPTURED, turnEvents);
+        }
+    }
+
+    private void executeEscape(
             Battle battle,
             BattleSessionContext context,
             BattleAction action,
@@ -570,14 +828,14 @@ public class DefaultBattleEngine implements BattleEngine {
         boolean escaped = runCalculator.canEscape(playerActive, enemyActive, attempt);
 
         turnEvents.add(new BattleEvent(
-                BattleEvent.TYPE_RUN_ATTEMPTED,
+                BattleEvent.TYPE_ESCAPE_ATTEMPTED,
                 action.getActorMonsterId(),
                 enemyActive != null ? enemyActive.getId() : null,
                 escaped ? "Got away safely!" : "Can't escape!"
         ));
 
         if (escaped) {
-            finalizeBattle(battle, context, BattleOutcome.DRAW, turnEvents);
+            finalizeBattle(battle, context, BattleOutcome.ESCAPED, turnEvents);
         }
     }
 
@@ -588,7 +846,12 @@ public class DefaultBattleEngine implements BattleEngine {
     ) {
         Monster playerActive = battle.getPlayerActiveMonster();
         if (playerActive != null && playerActive.canFight()) {
-            statusEffectProcessor.applyEndOfTurnEffects(playerActive, turnEvents);
+            statusEffectProcessor.applyEndOfTurnEffects(playerActive, turnEvents,
+                    damage -> applyBattleDamage(playerActive, damage, context, turnEvents, null, true, true),
+                    amount -> playerActive.heal(amount, context.getEffectiveMaxHp(playerActive)),
+                    context.getEffectiveMaxHp(playerActive));
+            playerActive.getSkills().forEach(Skill::reduceCooldown);
+            context.decrementTimedModifiers(playerActive);
             if (playerActive.isFainted()) {
                 context.clearBoosts(playerActive.getId());
             }
@@ -596,11 +859,16 @@ public class DefaultBattleEngine implements BattleEngine {
 
         Monster enemyActive = battle.getEnemyActiveMonster();
         if (enemyActive != null && enemyActive.canFight()) {
-            statusEffectProcessor.applyEndOfTurnEffects(enemyActive, turnEvents);
+            statusEffectProcessor.applyEndOfTurnEffects(enemyActive, turnEvents,
+                    damage -> applyBattleDamage(enemyActive, damage, context, turnEvents, null, true, true),
+                    amount -> enemyActive.heal(amount, context.getEffectiveMaxHp(enemyActive)),
+                    context.getEffectiveMaxHp(enemyActive));
+            enemyActive.getSkills().forEach(Skill::reduceCooldown);
+            context.decrementTimedModifiers(enemyActive);
             if (enemyActive.isFainted()) {
                 context.clearBoosts(enemyActive.getId());
                 if (!battle.isWild() && battle.getEnemyTrainer() != null) {
-                    Team enemyTeam = battle.getEnemyTrainer().getTeam();
+                    Team enemyTeam = battle.getEnemyBattleTeam();
                     if (enemyTeam.hasAliveMonster()) {
                         enemyTeam.getFirstAliveMonster().ifPresent(nextEnemy -> {
                             enemyTeam.switchActiveMonster(nextEnemy);
@@ -627,6 +895,18 @@ public class DefaultBattleEngine implements BattleEngine {
         battle.setState(BattleState.FINISHED);
         context.setOutcome(outcome);
         context.markTerminal();
+        battle.getPlayerBattleTeam().getMembers().forEach(monster ->
+                {
+                    context.clearAllEffects(monster);
+                    monster.getSkills().forEach(Skill::resetCooldown);
+                    monster.getStatusEffects().forEach(monster::removeStatusEffect);
+                });
+        battle.getEnemyBattleTeam().getMembers().forEach(monster ->
+                {
+                    context.clearAllEffects(monster);
+                    monster.getSkills().forEach(Skill::resetCooldown);
+                    monster.getStatusEffects().forEach(monster::removeStatusEffect);
+                });
 
         if (outcome == BattleOutcome.PLAYER_WIN) {
             turnEvents.add(new BattleEvent(
@@ -643,5 +923,10 @@ public class DefaultBattleEngine implements BattleEngine {
                     battle.getPlayerTrainer().getName() + " has no usable monsters left!"
             ));
         }
+    }
+
+    private void initializeBattleCooldowns(Team team) {
+        team.getMembers().forEach(monster ->
+                monster.getSkills().forEach(Skill::initializeBattleCooldown));
     }
 }

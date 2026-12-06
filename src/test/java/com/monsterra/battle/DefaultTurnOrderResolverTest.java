@@ -33,7 +33,7 @@ public class DefaultTurnOrderResolverTest {
 
     @Test
     void testSwitchTakesPrecedenceOverSkill() {
-        Skill fastSkill = new Skill("quick", "Quick", Type.AIR, 40, 100, 20, 1, "");
+        Skill fastSkill = new Skill("quick", "Quick", Type.NORMAL, 40, 100, "");
         Battle battle = createBattle(30, 100, fastSkill, fastSkill);
 
         DefaultTurnOrderResolver resolver = new DefaultTurnOrderResolver(new Random(1));
@@ -44,21 +44,21 @@ public class DefaultTurnOrderResolverTest {
     }
 
     @Test
-    void testHigherSkillPriorityGoesBeforeHigherSpeed() {
-        Skill prioritySkill = new Skill("quick_strike", "Quick Strike", Type.AIR, 40, 100, 20, 1, "");
-        Skill normalSkill = new Skill("slash", "Slash", Type.FIRE, 70, 100, 15, 0, "");
-        Battle battle = createBattle(20, 120, prioritySkill, normalSkill);
+    void testSkillOrderUsesSpeedOnly() {
+        Skill quickStrike = new Skill("quick_strike", "Quick Strike", Type.NORMAL, 40, 100, "");
+        Skill normalSkill = new Skill("slash", "Slash", Type.FIRE, 70, 100, "");
+        Battle battle = createBattle(20, 120, quickStrike, normalSkill);
 
         DefaultTurnOrderResolver resolver = new DefaultTurnOrderResolver(new Random(1));
         BattleAction pAction = BattleAction.createSkillAction("p-1", "e-1", "quick_strike");
         BattleAction eAction = BattleAction.createSkillAction("e-1", "p-1", "slash");
 
-        assertTrue(resolver.isPlayerFirst(battle, pAction, eAction));
+        assertFalse(resolver.isPlayerFirst(battle, pAction, eAction));
     }
 
     @Test
-    void testParalysisHalvesEffectiveSpeed() {
-        Skill normalSkill = new Skill("hit", "Hit", Type.FIRE, 40, 100, 20, 0, "");
+    void testLegacyParalysisDoesNotAlterSpeedOrder() {
+        Skill normalSkill = new Skill("hit", "Hit", Type.FIRE, 40, 100, "");
         Battle battle = createBattle(80, 60, normalSkill, normalSkill);
 
         DefaultTurnOrderResolver resolver = new DefaultTurnOrderResolver(new Random(1));
@@ -67,8 +67,8 @@ public class DefaultTurnOrderResolverTest {
 
         assertTrue(resolver.isPlayerFirst(battle, pAction, eAction));
 
-        // After paralysis, player speed drops from 80 to 40 (< 60)
+        // Legacy paralysis does not alter effective Speed.
         battle.getPlayerActiveMonster().setStatusEffect(StatusEffect.PARALYSIS);
-        assertFalse(resolver.isPlayerFirst(battle, pAction, eAction));
+        assertTrue(resolver.isPlayerFirst(battle, pAction, eAction));
     }
 }

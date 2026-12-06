@@ -110,7 +110,7 @@ class DefaultProgressionServiceTest {
         service.grantExperience(monster, 100);
         service.processLevelUp(monster);
 
-        Stats expected = new Stats(105, 52, 42, 52, 42, 63);
+        Stats expected = new Stats(525, 52, 42, 63, 5, 150);
         assertEquals(expected, monster.getStats());
         assertEquals(expected, service.statsForLevel(species, 2));
     }
@@ -123,8 +123,8 @@ class DefaultProgressionServiceTest {
         service.grantExperience(monster, 100);
         service.processLevelUp(monster);
 
-        assertEquals(45, monster.getCurrentHp());
-        assertEquals(105, monster.getMaxHp());
+        assertEquals(465, monster.getCurrentHp());
+        assertEquals(525, monster.getMaxHp());
     }
 
     @Test

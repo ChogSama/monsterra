@@ -2,37 +2,49 @@ package com.monsterra.domain.mechanic.battle.calculator;
 
 import com.monsterra.domain.model.monster.Monster;
 import com.monsterra.domain.model.monster.Skill;
-import com.monsterra.domain.model.monster.StatusEffect;
 
 import java.util.Objects;
 import java.util.Random;
 
 /**
- * Standard turn-based damage calculator integrating accuracy, STAB, burn penalty,
- * type effectiveness via {@link TypeEffectivenessMatrix}, critical hits, and variance.
+ * Calculates direct damage using the Battle ATK, skill multiplier, DEF, critical stats, and Type.
  */
 public class StandardDamageCalculator implements DamageCalculator {
     public static final double DEFAULT_CRIT_CHANCE = 1.0 / 16.0;
-    private static final double STAB_MULTIPLIER = 1.5;
-    private static final double CRIT_MULTIPLIER = 1.5;
-    private static final double BURN_ATTACK_PENALTY = 0.5;
 
     private final AccuracyCalculator accuracyCalculator;
     private final Random random;
-    private final double critChance;
+    private final Double critChanceOverride;
 
     public StandardDamageCalculator() {
         this(new Random());
     }
 
     public StandardDamageCalculator(Random random) {
-        this(new StandardAccuracyCalculator(random), random, DEFAULT_CRIT_CHANCE);
+        this(new StandardAccuracyCalculator(random), random, null);
     }
 
     public StandardDamageCalculator(AccuracyCalculator accuracyCalculator, Random random, double critChance) {
+        this(accuracyCalculator, random, Math.clamp(critChance, 0.0, 1.0), true);
+    }
+
+    private StandardDamageCalculator(
+            AccuracyCalculator accuracyCalculator,
+            Random random,
+            Double critChanceOverride
+    ) {
+        this(accuracyCalculator, random, critChanceOverride, true);
+    }
+
+    private StandardDamageCalculator(
+            AccuracyCalculator accuracyCalculator,
+            Random random,
+            Double critChanceOverride,
+            boolean ignored
+    ) {
         this.accuracyCalculator = Objects.requireNonNull(accuracyCalculator, "AccuracyCalculator cannot be null.");
         this.random = Objects.requireNonNull(random, "Random cannot be null.");
-        this.critChance = Math.clamp(critChance, 0.0, 1.0);
+        this.critChanceOverride = critChanceOverride;
     }
 
     @Override
@@ -43,11 +55,25 @@ public class StandardDamageCalculator implements DamageCalculator {
             double attackModifier,
             double defenseModifier
     ) {
+        return calculate(attacker, defender, skill, attackModifier, defenseModifier, 1.0, 1.0);
+    }
+
+    @Override
+    public DamageResult calculate(
+            Monster attacker,
+            Monster defender,
+            Skill skill,
+            double attackModifier,
+            double defenseModifier,
+            double critRateModifier,
+            double critDamageModifier
+    ) {
         if (attacker == null || defender == null || skill == null) {
             throw new IllegalArgumentException("Attacker, defender, and skill must not be null.");
         }
 
-        if (!accuracyCalculator.isHit(attacker, defender, skill)) {
+        if (skill.getSlot() != com.monsterra.domain.model.monster.SkillSlot.BASIC_ATTACK
+                && !accuracyCalculator.isHit(attacker, defender, skill)) {
             return DamageResult.missed();
         }
 
@@ -60,24 +86,28 @@ public class StandardDamageCalculator implements DamageCalculator {
             return DamageResult.statusOnly(typeMultiplier);
         }
 
-        double effectiveAttack = Math.max(1.0, attacker.getStats().getAttack() * Math.max(0.1, attackModifier));
-        double effectiveDefense = Math.max(1.0, defender.getStats().getDefense() * Math.max(0.1, defenseModifier));
+        double effectiveAttack = Math.max(0.0, attacker.getStats().getAttack() * attackModifier);
+        double effectiveDefense = Math.max(0.0, defender.getStats().getDefense() * defenseModifier);
+        double baseDamage = effectiveAttack * (skill.getPower() / 100.0)
+                * (100.0 / (100.0 + effectiveDefense));
 
-        double levelFactor = (2.0 * attacker.getLevel() / 5.0) + 2.0;
-        double baseDamage = ((levelFactor * skill.getPower() * (effectiveAttack / effectiveDefense)) / 50.0) + 2.0;
-
-        boolean stab = attacker.getTypes().contains(skill.getType());
-        double stabFactor = stab ? STAB_MULTIPLIER : 1.0;
-        double burnFactor = attacker.getStatusEffect() == StatusEffect.BURN ? BURN_ATTACK_PENALTY : 1.0;
-
+        double critChance = critChanceOverride != null
+                ? critChanceOverride
+                : attacker.getStats().getCritRate() * Math.max(0.0, critRateModifier) / 100.0;
+        critChance = Math.clamp(critChance, 0.0, 1.0);
         boolean critical = critChance > 0.0 && random.nextDouble() < critChance;
-        double critFactor = critical ? CRIT_MULTIPLIER : 1.0;
+        double critFactor = critical
+                ? attacker.getStats().getCritDamage() * Math.max(0.0, critDamageModifier) / 100.0
+                : 1.0;
+        double speciesSkillBonus = skill.getSlot() == com.monsterra.domain.model.monster.SkillSlot.SPECIES_SKILL
+                && attacker.getTypes().contains(com.monsterra.domain.model.monster.Type.NORMAL) ? 1.1 : 1.0;
+        double protectionFactor = defender.hasStatusEffect(com.monsterra.domain.model.monster.StatusEffect.PROTECTION)
+                ? Math.clamp(1.0 - defender.getStatusEffectValue(
+                        com.monsterra.domain.model.monster.StatusEffect.PROTECTION) / 100.0, 0.0, 1.0)
+                : 1.0;
+        double calculatedDamage = baseDamage * critFactor * typeMultiplier * speciesSkillBonus * protectionFactor;
+        int finalDamage = protectionFactor == 0.0 ? 0 : Math.max(1, (int) Math.floor(calculatedDamage));
 
-        double variance = 0.85 + (0.15 * random.nextDouble());
-        int finalDamage = Math.max(1, (int) Math.floor(
-                baseDamage * stabFactor * burnFactor * typeMultiplier * critFactor * variance
-        ));
-
-        return new DamageResult(finalDamage, typeMultiplier, critical, stab, true, false);
+        return new DamageResult(finalDamage, typeMultiplier, critical, false, true, false);
     }
 }

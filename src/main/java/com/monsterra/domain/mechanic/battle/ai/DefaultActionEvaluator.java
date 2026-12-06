@@ -19,14 +19,10 @@ import java.util.Optional;
 
 /**
  * Pure, non-mutating {@link ActionEvaluator} that scores legal {@link BattleAction}s
- * based on expected damage, STAB, type effectiveness, lethal KO opportunities,
+ * based on expected damage, type effectiveness, lethal KO opportunities,
  * survivability, item utility, tactical switching, and adaptive {@link PlayerPattern}s.
  */
 public class DefaultActionEvaluator implements ActionEvaluator {
-    private static final double STAB_MULTIPLIER = 1.5;
-    private static final double BURN_ATTACK_PENALTY = 0.5;
-    private static final double PARALYSIS_SPEED_PENALTY = 0.5;
-    private static final double AVERAGE_DAMAGE_VARIANCE = 0.925;
     private static final double DISALLOWED_ACTION_SCORE = -900.0;
     private static final double IMMUNE_SKILL_SCORE = -500.0;
 
@@ -62,9 +58,10 @@ public class DefaultActionEvaluator implements ActionEvaluator {
             }
             ActionScore actionScore = switch (action.getType()) {
                 case SKILL -> scoreSkill(action, enemy, player, pattern, activeProfile);
-                case ITEM -> scoreItem(action, snapshot, enemy, player, pattern, activeProfile, hasFasterLethal);
+                case CATCH -> new ActionScore(action, DISALLOWED_ACTION_SCORE, "Enemy cannot catch the player team.");
+                case ITEM -> new ActionScore(action, DISALLOWED_ACTION_SCORE, "Items are not legal battle actions.");
                 case SWITCH -> scoreSwitch(action, snapshot, enemy, player, pattern, activeProfile, hasFasterLethal);
-                case RUN -> new ActionScore(action, DISALLOWED_ACTION_SCORE, "Enemy does not flee trainer battles.");
+                case ESCAPE -> new ActionScore(action, DISALLOWED_ACTION_SCORE, "Enemy cannot escape trainer battles.");
             };
             scored.add(actionScore);
         }
@@ -85,7 +82,7 @@ public class DefaultActionEvaluator implements ActionEvaluator {
                 .findFirst();
 
         if (skillOpt.isEmpty() || !skillOpt.get().isUsable()) {
-            return new ActionScore(action, DISALLOWED_ACTION_SCORE, "Skill missing or out of PP.");
+            return new ActionScore(action, DISALLOWED_ACTION_SCORE, "Skill missing or on cooldown.");
         }
 
         Skill skill = skillOpt.get();
@@ -94,7 +91,8 @@ public class DefaultActionEvaluator implements ActionEvaluator {
             return new ActionScore(action, IMMUNE_SKILL_SCORE, "Target is immune to " + skill.getType() + ".");
         }
 
-        double accuracyFactor = Math.clamp(skill.getAccuracy() / 100.0, 0.0, 1.0);
+        double accuracyFactor = skill.getSlot() == com.monsterra.domain.model.monster.SkillSlot.BASIC_ATTACK
+                ? 1.0 : Math.clamp(skill.getAccuracy() / 100.0, 0.0, 1.0);
         if (skill.getPower() <= 0) {
             double statusScore = (player.getStatusEffect() == StatusEffect.NONE ? 26.0 : 3.0) * accuracyFactor;
             return new ActionScore(action, statusScore, "Utility/status skill evaluation.");
@@ -108,23 +106,16 @@ public class DefaultActionEvaluator implements ActionEvaluator {
         double score = Math.min(100.0, hpRatioTarget * 75.0);
 
         if (profile.getDifficulty() != Difficulty.EASY) {
-            boolean stab = enemy.getTypes().contains(skill.getType());
             if (typeMultiplier >= 2.0) {
                 score += 18.0 * (typeMultiplier / 2.0);
             } else if (typeMultiplier < 1.0) {
                 score -= 12.0;
             }
-            if (stab) {
-                score += 5.0;
-            }
-
             if (expectedDamage >= player.getCurrentHp() && skill.getAccuracy() >= 70) {
                 score += 65.0 * accuracyFactor;
-                if (actsBefore(enemy, player, skill.getPriority())) {
+                if (actsBefore(enemy, player)) {
                     score += 25.0;
                 }
-            } else if (skill.getPriority() > 0 && hpRatio(enemy) <= 0.35) {
-                score += 12.0;
             }
         } else {
             if (typeMultiplier >= 2.0) {
@@ -143,9 +134,6 @@ public class DefaultActionEvaluator implements ActionEvaluator {
                 } else if (skill.getAccuracy() < 80) {
                     score -= 10.0 * pWeight;
                 }
-            }
-            if (pattern.getAggressionScore() >= 0.70 && hpRatio(enemy) <= 0.45 && skill.getPriority() > 0) {
-                score += 18.0 * pWeight;
             }
         }
 
@@ -211,9 +199,12 @@ public class DefaultActionEvaluator implements ActionEvaluator {
                     yield new ActionScore(action, DISALLOWED_ACTION_SCORE, "No status condition to cure.");
                 }
                 double score = switch (target.getStatusEffect()) {
-                    case SLEEP, FREEZE -> 74.0;
-                    case PARALYSIS, BURN -> 56.0;
+                    case SLEEP, FREEZE, STUN -> 74.0;
+                    case BURN -> 56.0;
+                    case PARALYSIS -> DISALLOWED_ACTION_SCORE;
                     case POISON -> 46.0;
+                    case SILENCE -> 58.0;
+                    case REGENERATION, PROTECTION, IMMUNITY, EVASION -> 10.0;
                     case NONE -> DISALLOWED_ACTION_SCORE;
                 };
                 if (hasFasterLethal && target.getStatusEffect() != StatusEffect.SLEEP && target.getStatusEffect() != StatusEffect.FREEZE) {
@@ -352,8 +343,8 @@ public class DefaultActionEvaluator implements ActionEvaluator {
             if (typeMult == 0.0 || skill.getAccuracy() < 75) {
                 continue;
             }
-            double minDamage = estimateExpectedDamage(enemy, player, skill, typeMult) * (0.85 / AVERAGE_DAMAGE_VARIANCE);
-            if (minDamage >= player.getCurrentHp() && actsBefore(enemy, player, skill.getPriority())) {
+            double minDamage = estimateExpectedDamage(enemy, player, skill, typeMult);
+            if (minDamage >= player.getCurrentHp() && actsBefore(enemy, player)) {
                 return true;
             }
         }
@@ -361,27 +352,21 @@ public class DefaultActionEvaluator implements ActionEvaluator {
     }
 
     private double estimateExpectedDamage(Monster attacker, Monster defender, Skill skill, double typeMultiplier) {
-        double effectiveAttack = Math.max(1.0, attacker.getStats().getAttack());
-        double effectiveDefense = Math.max(1.0, defender.getStats().getDefense());
-        double levelFactor = (2.0 * attacker.getLevel() / 5.0) + 2.0;
-        double baseDamage = ((levelFactor * skill.getPower() * (effectiveAttack / effectiveDefense)) / 50.0) + 2.0;
-        double stab = attacker.getTypes().contains(skill.getType()) ? STAB_MULTIPLIER : 1.0;
-        double burn = attacker.getStatusEffect() == StatusEffect.BURN ? BURN_ATTACK_PENALTY : 1.0;
-        return Math.max(1.0, baseDamage * stab * burn * typeMultiplier * AVERAGE_DAMAGE_VARIANCE);
+        double effectiveAttack = Math.max(0.0, attacker.getStats().getAttack());
+        double effectiveDefense = Math.max(0.0, defender.getStats().getDefense());
+        double baseDamage = effectiveAttack * (skill.getPower() / 100.0)
+                * (100.0 / (100.0 + effectiveDefense));
+        double expectedCriticalMultiplier = 1.0 + (attacker.getStats().getCritRate() / 100.0)
+                * (attacker.getStats().getCritDamage() / 100.0 - 1.0);
+        return Math.max(1.0, Math.floor(baseDamage * expectedCriticalMultiplier * typeMultiplier));
     }
 
-    private boolean actsBefore(Monster enemy, Monster player, int enemySkillPriority) {
-        if (enemySkillPriority > 0) {
-            return true;
-        }
+    private boolean actsBefore(Monster enemy, Monster player) {
         return effectiveSpeed(enemy) > effectiveSpeed(player);
     }
 
     private double effectiveSpeed(Monster monster) {
         double speed = monster.getStats().getSpeed();
-        if (monster.getStatusEffect() == StatusEffect.PARALYSIS) {
-            speed *= PARALYSIS_SPEED_PENALTY;
-        }
         return speed;
     }
 

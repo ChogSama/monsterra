@@ -48,11 +48,12 @@ class SqliteSaveAdapterTest {
     @Test
     void savesAndRestoresCompleteGameState() {
         Species pyrodillo = catalog.getSpeciesRegistry().findById("sp_pyrodillo").orElseThrow();
-        Monster starter = factory.createMonster("m-starter", pyrodillo, "Pyro", 6);
+        Monster starter = factory.createMonster("m-starter", pyrodillo, "Pyro", 25);
+        starter.setAscensionPhase(1);
+        starter.setStats(progression.statsForLevel(pyrodillo, 25, 1));
         starter.setExperience(75);
         starter.setCurrentHp(42);
         starter.setStatusEffect(StatusEffect.BURN);
-        starter.getSkills().getFirst().consumePp();
 
         Trainer trainer = new Trainer("t-01", "Ash");
         trainer.addMoney(1250);
@@ -85,14 +86,13 @@ class SqliteSaveAdapterTest {
         Monster restoredMonster = restored.getTrainer().getTeam().getActiveMonster();
         assertEquals("m-starter", restoredMonster.getId());
         assertEquals("Pyro", restoredMonster.getNickname());
-        assertEquals(6, restoredMonster.getLevel());
+        assertEquals(25, restoredMonster.getLevel());
+        assertEquals(1, restoredMonster.getAscensionPhase());
         assertEquals(75, restoredMonster.getExperience());
         assertEquals(42, restoredMonster.getCurrentHp());
         assertEquals(StatusEffect.BURN, restoredMonster.getStatusEffect());
-        assertEquals(
-                starter.getSkills().getFirst().getPp(),
-                restoredMonster.getSkills().getFirst().getPp()
-        );
+        assertEquals(starter.getSkills().stream().map(skill -> skill.getId()).toList(),
+                restoredMonster.getSkills().stream().map(skill -> skill.getId()).toList());
 
         assertEquals(4, restored.getInventory().getItemCount("potion"));
         assertEquals(3, restored.getInventory().getItemCount("pokeball"));

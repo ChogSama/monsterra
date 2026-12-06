@@ -25,32 +25,13 @@ public final class TypeEffectivenessMatrix {
 
         // Water
         set(Type.WATER, Type.FIRE, 2.0);
-        set(Type.WATER, Type.EARTH, 2.0);
         set(Type.WATER, Type.GRASS, 0.5);
         set(Type.WATER, Type.WATER, 0.5);
 
         // Grass
         set(Type.GRASS, Type.WATER, 2.0);
-        set(Type.GRASS, Type.EARTH, 2.0);
         set(Type.GRASS, Type.FIRE, 0.5);
         set(Type.GRASS, Type.GRASS, 0.5);
-
-        // Electric
-        set(Type.ELECTRIC, Type.WATER, 2.0);
-        set(Type.ELECTRIC, Type.AIR, 2.0);
-        set(Type.ELECTRIC, Type.EARTH, 0.0); // Ground/Earth immune to Electric
-        set(Type.ELECTRIC, Type.ELECTRIC, 0.5);
-
-        // Earth
-        set(Type.EARTH, Type.ELECTRIC, 2.0);
-        set(Type.EARTH, Type.FIRE, 2.0);
-        set(Type.EARTH, Type.AIR, 0.0); // Air immune to Earth
-        set(Type.EARTH, Type.GRASS, 0.5);
-
-        // Air
-        set(Type.AIR, Type.GRASS, 2.0);
-        set(Type.AIR, Type.ELECTRIC, 0.5);
-        set(Type.AIR, Type.EARTH, 1.0);
 
         // Light
         set(Type.LIGHT, Type.DARK, 2.0);
@@ -84,20 +65,16 @@ public final class TypeEffectivenessMatrix {
     }
 
     /**
-     * Calculates the cumulative damage multiplier when defending against a list of types (dual-type monsters).
+     * Resolves effectiveness against a Monster's single Type.
      *
      * @param attacking attacking elemental type
      * @param defendingTypes list of defending elemental types
-     * @return compounded multiplier
+     * @return the multiplier against the Monster's Type
      */
     public static double getMultiplier(Type attacking, List<Type> defendingTypes) {
         if (attacking == null || defendingTypes == null || defendingTypes.isEmpty()) {
             return 1.0;
         }
-        double multiplier = 1.0;
-        for (Type defending : defendingTypes) {
-            multiplier *= getMultiplier(attacking, defending);
-        }
-        return multiplier;
+        return getMultiplier(attacking, defendingTypes.getFirst());
     }
 }

@@ -9,24 +9,24 @@ public class Stats {
     private final int maxHp;
     private final int attack;
     private final int defense;
-    private final int specialAttack;
-    private final int specialDefense;
     private final int speed;
+    private final double critRate;
+    private final double critDamage;
 
-    public Stats(int maxHp, int attack, int defense, int specialAttack, int specialDefense, int speed) {
-        if (maxHp < 0 || attack < 0 || defense < 0 || specialAttack < 0 || specialDefense < 0 || speed < 0) {
+    public Stats(int maxHp, int attack, int defense, int speed, double critRate, double critDamage) {
+        if (maxHp < 0 || attack < 0 || defense < 0 || speed < 0 || critRate < 0 || critDamage < 0) {
             throw new IllegalArgumentException("Stat values cannot be negative.");
         }
         this.maxHp = maxHp;
         this.attack = attack;
         this.defense = defense;
-        this.specialAttack = specialAttack;
-        this.specialDefense = specialDefense;
         this.speed = speed;
+        this.critRate = critRate;
+        this.critDamage = critDamage;
     }
 
     public Stats(int maxHp, int attack, int defense, int speed) {
-        this(maxHp, attack, defense, attack, defense, speed);
+        this(maxHp, attack, defense, speed, 5.0, 150.0);
     }
 
     public int getMaxHp() {
@@ -41,12 +41,12 @@ public class Stats {
         return defense;
     }
 
-    public int getSpecialAttack() {
-        return specialAttack;
+    public double getCritRate() {
+        return critRate;
     }
 
-    public int getSpecialDefense() {
-        return specialDefense;
+    public double getCritDamage() {
+        return critDamage;
     }
 
     public int getSpeed() {
@@ -61,9 +61,9 @@ public class Stats {
                 this.maxHp + other.maxHp,
                 this.attack + other.attack,
                 this.defense + other.defense,
-                this.specialAttack + other.specialAttack,
-                this.specialDefense + other.specialDefense,
-                this.speed + other.speed
+                this.speed + other.speed,
+                this.critRate + other.critRate,
+                this.critDamage + other.critDamage
         );
     }
 
@@ -81,9 +81,9 @@ public class Stats {
                 scaleValue(maxHp, factor),
                 scaleValue(attack, factor),
                 scaleValue(defense, factor),
-                scaleValue(specialAttack, factor),
-                scaleValue(specialDefense, factor),
-                scaleValue(speed, factor)
+                scaleValue(speed, factor),
+                critRate,
+                critDamage
         );
     }
 
@@ -99,14 +99,14 @@ public class Stats {
         return maxHp == stats.maxHp &&
                 attack == stats.attack &&
                 defense == stats.defense &&
-                specialAttack == stats.specialAttack &&
-                specialDefense == stats.specialDefense &&
-                speed == stats.speed;
+                speed == stats.speed &&
+                Double.compare(critRate, stats.critRate) == 0 &&
+                Double.compare(critDamage, stats.critDamage) == 0;
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(maxHp, attack, defense, specialAttack, specialDefense, speed);
+        return Objects.hash(maxHp, attack, defense, speed, critRate, critDamage);
     }
 
     @Override
@@ -115,9 +115,9 @@ public class Stats {
                 "maxHp=" + maxHp +
                 ", attack=" + attack +
                 ", defense=" + defense +
-                ", specialAttack=" + specialAttack +
-                ", specialDefense=" + specialDefense +
                 ", speed=" + speed +
+                ", critRate=" + critRate +
+                ", critDamage=" + critDamage +
                 '}';
     }
 }

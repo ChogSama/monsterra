@@ -15,8 +15,11 @@ import com.monsterra.domain.model.battle.BattleType;
 import com.monsterra.domain.model.monster.Monster;
 import com.monsterra.domain.model.monster.Species;
 import com.monsterra.domain.model.monster.Stats;
+import com.monsterra.domain.model.monster.Tier;
 import com.monsterra.domain.model.monster.Type;
 import com.monsterra.domain.model.player.Trainer;
+import com.monsterra.domain.model.player.Team;
+import com.monsterra.domain.model.item.Inventory;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -43,84 +46,147 @@ class BattleRewardServiceTest {
         player.getTeam().addMonster(active);
         player.getTeam().addMonster(benched);
         rewardService = new BattleRewardUseCase(new ProgressionUseCase(
-                new DefaultProgressionService(), SpeciesRegistry.empty()));
+                new DefaultProgressionService()));
     }
 
     @Test
-    void wildVictoryAwardsExpOnlyToParticipants() {
+    void wildVictoryAwardsCandyWithoutApplyingExperienceToMonsters() {
         Monster wild = new Monster("w-1", species, 5);
         Battle battle = Battle.createWildBattle("b-1", player, wild);
+        battle.getWildMonster().setCurrentHp(0);
         BattleResult result = win(List.of(skillEvent(active, wild)));
 
         RewardResult reward = rewardService.processBattleRewards(battle, result);
 
         assertTrue(reward.isRewarded());
         assertFalse(reward.isAlreadyProcessed());
-        assertEquals(50, reward.getExperienceAwarded());
+        assertEquals(120, reward.getExperienceAwarded());
+        assertEquals(1, reward.getExperienceCandiesAwarded());
+        assertEquals(1, player.getInventory().getItemCount(BattleRewardUseCase.EXP_CANDY_ITEM_ID));
         assertEquals(0, reward.getMoneyAwarded());
-        assertEquals(50, active.getExperience());
+        assertEquals(0, active.getExperience());
         assertEquals(0, benched.getExperience());
-        assertEquals(1, reward.getRecipients().size());
+        assertTrue(reward.getRecipients().isEmpty());
         assertEquals(0, player.getMoney());
     }
 
     @Test
-    void trainerVictorySplitsExpAcrossParticipantsAndAwardsMoney() {
+    void wildVictoryAwardsTypeStoneOnlyAfterUnlock() {
+        Monster wild = new Monster("w-stone", species, 5);
+        Battle battle = Battle.createWildBattle("b-stone", player, wild);
+        battle.getWildMonster().setCurrentHp(0);
+
+        RewardResult lockedReward = rewardService.processBattleRewards(battle, win(List.of(skillEvent(active, wild))));
+
+        assertEquals(0, player.getInventory().getItemCount("fire_stone"));
+        assertTrue(lockedReward.getTypeStonesAwarded().isEmpty());
+
+        Monster unlockedWild = new Monster("w-stone-unlocked", species, 5);
+        Battle unlockedBattle = Battle.createWildBattle("b-stone-unlocked", player, unlockedWild);
+        unlockedBattle.getWildMonster().setCurrentHp(0);
+        RewardResult unlockedReward = rewardService.processBattleRewards(
+                unlockedBattle,
+                win(List.of(skillEvent(active, unlockedWild))),
+                true);
+
+        assertEquals(1, player.getInventory().getItemCount("fire_stone"));
+        assertEquals(1, unlockedReward.getTypeStonesAwarded().get(Type.FIRE));
+    }
+
+    @Test
+    void npcEscapePenaltyUsesCeilingAndIsIdempotent() {
+        player.setMoney(101);
+        Battle battle = Battle.createTrainerBattle("b-escape-penalty", BattleType.TRAINER, player,
+                new Trainer("npc", "NPC"));
+        BattleResult escaped = new BattleResult(BattleState.FINISHED, BattleOutcome.ESCAPED, List.of());
+
+        rewardService.applyOutcomePenalties(battle, escaped);
+        rewardService.applyOutcomePenalties(battle, escaped);
+
+        assertEquals(95, player.getMoney());
+    }
+
+    @Test
+    void gymDefeatDeductsPhaseExperienceAndRespectsAscensionLevelFloor() {
+        active.setExperience(100);
+        benched.setExperience(100);
+        Monster ascended = new Monster("m-a1", species, "Ascended", 20, 100,
+                species.getBaseStats(), List.of(), 1);
+        Team team = new Team(List.of(active, benched, ascended));
+        Trainer gymPlayer = new Trainer("gym-player", "Ash", team, List.of(active, benched, ascended),
+                new Inventory(), 101, List.of());
+        Battle battle = Battle.createTrainerBattle("b-gym-penalty", BattleType.GYM, gymPlayer,
+                new Trainer("gym", "Leader"));
+        BattleResult defeat = new BattleResult(BattleState.FINISHED, BattleOutcome.PLAYER_LOSE, List.of());
+
+        rewardService.applyOutcomePenalties(battle, defeat);
+
+        assertEquals(80, gymPlayer.getMoney());
+        assertEquals(1, active.getLevel());
+        assertEquals(0, active.getExperience());
+        assertEquals(1, benched.getLevel());
+        assertEquals(20, ascended.getLevel());
+        assertEquals(1, ascended.getAscensionPhase());
+        assertEquals(0, ascended.getExperience());
+    }
+
+    @Test
+    void captureEventDoesNotGrantVictoryRewardsEvenWithLegacyVictoryOutcome() {
+        Monster wild = new Monster("w-captured", species, 5);
+        Battle battle = Battle.createWildBattle("b-captured", player, wild);
+        BattleResult capture = win(List.of(
+                new BattleEvent(BattleEvent.TYPE_MONSTER_CAPTURED, active.getId(), wild.getId(), "Captured")));
+
+        RewardResult reward = rewardService.processBattleRewards(battle, capture);
+
+        assertFalse(reward.isRewarded());
+        assertEquals(0, player.getInventory().getItemCount("exp_candy"));
+        assertEquals(0, active.getExperience());
+    }
+
+    @Test
+    void trainerVictoryRewardsOnlyEachDefeatedEnemy() {
         Trainer enemy = new Trainer("e-1", "Gary");
-        enemy.getTeam().addMonster(new Monster("e-m-1", species, 10));
+        Species eliteSpecies = new Species(
+                "elite-sp", "Elite", species.getBaseStats(), List.of(Type.FIRE), List.of(), "", Tier.ELITE);
+        Monster defeated = new Monster("e-m-1", eliteSpecies, 10);
+        enemy.getTeam().addMonster(defeated);
+        enemy.getTeam().addMonster(new Monster("e-m-2", species, 20));
         Battle battle = Battle.createTrainerBattle("b-2", BattleType.TRAINER, player, enemy);
-        BattleResult result = win(List.of(skillEvent(active, enemy.getTeam().getActiveMonster()),
-                skillEvent(benched, enemy.getTeam().getActiveMonster())));
+        battle.getEnemyBattleTeam().findMonsterById(defeated.getId()).orElseThrow().setCurrentHp(0);
+        BattleResult result = win(List.of(skillEvent(active, defeated)));
 
         RewardResult reward = rewardService.processBattleRewards(battle, result);
 
-        assertEquals(150, reward.getExperienceAwarded());
-        assertEquals(75, active.getExperience());
-        assertEquals(75, benched.getExperience());
-        assertEquals(200, reward.getMoneyAwarded());
-        assertEquals(200, player.getMoney());
-        assertEquals(2, reward.getRecipients().size());
+        assertEquals(174, reward.getExperienceAwarded());
+        assertEquals(1, reward.getExperienceCandiesAwarded());
+        assertEquals(0, active.getExperience());
+        assertEquals(0, benched.getExperience());
+        assertEquals(174, reward.getMoneyAwarded());
+        assertEquals(174, player.getMoney());
+        assertTrue(reward.getRecipients().isEmpty());
     }
 
     @Test
-    void distributesIntegerRemainderToFirstParticipant() {
-        Monster third = new Monster("m-3", species, 5);
-        player.getTeam().addMonster(third);
-        Monster wild = new Monster("w-1", species, 7);
-        Battle battle = Battle.createWildBattle("b-3", player, wild);
-        BattleResult result = win(List.of(
-                skillEvent(active, wild),
-                skillEvent(benched, wild),
-                skillEvent(third, wild)));
+    void minimumOneCandyIsAwardedForYieldBelowOneThousand() {
+        Monster wild = new Monster("w-small-yield", species, 1);
+        Battle battle = Battle.createWildBattle("b-small-yield", player, wild);
+        battle.getWildMonster().setCurrentHp(0);
 
-        RewardResult reward = rewardService.processBattleRewards(battle, result);
+        RewardResult reward = rewardService.processBattleRewards(battle, win(List.of(skillEvent(active, wild))));
 
-        assertEquals(70, reward.getExperienceAwarded());
-        assertEquals(24, active.getExperience());
-        assertEquals(23, benched.getExperience());
-        assertEquals(23, third.getExperience());
-    }
-
-    @Test
-    void appliesLevelUpsAndReportsThem() {
-        active.setLevel(1);
-        Monster wild = new Monster("w-1", species, 20);
-        Battle battle = Battle.createWildBattle("b-4", player, wild);
-        BattleResult result = win(List.of(skillEvent(active, wild)));
-
-        RewardResult reward = rewardService.processBattleRewards(battle, result);
-
-        assertEquals(200, reward.getExperienceAwarded());
-        assertEquals(2, active.getLevel());
-        assertEquals(100, active.getExperience());
-        assertEquals(1, reward.getLevelUps(active.getId()).size());
-        assertTrue(reward.getLevelUps(benched.getId()).isEmpty());
+        assertEquals(100, reward.getExperienceAwarded());
+        assertEquals(1, reward.getExperienceCandiesAwarded());
+        assertEquals(1, player.getInventory().getItemCount(BattleRewardUseCase.EXP_CANDY_ITEM_ID));
+        assertEquals(5, active.getLevel());
+        assertEquals(0, active.getExperience());
     }
 
     @Test
     void rewardsAreIdempotentPerBattleId() {
         Monster wild = new Monster("w-1", species, 5);
         Battle battle = Battle.createWildBattle("b-5", player, wild);
+        battle.getWildMonster().setCurrentHp(0);
         BattleResult result = win(List.of(skillEvent(active, wild)));
 
         RewardResult first = rewardService.processBattleRewards(battle, result);
@@ -129,7 +195,8 @@ class BattleRewardServiceTest {
         assertTrue(first.isRewarded());
         assertTrue(second.isAlreadyProcessed());
         assertFalse(second.isRewarded());
-        assertEquals(50, active.getExperience());
+        assertEquals(1, player.getInventory().getItemCount(BattleRewardUseCase.EXP_CANDY_ITEM_ID));
+        assertEquals(0, active.getExperience());
         assertTrue(rewardService.isBattleProcessed("b-5"));
     }
 
@@ -162,16 +229,16 @@ class BattleRewardServiceTest {
     }
 
     @Test
-    void battleTypeMultipliersAreApplied() {
-        assertEquals(50, BattleRewardRules.calculateExperience(BattleType.WILD, 5));
-        assertEquals(75, BattleRewardRules.calculateExperience(BattleType.TRAINER, 5));
-        assertEquals(100, BattleRewardRules.calculateExperience(BattleType.GYM, 5));
-        assertEquals(150, BattleRewardRules.calculateExperience(BattleType.BOSS, 5));
+    void yieldAndGoldUseTierAndLevelMultipliers() {
+        assertEquals(120, BattleRewardRules.calculateExperienceYield(Tier.COMMON, 5));
+        assertEquals(144, BattleRewardRules.calculateExperienceYield(Tier.ELITE, 5));
+        assertEquals(217, BattleRewardRules.calculateExperienceYield(Tier.EPIC, 10));
 
-        assertEquals(0, BattleRewardRules.calculateMoney(BattleType.WILD, 5));
-        assertEquals(100, BattleRewardRules.calculateMoney(BattleType.TRAINER, 5));
-        assertEquals(250, BattleRewardRules.calculateMoney(BattleType.GYM, 5));
-        assertEquals(500, BattleRewardRules.calculateMoney(BattleType.BOSS, 5));
+        assertEquals(0, BattleRewardRules.calculateMoney(BattleType.WILD, Tier.COMMON, 5));
+        assertEquals(120, BattleRewardRules.calculateMoney(BattleType.TRAINER, Tier.COMMON, 5));
+        assertEquals(174, BattleRewardRules.calculateMoney(BattleType.GYM, Tier.ELITE, 10));
+        assertEquals(1, BattleRewardRules.calculateExperienceCandies(999));
+        assertEquals(2, BattleRewardRules.calculateExperienceCandies(2_000));
     }
 
     private static BattleResult win(List<BattleEvent> events) {
