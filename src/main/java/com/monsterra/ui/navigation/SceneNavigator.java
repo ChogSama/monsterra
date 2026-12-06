@@ -4,6 +4,8 @@ import com.monsterra.ui.controller.MainMenuController;
 import com.monsterra.common.settings.GameSettings;
 import com.monsterra.application.session.ApplicationState;
 import com.monsterra.application.session.GameSessionUseCase;
+import com.monsterra.application.usecase.GymProgressionUseCase;
+import com.monsterra.domain.exception.GameException;
 import com.monsterra.domain.model.monster.Monster;
 import com.monsterra.domain.state.GameState;
 import com.monsterra.ui.component.MenuMotion;
@@ -48,6 +50,10 @@ public class SceneNavigator {
     private double lastMusicVolume = 0.8;
     private double lastSfxVolume = 0.8;
     private OverworldEvents overworldEvents;
+    private WorldContext activeWorldContext;
+
+    private record WorldContext(String slotId, String slotTitle) {
+    }
 
     public SceneNavigator(GameSettings settings) {
         this(settings, null);
@@ -89,7 +95,7 @@ public class SceneNavigator {
         return sessionService;
     }
 
-    private static OverworldEvents createSessionOverworldBridge(GameSessionUseCase sessionService) {
+    private OverworldEvents createSessionOverworldBridge(GameSessionUseCase sessionService) {
         return new OverworldEvents() {
             @Override
             public void onHeal() {
@@ -103,6 +109,21 @@ public class SceneNavigator {
             public void onItemObtained(String itemId, int quantity) {
                 if (sessionService.getApplicationState() == ApplicationState.EXPLORATION) {
                     sessionService.addItemToInventory(itemId, quantity);
+                }
+            }
+
+            @Override
+            public void onLocationTriggered(String locationId) {
+                if (sessionService.getApplicationState() != ApplicationState.EXPLORATION
+                        || locationId == null || locationId.isBlank()) {
+                    return;
+                }
+                if (locationId.startsWith("gym:")) {
+                    navigateToGymChallenge(locationId.substring("gym:".length()));
+                } else if (locationId.startsWith("boss:")) {
+                    navigateToBossChallenge(locationId.substring("boss:".length()));
+                } else if ("cave_boss".equals(locationId)) {
+                    navigateToBossChallenge("boss_valley_warden");
                 }
             }
         };
@@ -177,6 +198,7 @@ public class SceneNavigator {
             String starterSpritePath
     ) {
         closeModal();
+        this.activeWorldContext = new WorldContext(slotId, slotTitle);
         transitionTo(OverworldScreen.create(
                 this, slotId, slotTitle, trainerName, starterName, starterElement, starterSpritePath));
     }
@@ -217,6 +239,93 @@ public class SceneNavigator {
         }
         transitionTo(BattleScreen.createWildBattle(
                 this, trainerName, starterName, starterElement, areaId, returnToOverworld));
+    }
+
+    /**
+     * Starts a Gym challenge when the session reports it as eligible; otherwise shows why not.
+     */
+    public void navigateToGymChallenge(String gymId) {
+        if (sessionService == null || sessionService.getCurrentGameState() == null) {
+            return;
+        }
+        GymProgressionUseCase.GymStatus status;
+        try {
+            status = sessionService.getGymStatus(gymId);
+        } catch (GameException ex) {
+            showChallengeInfo("GYM CHALLENGE", ex.getMessage());
+            return;
+        }
+        if (!status.eligible()) {
+            showChallengeInfo(status.gym().getName(), status.reason());
+            return;
+        }
+        try {
+            sessionService.challengeGym(gymId);
+        } catch (GameException ex) {
+            showChallengeInfo(status.gym().getName(), ex.getMessage());
+            return;
+        }
+        transitionTo(BattleScreen.createActiveBattle(this, sessionService, this::returnToActiveOverworld));
+    }
+
+    /**
+     * Starts a Boss challenge when the session reports it as eligible; otherwise shows why not.
+     */
+    public void navigateToBossChallenge(String bossId) {
+        if (sessionService == null || sessionService.getCurrentGameState() == null) {
+            return;
+        }
+        GymProgressionUseCase.BossStatus status;
+        try {
+            status = sessionService.getBossStatus(bossId);
+        } catch (GameException ex) {
+            showChallengeInfo("BOSS CHALLENGE", ex.getMessage());
+            return;
+        }
+        if (!status.eligible()) {
+            showChallengeInfo(status.boss().getName(), status.reason());
+            return;
+        }
+        try {
+            sessionService.challengeBoss(bossId);
+        } catch (GameException ex) {
+            showChallengeInfo(status.boss().getName(), ex.getMessage());
+            return;
+        }
+        transitionTo(BattleScreen.createActiveBattle(this, sessionService, this::returnToActiveOverworld));
+    }
+
+    private void returnToActiveOverworld() {
+        String slotId = activeWorldContext != null
+                ? activeWorldContext.slotId()
+                : (sessionService != null ? sessionService.getActiveSaveSlotId() : "default");
+        String slotTitle = activeWorldContext != null ? activeWorldContext.slotTitle() : "MONSTERRA";
+        String trainerName = "Huấn luyện viên";
+        String leadName = "LEAFELIN";
+        String element = "HỆ CỎ";
+        String sprite = "/media/image/monsters/leafelin/front.png";
+        if (sessionService != null && sessionService.getCurrentGameState() != null) {
+            GameState gameState = sessionService.getCurrentGameState();
+            trainerName = gameState.getTrainer().getName();
+            Monster lead = sessionService.getLeadMonster();
+            if (lead != null) {
+                leadName = lead.getNickname();
+                element = BattleScreen.elementLabelFor(lead.getTypes());
+                sprite = "/media/image/monsters/" + BattleScreen.speciesKeyForMonster(lead) + "/front.png";
+            }
+        }
+        navigateToGameWorld(slotId, slotTitle, trainerName, leadName, element, sprite);
+    }
+
+    private void showChallengeInfo(String title, String message) {
+        Label body = new Label(message == null || message.isBlank()
+                ? "Không thể bắt đầu thử thách lúc này."
+                : message);
+        body.setWrapText(true);
+        body.getStyleClass().add("body-text");
+        Button closeBtn = UiComponents.createButton("ĐÓNG [ESC]", "btn-primary", this::closeModal);
+        VBox dialog = UiComponents.createDialog(title.toUpperCase(), "ESC", body, closeBtn);
+        showModal(dialog, closeBtn);
     }
 
     public void navigateToContinue() {

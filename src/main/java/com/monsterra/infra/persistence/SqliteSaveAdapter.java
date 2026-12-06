@@ -340,8 +340,11 @@ public final class SqliteSaveAdapter implements SavePort {
         dto.worldProgress = new WorldProgressDto();
         dto.worldProgress.currentAreaId = worldProgress.getCurrentAreaId();
         dto.worldProgress.unlockedAreas = new ArrayList<>(worldProgress.getUnlockedAreas());
+        dto.worldProgress.defeatedGyms = new ArrayList<>(worldProgress.getDefeatedGyms());
         dto.worldProgress.defeatedBosses = new ArrayList<>(worldProgress.getDefeatedBosses());
+        dto.worldProgress.unlockedRegions = new ArrayList<>(worldProgress.getUnlockedRegions());
         dto.worldProgress.storyStep = worldProgress.getStoryStep();
+        dto.worldProgress.gameCompleted = worldProgress.isGameCompleted();
 
         GameSettings settings = state.getSettings();
         dto.settings = new SettingsDto();
@@ -547,9 +550,14 @@ public final class SqliteSaveAdapter implements SavePort {
             throw new PersistenceException("SAVE_CORRUPTED: Unknown area ID: " + dto.currentAreaId);
         }
         Set<String> unlocked = dto.unlockedAreas != null ? new HashSet<>(dto.unlockedAreas) : new HashSet<>();
+        Set<String> defeatedGyms = dto.defeatedGyms != null
+                ? new HashSet<>(dto.defeatedGyms) : new HashSet<>();
         Set<String> defeatedBosses = dto.defeatedBosses != null
                 ? new HashSet<>(dto.defeatedBosses) : new HashSet<>();
-        return new WorldProgress(dto.currentAreaId, unlocked, defeatedBosses, dto.storyStep);
+        Set<String> unlockedRegions = dto.unlockedRegions != null
+                ? new HashSet<>(dto.unlockedRegions) : new HashSet<>();
+        return new WorldProgress(dto.currentAreaId, unlocked, defeatedBosses, defeatedGyms,
+                unlockedRegions, dto.storyStep, dto.gameCompleted);
     }
 
     private static GameSettings rebuildSettings(SettingsDto dto) {
@@ -626,8 +634,11 @@ public final class SqliteSaveAdapter implements SavePort {
     private static final class WorldProgressDto {
         String currentAreaId;
         List<String> unlockedAreas;
+        List<String> defeatedGyms;
         List<String> defeatedBosses;
+        List<String> unlockedRegions;
         int storyStep;
+        boolean gameCompleted;
     }
 
     private static final class SettingsDto {

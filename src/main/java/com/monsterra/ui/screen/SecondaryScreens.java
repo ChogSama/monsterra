@@ -6,6 +6,7 @@ import com.monsterra.domain.model.monster.Type;
 import com.monsterra.common.settings.GameSettings;
 import com.monsterra.domain.mechanic.progression.AscensionResult;
 import com.monsterra.application.session.GameSessionUseCase;
+import com.monsterra.application.usecase.GymProgressionUseCase;
 import com.monsterra.application.port.SavePort;
 import com.monsterra.ui.component.IconFactory;
 import com.monsterra.ui.component.MenuMotion;
@@ -1028,6 +1029,42 @@ public final class SecondaryScreens {
                                 }
                             }
                         }
+                ));
+            }
+
+            list.getChildren().add(UiComponents.createSectionHeader("HUY HIỆU & VÙNG ĐẤT"));
+            for (GymProgressionUseCase.GymStatus gym : session.getGymStatuses()) {
+                String pill;
+                String pillClass;
+                if (gym.defeated()) {
+                    pill = "ĐÃ CHINH PHỤC";
+                    pillClass = "pill-success";
+                } else if (gym.eligible()) {
+                    pill = "SẴN SÀNG";
+                    pillClass = "pill-warning";
+                } else {
+                    pill = "CHƯA MỞ KHÓA";
+                    pillClass = "pill-neutral";
+                }
+                list.getChildren().add(createInteractiveEntry(
+                        gym.gym().getName() + " — " + gym.gym().getLeaderName(),
+                        "Thử thách Lv." + gym.gym().getRequiredLevel()
+                                + " • Huy hiệu: " + gym.gym().getBadge().getName(),
+                        pill,
+                        pillClass,
+                        () -> {}
+                ));
+            }
+            for (GymProgressionUseCase.RegionStatus region : session.getRegionStatuses()) {
+                String stateText = region.completed()
+                        ? "HOÀN THÀNH"
+                        : region.unlocked() ? region.gymsCleared() + "/" + region.gymCount() + " GYM" : "CHƯA MỞ KHÓA";
+                list.getChildren().add(createInteractiveEntry(
+                        region.region().getName(),
+                        region.region().getDescription(),
+                        stateText,
+                        region.completed() ? "pill-success" : region.unlocked() ? "pill-warning" : "pill-neutral",
+                        () -> {}
                 ));
             }
         } else {

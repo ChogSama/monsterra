@@ -65,8 +65,11 @@ class SqliteSaveAdapterTest {
 
         WorldProgress worldProgress = new WorldProgress("area_verdant_trail");
         worldProgress.unlockArea("area_whispering_woods");
+        worldProgress.recordGymDefeated("gym_verdant");
+        worldProgress.unlockRegion("region_starter_valley");
         worldProgress.recordBossDefeated("boss_1");
         worldProgress.setStoryStep(2);
+        worldProgress.setGameCompleted(true);
 
         GameSettings settings = new GameSettings(0.6, 0.9, "FAST", false);
         GameState original = new GameState(trainer, trainer.getInventory(), worldProgress, settings, 0);
@@ -98,8 +101,11 @@ class SqliteSaveAdapterTest {
         assertEquals(3, restored.getInventory().getItemCount("pokeball"));
         assertEquals("area_verdant_trail", restored.getWorldProgress().getCurrentAreaId());
         assertTrue(restored.getWorldProgress().isAreaUnlocked("area_whispering_woods"));
+        assertTrue(restored.getWorldProgress().isGymDefeated("gym_verdant"));
+        assertTrue(restored.getWorldProgress().isRegionUnlocked("region_starter_valley"));
         assertTrue(restored.getWorldProgress().isBossDefeated("boss_1"));
         assertEquals(2, restored.getWorldProgress().getStoryStep());
+        assertTrue(restored.getWorldProgress().isGameCompleted());
         assertEquals("FAST", restored.getSettings().getTextSpeed());
         assertFalse(restored.getSettings().isAutoSaveEnabled());
 

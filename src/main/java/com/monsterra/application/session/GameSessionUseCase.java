@@ -5,6 +5,7 @@ import com.monsterra.application.port.SavePort;
 import com.monsterra.application.usecase.BattleRewardUseCase;
 import com.monsterra.application.usecase.CollectionService;
 import com.monsterra.application.usecase.EncounterService;
+import com.monsterra.application.usecase.GymProgressionUseCase;
 import com.monsterra.application.usecase.ProgressionUseCase;
 import com.monsterra.application.usecase.RewardResult;
 import com.monsterra.common.settings.GameSettings;
@@ -32,6 +33,7 @@ import com.monsterra.domain.model.monster.Species;
 import com.monsterra.domain.model.monster.StatusEffect;
 import com.monsterra.domain.model.player.Trainer;
 import com.monsterra.domain.model.world.AreaDefinition;
+import com.monsterra.domain.model.world.RegionDefinition;
 import com.monsterra.domain.state.GameState;
 import com.monsterra.domain.state.WorldProgress;
 
@@ -65,6 +67,7 @@ public class GameSessionUseCase {
             List<Monster> ascensionEligibleMonsters,
             boolean captured,
             boolean recoveredFromDefeat,
+            GymProgressionUseCase.ProgressionOutcome progressionOutcome,
             ApplicationState applicationState
     ) {
     }
@@ -103,6 +106,7 @@ public class GameSessionUseCase {
     private final SavePort savePort;
     private final EncounterService encounterService;
     private final MonsterFactory monsterFactory;
+    private final GymProgressionUseCase gymProgressionUseCase;
 
     private ApplicationState applicationState = ApplicationState.MAIN_MENU;
     private GameState currentGameState;
@@ -110,6 +114,8 @@ public class GameSessionUseCase {
     private final List<BattleEvent> activeBattleHistory = new ArrayList<>();
     private Difficulty battleDifficultyOverride;
     private String activeSaveSlotId = "default";
+    private String activeGymId;
+    private String activeBossId;
 
     public GameSessionUseCase(
             GameCatalog catalog,
@@ -120,7 +126,8 @@ public class GameSessionUseCase {
             BattleAI battleAI,
             SavePort savePort,
             EncounterService encounterService,
-            MonsterFactory monsterFactory
+            MonsterFactory monsterFactory,
+            GymProgressionUseCase gymProgressionUseCase
     ) {
         this.catalog = Objects.requireNonNull(catalog, "GameCatalog cannot be null.");
         this.progressionUseCase = Objects.requireNonNull(progressionUseCase, "ProgressionUseCase cannot be null.");
@@ -131,6 +138,7 @@ public class GameSessionUseCase {
         this.savePort = Objects.requireNonNull(savePort, "SavePort cannot be null.");
         this.encounterService = Objects.requireNonNull(encounterService, "EncounterService cannot be null.");
         this.monsterFactory = Objects.requireNonNull(monsterFactory, "MonsterFactory cannot be null.");
+        this.gymProgressionUseCase = Objects.requireNonNull(gymProgressionUseCase, "GymProgressionUseCase cannot be null.");
     }
 
     public ApplicationState getApplicationState() {
@@ -218,6 +226,11 @@ public class GameSessionUseCase {
                 worldProgress.unlockArea(area.getId());
             }
         }
+        for (RegionDefinition region : catalog.getAllRegions()) {
+            if (region.isUnlockedByDefault()) {
+                worldProgress.unlockRegion(region.getId());
+            }
+        }
 
         GameState newState = new GameState(
                 trainer,
@@ -233,6 +246,8 @@ public class GameSessionUseCase {
         this.currentGameState = newState;
         this.activeBattle = null;
         this.activeBattleHistory.clear();
+        this.activeGymId = null;
+        this.activeBossId = null;
         this.applicationState = ApplicationState.EXPLORATION;
         return newState;
     }
@@ -249,6 +264,8 @@ public class GameSessionUseCase {
         this.currentGameState = loaded;
         this.activeBattle = null;
         this.activeBattleHistory.clear();
+        this.activeGymId = null;
+        this.activeBossId = null;
         this.applicationState = ApplicationState.EXPLORATION;
         return loaded;
     }
@@ -365,6 +382,80 @@ public class GameSessionUseCase {
         this.activeBattle = battle;
         this.activeBattleHistory.clear();
         this.applicationState = ApplicationState.BATTLE;
+        return battle;
+    }
+
+    /**
+     * Returns the current access status and progress for every configured Gym.
+     */
+    public List<GymProgressionUseCase.GymStatus> getGymStatuses() {
+        ensureSessionActive();
+        return gymProgressionUseCase.getGymStatuses(currentGameState);
+    }
+
+    /**
+     * Returns the access status for one Gym.
+     */
+    public GymProgressionUseCase.GymStatus getGymStatus(String gymId) {
+        ensureSessionActive();
+        return gymProgressionUseCase.getGymStatus(currentGameState, gymId);
+    }
+
+    /**
+     * Returns the current access status for every configured Boss.
+     */
+    public List<GymProgressionUseCase.BossStatus> getBossStatuses() {
+        ensureSessionActive();
+        return gymProgressionUseCase.getBossStatuses(currentGameState);
+    }
+
+    /**
+     * Returns the access status for one Boss.
+     */
+    public GymProgressionUseCase.BossStatus getBossStatus(String bossId) {
+        ensureSessionActive();
+        return gymProgressionUseCase.getBossStatus(currentGameState, bossId);
+    }
+
+    /**
+     * Returns the unlock/completion status for every configured Region.
+     */
+    public List<GymProgressionUseCase.RegionStatus> getRegionStatuses() {
+        ensureSessionActive();
+        return gymProgressionUseCase.getRegionStatuses(currentGameState);
+    }
+
+    /**
+     * Validates Gym access and starts the Gym Battle against the configured Leader team.
+     */
+    public Battle challengeGym(String gymId) {
+        ensureExploring();
+        ensureTeamAbleToBattle();
+        GymProgressionUseCase.GymStatus status = gymProgressionUseCase.getGymStatus(currentGameState, gymId);
+        if (!status.eligible()) {
+            throw new GameException(status.reason());
+        }
+        Trainer enemy = gymProgressionUseCase.createGymEnemy(status.gym());
+        Battle battle = startTrainerBattle(BattleType.GYM, enemy);
+        this.activeGymId = status.gym().getId();
+        this.activeBossId = null;
+        return battle;
+    }
+
+    /**
+     * Validates Boss access and starts the Boss Battle against the configured Boss team.
+     */
+    public Battle challengeBoss(String bossId) {
+        ensureExploring();
+        ensureTeamAbleToBattle();
+        GymProgressionUseCase.BossStatus status = gymProgressionUseCase.getBossStatus(currentGameState, bossId);
+        if (!status.eligible()) {
+            throw new GameException(status.reason());
+        }
+        Trainer enemy = gymProgressionUseCase.createBossEnemy(status.boss());
+        Battle battle = startTrainerBattle(BattleType.BOSS, enemy);
+        this.activeBossId = status.boss().getId();
+        this.activeGymId = null;
         return battle;
     }
 
@@ -489,7 +580,7 @@ public class GameSessionUseCase {
         activeBattleHistory.addAll(result.getEvents());
 
         if (!result.isFinished()) {
-            return new TurnOutcome(result, null, List.of(), false, false, applicationState);
+            return new TurnOutcome(result, null, List.of(), false, false, null, applicationState);
         }
 
         BattleResult fullBattleResult = battleEngine.getBattleResult(battle);
@@ -500,6 +591,7 @@ public class GameSessionUseCase {
         RewardResult rewardResult = null;
         List<Monster> ascensionEligible = Collections.emptyList();
         boolean recoveredFromDefeat = false;
+        GymProgressionUseCase.ProgressionOutcome progressionOutcome = null;
 
         battleRewardUseCase.applyOutcomePenalties(battle, fullBattleResult);
         if (result.getOutcome() == BattleOutcome.PLAYER_WIN) {
@@ -508,6 +600,11 @@ public class GameSessionUseCase {
                     fullBattleResult,
                     currentGameState.getWorldProgress().getStoryStep() > 0);
             ascensionEligible = findAscensionEligibleTeamMonsters();
+            if (activeGymId != null) {
+                progressionOutcome = gymProgressionUseCase.completeGym(currentGameState, activeGymId);
+            } else if (activeBossId != null) {
+                progressionOutcome = gymProgressionUseCase.completeBoss(currentGameState, activeBossId);
+            }
         } else if (result.getOutcome() == BattleOutcome.PLAYER_LOSE) {
             applyDefeatRecovery();
             recoveredFromDefeat = true;
@@ -516,13 +613,16 @@ public class GameSessionUseCase {
 
         battleEngine.releaseBattleSession(battle.getId());
         this.activeBattle = null;
+        this.activeGymId = null;
+        this.activeBossId = null;
         this.applicationState = ApplicationState.EXPLORATION;
 
         if (currentGameState.getSettings().isAutoSaveEnabled()) {
             savePort.saveGame(activeSaveSlotId, currentGameState);
         }
 
-        return new TurnOutcome(result, rewardResult, ascensionEligible, captured, recoveredFromDefeat, applicationState);
+        return new TurnOutcome(result, rewardResult, ascensionEligible, captured, recoveredFromDefeat,
+                progressionOutcome, applicationState);
     }
 
     private BattleAction chooseEnemyActionIfNeeded(Battle battle, BattleAction playerAction) {
@@ -654,6 +754,8 @@ public class GameSessionUseCase {
     public void returnToMainMenu() {
         this.activeBattle = null;
         this.activeBattleHistory.clear();
+        this.activeGymId = null;
+        this.activeBossId = null;
         this.currentGameState = null;
         this.applicationState = ApplicationState.MAIN_MENU;
     }

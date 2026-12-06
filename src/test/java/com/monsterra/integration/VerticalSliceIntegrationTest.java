@@ -6,6 +6,7 @@ import com.monsterra.application.session.GameSessionUseCase;
 import com.monsterra.application.usecase.BattleRewardUseCase;
 import com.monsterra.application.usecase.CollectionService;
 import com.monsterra.application.usecase.EncounterService;
+import com.monsterra.application.usecase.GymProgressionUseCase;
 import com.monsterra.application.usecase.ProgressionUseCase;
 import com.monsterra.domain.exception.GameException;
 import com.monsterra.domain.exception.PersistenceException;
@@ -15,10 +16,13 @@ import com.monsterra.domain.mechanic.battle.engine.DefaultBattleEngine;
 import com.monsterra.domain.mechanic.progression.DefaultProgressionService;
 import com.monsterra.domain.mechanic.progression.MonsterFactory;
 import com.monsterra.domain.model.battle.ActionType;
+import com.monsterra.domain.model.battle.Battle;
 import com.monsterra.domain.model.battle.BattleAction;
 import com.monsterra.domain.model.battle.BattleOutcome;
+import com.monsterra.domain.model.battle.BattleType;
 import com.monsterra.domain.model.monster.Monster;
 import com.monsterra.domain.model.monster.Species;
+import com.monsterra.domain.model.monster.Stats;
 import com.monsterra.domain.state.GameState;
 import com.monsterra.infra.loader.JsonGameCatalog;
 import com.monsterra.infra.persistence.SqliteSaveAdapter;
@@ -59,6 +63,7 @@ class VerticalSliceIntegrationTest {
         SqliteSaveAdapter saveAdapter = new SqliteSaveAdapter(dbPath, catalog, progression);
         MonsterFactory factory = new MonsterFactory(progression);
         EncounterService encounter = new EncounterService(catalog.getSpeciesRegistry(), factory, fixedRandom);
+        GymProgressionUseCase gymProgression = new GymProgressionUseCase(catalog, factory);
 
         return new GameSessionUseCase(
                 catalog,
@@ -69,7 +74,8 @@ class VerticalSliceIntegrationTest {
                 ai,
                 saveAdapter,
                 encounter,
-                factory
+                factory,
+                gymProgression
         );
     }
 
@@ -95,6 +101,52 @@ class VerticalSliceIntegrationTest {
         assertEquals(5, state.getInventory().getItemCount("pokeball"));
         assertEquals("area_starter", state.getWorldProgress().getCurrentAreaId());
         assertTrue(session.hasSaveData());
+    }
+
+    @Test
+    void it17GymChallengeIsWiredThroughSessionAndRespectsAccessRules() {
+        GameSessionUseCase session = createDeterministicSession(tempDir.resolve("it17.db"), 0.0);
+        session.startNewGame("Challenger", "sp_pyrodillo");
+
+        assertTrue(session.getGymStatus("gym_verdant").eligible());
+        assertFalse(session.getGymStatus("gym_whisper").eligible());
+        assertThrows(GameException.class, () -> session.challengeGym("gym_whisper"));
+
+        Battle battle = session.challengeGym("gym_verdant");
+        assertEquals(BattleType.GYM, battle.getType());
+        assertEquals("Fern", battle.getEnemyTrainer().getName());
+        assertEquals(2, battle.getEnemyBattleTeam().size());
+        assertEquals(ApplicationState.BATTLE, session.getApplicationState());
+    }
+
+    @Test
+    void it18WinningGymBattleGrantsBadgeAndProgression() {
+        GameSessionUseCase session = createDeterministicSession(tempDir.resolve("it18progression.db"), 0.0);
+        GameState state = session.startNewGame("Winner", "sp_pyrodillo");
+        Monster starter = state.getTrainer().getTeam().getActiveMonster();
+        starter.setLevel(30);
+        starter.setStats(new Stats(999, 400, 400, 400));
+        starter.fullRestore();
+
+        session.challengeGym("gym_verdant");
+        GameSessionUseCase.TurnOutcome outcome = null;
+        for (int i = 0; i < 30 && session.getApplicationState() == ApplicationState.BATTLE; i++) {
+            Monster enemy = session.getActiveBattle().getEnemyActiveMonster();
+            BattleAction skill = session.getLegalPlayerActions().stream()
+                    .filter(action -> action.getType() == ActionType.SKILL)
+                    .findFirst()
+                    .orElseThrow();
+            outcome = session.executeBattleTurn(
+                    BattleAction.createSkillAction(starter.getId(), enemy.getId(), skill.getSkillId()));
+        }
+
+        assertNotNull(outcome);
+        assertEquals(BattleOutcome.PLAYER_WIN, outcome.battleResult().getOutcome());
+        assertNotNull(outcome.progressionOutcome());
+        assertTrue(outcome.progressionOutcome().newlyCompleted());
+        assertTrue(state.getTrainer().hasBadge("badge_verdant"));
+        assertTrue(state.getWorldProgress().isGymDefeated("gym_verdant"));
+        assertEquals(ApplicationState.EXPLORATION, session.getApplicationState());
     }
 
     @Test

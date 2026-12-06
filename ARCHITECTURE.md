@@ -58,7 +58,7 @@ java/com/monsterra/
 │   └── state/              # Persistent game state and world progress
 │
 ├── infra/                  # Technical implementations of application ports
-│   ├── loader/             # JSON species loader and in-memory registry
+│   ├── loader/             # JSON catalog loader (species, areas, Gym/Boss/Region progression)
 │   └── persistence/        # SQLite/Gson save adapter for runtime state
 │
 ├── Main.java               # The composition root responsible for initializing dependencies, wiring all architectural layers together, and bootstrapping the game lifecycle.
@@ -78,7 +78,7 @@ java/com/monsterra/
 resources/             # Static assets
 ├── data/              # Static data assets without database
 │   ├── entity/         # Bundled species catalog (species.json)
-│   ├── map/
+│   ├── map/           # Areas (areas.json) and Gym/Boss/Region progression (progression.json)
 │   └── rule/
 ├── media/             # Media assets
 │   ├── audio/         # Background musics (BGM) and sound effects (SFX)

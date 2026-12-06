@@ -42,6 +42,54 @@
         { "speciesId": "sp_nyxkit", "weight": 25 },
         { "speciesId": "sp_wraithlux", "weight": 20 }
       ]
+    },
+    {
+      "id": "area_highland_pass",
+      "name": "Highland Pass",
+      "description": "Wind-scoured mountain trails guarded by nocturnal monsters (Lv. 7-10).",
+      "encounterRate": 0.8,
+      "safeZone": false,
+      "minLevel": 7,
+      "maxLevel": 10,
+      "unlockedByDefault": false,
+      "encounters": [
+        { "speciesId": "sp_noctraven", "weight": 30 },
+        { "speciesId": "sp_umbralynx", "weight": 30 },
+        { "speciesId": "sp_lunarach", "weight": 20 },
+        { "speciesId": "sp_spindusk", "weight": 20 }
+      ]
+    },
+    {
+      "id": "area_highland_peak",
+      "name": "Highland Peak",
+      "description": "The storm-wrapped summit where the Highland Tyrant waits (Lv. 9-12).",
+      "encounterRate": 0.7,
+      "safeZone": false,
+      "minLevel": 9,
+      "maxLevel": 12,
+      "unlockedByDefault": false,
+      "encounters": [
+        { "speciesId": "sp_noctraven", "weight": 25 },
+        { "speciesId": "sp_wraithlux", "weight": 25 },
+        { "speciesId": "sp_tidalon", "weight": 25 },
+        { "speciesId": "sp_ignisaur", "weight": 25 }
+      ]
+    },
+    {
+      "id": "area_skyfall_summit",
+      "name": "Skyfall Summit",
+      "description": "A post-victory sanctuary of rare monsters above the clouds (Lv. 12-16).",
+      "encounterRate": 0.75,
+      "safeZone": false,
+      "minLevel": 12,
+      "maxLevel": 16,
+      "unlockedByDefault": false,
+      "encounters": [
+        { "speciesId": "sp_wraithlux", "weight": 35 },
+        { "speciesId": "sp_tidalon", "weight": 25 },
+        { "speciesId": "sp_ignisaur", "weight": 25 },
+        { "speciesId": "sp_umbralynx", "weight": 15 }
+      ]
     }
   ]
 }

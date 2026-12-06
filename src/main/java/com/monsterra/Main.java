@@ -6,6 +6,7 @@ import com.monsterra.application.session.GameSessionUseCase;
 import com.monsterra.application.usecase.BattleRewardUseCase;
 import com.monsterra.application.usecase.CollectionService;
 import com.monsterra.application.usecase.EncounterService;
+import com.monsterra.application.usecase.GymProgressionUseCase;
 import com.monsterra.application.usecase.ProgressionUseCase;
 import com.monsterra.common.settings.GameSettings;
 import com.monsterra.domain.mechanic.battle.ai.BattleAIFactory;
@@ -54,6 +55,7 @@ public class Main extends Application {
         BattleRewardUseCase battleRewardUseCase = new BattleRewardUseCase(progressionUseCase);
         MonsterFactory monsterFactory = new MonsterFactory(progressionService);
         EncounterService encounterService = new EncounterService(catalog.getSpeciesRegistry(), monsterFactory);
+        GymProgressionUseCase gymProgressionUseCase = new GymProgressionUseCase(catalog, monsterFactory);
 
         DefaultBattleEngine battleEngine = createBattleEngine();
         GameSessionUseCase sessionService = new GameSessionUseCase(
@@ -65,7 +67,8 @@ public class Main extends Application {
                 BattleAIFactory.adaptive(),
                 savePort,
                 encounterService,
-                monsterFactory
+                monsterFactory,
+                gymProgressionUseCase
         );
 
         SceneNavigator navigator = new SceneNavigator(settings, sessionService);
