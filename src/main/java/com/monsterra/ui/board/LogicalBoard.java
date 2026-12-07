@@ -111,7 +111,14 @@ public class LogicalBoard extends StackPane {
         view.setSmooth(false);
         view.setPreserveRatio(false);
         // pre-scale by whole pixels so the scene graph never resamples (no blur at any scale)
-        Runnable refresh = () -> view.setImage(nearest(img, scale.get()));
+        Image[] ours = new Image[1];
+        Runnable refresh = () -> {
+            // never overwrite an image the caller swapped in (e.g. the next monster)
+            if (ours[0] == null || view.getImage() == ours[0]) {
+                ours[0] = nearest(img, scale.get());
+                view.setImage(ours[0]);
+            }
+        };
         refresh.run();
         scale.addListener((o, a, b) -> refresh.run());
         return view;
