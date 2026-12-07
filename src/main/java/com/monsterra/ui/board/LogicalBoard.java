@@ -117,6 +117,17 @@ public class LogicalBoard extends StackPane {
         return view;
     }
 
+    /** A sprite sheet shown one frame at a time through a viewport; size follows the scale. */
+    public ImageView sheet(String path, int frameW, int frameH) {
+        ImageView view = new ImageView(IconFactory.load(path));
+        view.setSmooth(false);
+        view.setPreserveRatio(false);
+        view.setViewport(new javafx.geometry.Rectangle2D(0, 0, frameW, frameH));
+        view.fitWidthProperty().bind(scale.multiply(frameW));
+        view.fitHeightProperty().bind(scale.multiply(frameH));
+        return put(view, 0, 0);
+    }
+
     /** Nearest-neighbour enlargement by a whole factor. */
     static Image nearest(Image src, int k) {
         int w = (int) src.getWidth();

@@ -134,13 +134,9 @@ public final class PixelBattleScreen {
         playerSprite = board.image(art(mine, "back"), PLAYER_X, PLAYER_Y);
         fit64(enemySprite);
         fit64(playerSprite);
-        fxHit = board.image(Sprites.BATTLE_DIR + "fx_hit.png", 0, 0);
-        fxHit.setViewport(new Rectangle2D(0, 0, 32, 32));
-        fxHit.fitWidthProperty().bind(board.scale().multiply(32));
+        fxHit = board.sheet(Sprites.BATTLE_DIR + "fx_hit.png", 32, 32);
         fxHit.setVisible(false);
-        fxBall = board.image(Sprites.BATTLE_DIR + "fx_ball.png", 0, 0);
-        fxBall.setViewport(new Rectangle2D(0, 0, 16, 16));
-        fxBall.fitWidthProperty().bind(board.scale().multiply(16));
+        fxBall = board.sheet(Sprites.BATTLE_DIR + "fx_ball.png", 16, 16);
         fxBall.setVisible(false);
 
         for (Monster m : everyone()) {
