@@ -11,6 +11,13 @@ import com.monsterra.domain.state.GameState;
 import com.monsterra.ui.component.MenuMotion;
 import com.monsterra.ui.component.UiComponents;
 import com.monsterra.ui.overworld.OverworldEvents;
+import com.monsterra.ui.screen.PartyScreen;
+import com.monsterra.ui.screen.BagScreen;
+import com.monsterra.ui.screen.ShopScreen;
+import com.monsterra.ui.screen.CollectionScreen;
+import com.monsterra.ui.screen.SummaryScreen;
+import com.monsterra.ui.screen.EvolutionScreen;
+import com.monsterra.ui.session.PlayerSession;
 import com.monsterra.ui.screen.BattleScreen;
 import com.monsterra.ui.screen.OverworldScreen;
 import com.monsterra.ui.screen.SecondaryScreens;
@@ -62,6 +69,9 @@ public class SceneNavigator {
     public SceneNavigator(GameSettings settings, GameSessionUseCase sessionService) {
         this.settings = settings;
         this.sessionService = sessionService;
+        if (sessionService != null) {
+            com.monsterra.ui.session.PlayerSession.bind(sessionService);
+        }
         this.overworldEvents = sessionService != null ? createSessionOverworldBridge(sessionService) : OverworldEvents.NONE;
         shellRoot.getStyleClass().add("app-shell");
 
@@ -109,6 +119,13 @@ public class SceneNavigator {
             public void onItemObtained(String itemId, int quantity) {
                 if (sessionService.getApplicationState() == ApplicationState.EXPLORATION) {
                     sessionService.addItemToInventory(itemId, quantity);
+                }
+            }
+
+            @Override
+            public void onOpenShop() {
+                if (sessionService.getApplicationState() == ApplicationState.EXPLORATION) {
+                    navigateToShop();
                 }
             }
 
@@ -185,8 +202,8 @@ public class SceneNavigator {
     }
 
     public void navigateToGameWorld(String slotId, String slotTitle) {
-        navigateToGameWorld(slotId, slotTitle, "Huấn luyện viên", "LEAFELIN", "HỆ CỎ",
-                "/media/image/monsters/leafelin/front.png");
+        navigateToGameWorld(slotId, slotTitle, "Huấn luyện viên", "CHAMELEAF", "HỆ CỎ",
+                "/media/image/monsters/chameleaf/front.png");
     }
 
     public void navigateToGameWorld(
@@ -234,7 +251,7 @@ public class SceneNavigator {
         if (sessionService != null && sessionService.getCurrentGameState() != null
                 && sessionService.getApplicationState() == ApplicationState.EXPLORATION) {
             sessionService.startWildBattleForOverworldArea(areaId);
-            transitionTo(BattleScreen.createActiveBattle(this, sessionService, returnToOverworld));
+            transitionTo(com.monsterra.ui.battle.PixelBattleScreen.create(this, sessionService, returnToOverworld));
             return;
         }
         transitionTo(BattleScreen.createWildBattle(
@@ -265,7 +282,7 @@ public class SceneNavigator {
             showChallengeInfo(status.gym().getName(), ex.getMessage());
             return;
         }
-        transitionTo(BattleScreen.createActiveBattle(this, sessionService, this::returnToActiveOverworld));
+        transitionTo(com.monsterra.ui.battle.PixelBattleScreen.create(this, sessionService, this::returnToActiveOverworld));
     }
 
     /**
@@ -292,7 +309,7 @@ public class SceneNavigator {
             showChallengeInfo(status.boss().getName(), ex.getMessage());
             return;
         }
-        transitionTo(BattleScreen.createActiveBattle(this, sessionService, this::returnToActiveOverworld));
+        transitionTo(com.monsterra.ui.battle.PixelBattleScreen.create(this, sessionService, this::returnToActiveOverworld));
     }
 
     private void returnToActiveOverworld() {
@@ -301,9 +318,9 @@ public class SceneNavigator {
                 : (sessionService != null ? sessionService.getActiveSaveSlotId() : "default");
         String slotTitle = activeWorldContext != null ? activeWorldContext.slotTitle() : "MONSTERRA";
         String trainerName = "Huấn luyện viên";
-        String leadName = "LEAFELIN";
+        String leadName = "CHAMELEAF";
         String element = "HỆ CỎ";
-        String sprite = "/media/image/monsters/leafelin/front.png";
+        String sprite = "/media/image/monsters/chameleaf/front.png";
         if (sessionService != null && sessionService.getCurrentGameState() != null) {
             GameState gameState = sessionService.getCurrentGameState();
             trainerName = gameState.getTrainer().getName();
@@ -339,13 +356,47 @@ public class SceneNavigator {
     }
 
     public void navigateToCollection() {
+        if (!com.monsterra.ui.session.PlayerSession.isReady()) {
+            closeModal();
+            transitionTo(SecondaryScreens.createCollectionScreen(this));
+            return;
+        }
         closeModal();
-        transitionTo(SecondaryScreens.createCollectionScreen(this));
+        transitionTo(CollectionScreen.create(PlayerSession.current(), this::exitSubScreen));
     }
 
     public void navigateToShop() {
+        if (!com.monsterra.ui.session.PlayerSession.isReady()) {
+            closeModal();
+            transitionTo(SecondaryScreens.createShopScreen(this));
+            return;
+        }
         closeModal();
-        transitionTo(SecondaryScreens.createShopScreen(this));
+        transitionTo(ShopScreen.create(PlayerSession.current(), this::exitSubScreen));
+    }
+
+    public void navigateToBag() {
+        closeModal();
+        transitionTo(BagScreen.create(new BagScreen.Config(BagScreen.Mode.FIELD, PlayerSession.current(),
+                null, m -> {}, this::exitSubScreen)));
+    }
+
+    public void navigateToParty() {
+        closeModal();
+        PlayerSession s = PlayerSession.current();
+        transitionTo(PartyScreen.create(new PartyScreen.Config(PartyScreen.Mode.BROWSE, s.team(), null, null,
+                m -> transitionTo(SummaryScreen.create(new java.util.ArrayList<>(s.team().getMembers()), Math.max(0, s.team().getMembers().indexOf(m)), this::navigateToParty)), this::exitSubScreen)));
+    }
+
+    /** Ascension flow for a monster, then back to the party. */
+    public void navigateToAscension(Monster monster) {
+        closeModal();
+        transitionTo(EvolutionScreen.create(monster, sessionService, this::navigateToParty));
+    }
+
+    /** Leaves a sub-screen: back into the overworld. */
+    public void exitSubScreen() {
+        returnToActiveOverworld();
     }
 
     public void openHelpDialog() {

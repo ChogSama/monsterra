@@ -119,41 +119,16 @@ public final class OverworldScreen {
         final List<Direction> heldDirs = new ArrayList<>();
         final boolean[] running = {false};
         final Runnable[] afterDialogue = {null};
+        final boolean[] pickerOpen = {false};
+        final Runnable[] openPicker = {null};
 
         /* ---------- Top-left HUD ---------- */
-        Label nameLabel = new Label(trainerName);
-        nameLabel.getStyleClass().add("pixel-hud-name");
-        Label hpTag = new Label("HP");
-        hpTag.getStyleClass().add("pixel-hud-tag");
-        double initialHpRatio = navigator.getSessionService() != null
-                ? navigator.getSessionService().getLeadHealthRatio()
-                : 1.0;
-        ProgressBar hpBar = new ProgressBar(initialHpRatio);
-        hpBar.getStyleClass().add("pixel-hud-hp");
-        hpBar.setPrefWidth(120);
-        hpBar.setPrefHeight(12);
-        HBox hpRow = new HBox(6, hpTag, hpBar);
-        hpRow.setAlignment(Pos.CENTER_LEFT);
-        VBox hudTextCol = new VBox(2, nameLabel, hpRow);
-        hudTextCol.setAlignment(Pos.CENTER_LEFT);
-        ImageView avatar = new ImageView(heroHead());
-        avatar.setSmooth(false);
-        avatar.setOpacity(0.8);
-        avatar.setFitWidth(48);
-        avatar.setFitHeight(48);
-        StackPane avatarFrame = new StackPane(avatar);
-        avatarFrame.getStyleClass().add("pixel-hud-avatar");
-        avatarFrame.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
-        HBox hudInner = new HBox(10, avatarFrame, hudTextCol);
-        hudInner.setAlignment(Pos.CENTER_LEFT);
-        hudInner.getStyleClass().add("pixel-hud");
-        hudInner.setMaxWidth(Region.USE_PREF_SIZE);
-        hudInner.setMaxHeight(Region.USE_PREF_SIZE);
-        Region topLeftHud = hudInner;
+        com.monsterra.ui.overworld.PlayerHud playerHud = new com.monsterra.ui.overworld.PlayerHud(trainerName, heroHead());
+        Region topLeftHud = playerHud;
 
         /* ---------- Top-right quick buttons ---------- */
         Button bagBtn = cornerButton("/media/image/ui/hud_bag.png", "Hành trang", "Hành trang / Hồ sơ lưu");
-        bagBtn.setOnAction(e -> navigator.navigateToContinue());
+        bagBtn.setOnAction(e -> navigator.navigateToBag());
         Button trophyBtn = cornerButton("/media/image/ui/hud_trophy.png", "Bộ sưu tập", "Bộ sưu tập quái thú");
         trophyBtn.setOnAction(e -> navigator.navigateToCollection());
         Button gearBtn = cornerButton("/media/image/ui/hud_gear.png", "Tạm dừng / Cài đặt", "Menu Tạm dừng [ESC]");
@@ -256,6 +231,63 @@ public final class OverworldScreen {
             dialogueBox.setManaged(true);
         };
 
+
+        /* ---------- Starter picker (opened by the professor's dialogue) ---------- */
+        StackPane pickerOverlay = new StackPane();
+        pickerOverlay.getStyleClass().add("gba-menu-overlay");
+        pickerOverlay.setVisible(false);
+        pickerOverlay.setManaged(false);
+        String[][] starterOptions = {
+                {"sp_lototter", "LOTOTTER", "HỆ NƯỚC", "/media/image/monsters/lototter/front.png"},
+                {"sp_embernewt", "EMBERNEWT", "HỆ LỬA", "/media/image/monsters/embernewt/front.png"},
+                {"sp_chameleaf", "CHAMELEAF", "HỆ CỎ", "/media/image/monsters/chameleaf/front.png"}
+        };
+        HBox pickerRow = new HBox(14);
+        pickerRow.setAlignment(Pos.CENTER);
+        for (String[] opt : starterOptions) {
+            Label nm = new Label(opt[1]);
+            nm.getStyleClass().add("rpg-card-title");
+            Label el = new Label(opt[2]);
+            el.getStyleClass().add("body-text");
+            VBox card = new VBox(6, IconFactory.createPixelSprite(opt[3], 0, 0), nm, el);
+            card.setAlignment(Pos.CENTER);
+            Button pick = new Button();
+            pick.setGraphic(card);
+            pick.getStyleClass().add("selectable-card");
+            pick.setOnAction(e -> {
+                try {
+                    navigator.getSessionService().chooseStarter(opt[0]);
+                } catch (RuntimeException ex) {
+                    openDialogue.accept("", ex.getMessage());
+                    return;
+                }
+                pickerOpen[0] = false;
+                pickerOverlay.setVisible(false);
+                pickerOverlay.setManaged(false);
+                playerHud.refresh();
+                openDialogue.accept("GIÁO SƯ", "Giáo sư: Lựa chọn tuyệt vời! " + opt[1] + " (" + opt[2].toLowerCase()
+                        + ") sẽ là người bạn đồng hành đầu tiên của cháu. Hãy chăm sóc nó thật tốt nhé!");
+                Platform.runLater(root::requestFocus);
+            });
+            pickerRow.getChildren().add(pick);
+        }
+        Label pickerTitle = new Label("CHỌN QUÁI THÚ ĐẦU TIÊN CỦA BẠN");
+        pickerTitle.getStyleClass().add("rpg-card-title");
+        VBox pickerInner = new VBox(12, pickerTitle, pickerRow);
+        pickerInner.setAlignment(Pos.CENTER);
+        pickerInner.setPadding(new Insets(18, 22, 18, 22));
+        StackPane pickerWindow = IconFactory.createNineSlicePanel("/media/image/ui/panel_dialog.png", pickerInner, 8, 3);
+        pickerWindow.setMaxWidth(Region.USE_PREF_SIZE);
+        pickerWindow.setMaxHeight(Region.USE_PREF_SIZE);
+        pickerOverlay.getChildren().add(pickerWindow);
+        openPicker[0] = () -> {
+            heldDirs.clear();
+            pickerOpen[0] = true;
+            pickerOverlay.setVisible(true);
+            pickerOverlay.setManaged(true);
+            Platform.runLater(() -> pickerRow.getChildren().get(0).requestFocus());
+        };
+
         /* ---------- Pause menu (handheld start-menu style: white list with a cursor) ---------- */
         StackPane pauseOverlay = new StackPane();
         pauseOverlay.getStyleClass().add("gba-menu-overlay");
@@ -268,14 +300,16 @@ public final class OverworldScreen {
             Platform.runLater(root::requestFocus);
         };
         Button resumeBtn = menuItem("TIẾP TỤC", closePause);
-        Button pauseBagBtn = menuItem("HÀNH TRANG", navigator::navigateToContinue);
+        Button pauseBagBtn = menuItem("ĐỘI HÌNH", navigator::navigateToParty);
+        Button pauseItemsBtn = menuItem("TÚI ĐỒ", navigator::navigateToBag);
         Button pauseCollectionBtn = menuItem("BỘ SƯU TẬP", navigator::navigateToCollection);
+        Button pauseSavesBtn = menuItem("HỒ SƠ LƯU", navigator::navigateToContinue);
         Button pauseSettingsBtn = menuItem("CÀI ĐẶT", navigator::navigateToSettings);
         Button pauseMenuBtn = menuItem("VỀ MENU CHÍNH", navigator::navigateToMainMenu);
         Label slotInfoLabel = new Label(slotTitle);
         slotInfoLabel.getStyleClass().add("gba-menu-meta");
-        VBox pauseInner = new VBox(2, resumeBtn, pauseBagBtn, pauseCollectionBtn, pauseSettingsBtn,
-                pauseMenuBtn, slotInfoLabel);
+        VBox pauseInner = new VBox(2, resumeBtn, pauseBagBtn, pauseItemsBtn, pauseCollectionBtn, pauseSavesBtn,
+                pauseSettingsBtn, pauseMenuBtn, slotInfoLabel);
         pauseInner.setPadding(new Insets(14, 22, 12, 14));
         pauseInner.setFillWidth(true);
         StackPane pauseWindow = IconFactory.createNineSlicePanel("/media/image/ui/panel_dialog.png", pauseInner, 8, 3);
@@ -362,6 +396,12 @@ public final class OverworldScreen {
                 showToast.accept(it.text());
                 return;
             }
+            if ("starter".equals(action) && navigator.getSessionService() != null
+                    && navigator.getSessionService().isStarterPending()) {
+                openDialogue.accept(it.title(), it.text());
+                afterDialogue[0] = openPicker[0];
+                return;
+            }
             openDialogue.accept(it.title(), "starter".equals(action)
                     ? "Giáo sư: Cháu đến rồi! Đây là " + starterName + " (hệ " + starterElement
                     + "), người bạn đồng hành đầu tiên của cháu. Hãy chăm sóc nó thật tốt nhé!"
@@ -371,7 +411,7 @@ public final class OverworldScreen {
             } else if ("item".equals(action)) {
                 hooks.onItemObtained(it.itemId(), it.quantity());
             } else if ("heal".equals(action)) {
-                hpBar.setProgress(1.0);
+                playerHud.refresh();
                 hooks.onHeal();
             } else if ("shop".equals(action)) {
                 afterDialogue[0] = hooks::onOpenShop;
@@ -384,6 +424,9 @@ public final class OverworldScreen {
         /* ---------- Keyboard ---------- */
         root.addEventFilter(KeyEvent.KEY_PRESSED, e -> {
             KeyCode code = e.getCode();
+            if (pickerOpen[0]) {
+                return; // the starter picker handles its own keys (arrows move focus, Enter picks)
+            }
             if (code == KeyCode.ESCAPE) {
                 togglePause.run();
                 e.consume();
@@ -529,17 +572,16 @@ public final class OverworldScreen {
                     interactPrompt.setText(prompt);
                 }
 
+                playerHud.refresh();
                 renderer.render(worldCanvas.getGraphicsContext2D(), viewW, viewH, time, dt,
                         !navigator.isReducedMotion(), alertTimer[0]);
             }
         };
 
-        root.getChildren().addAll(worldCanvas, hudLayer, dialogueBox, pauseOverlay, fade);
+        root.getChildren().addAll(worldCanvas, hudLayer, dialogueBox, pickerOverlay, pauseOverlay, fade);
         root.sceneProperty().addListener((obs, oldScene, newScene) -> {
             if (newScene != null) {
-                if (navigator.getSessionService() != null) {
-                    hpBar.setProgress(navigator.getSessionService().getLeadHealthRatio());
-                }
+                playerHud.refresh();
                 loop.start();
                 Platform.runLater(root::requestFocus);
             } else {

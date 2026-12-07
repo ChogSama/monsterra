@@ -13,6 +13,8 @@ import com.monsterra.domain.model.monster.Type;
 import com.monsterra.application.session.GameSessionUseCase;
 import com.monsterra.ui.component.IconFactory;
 import com.monsterra.ui.component.UiComponents;
+import com.monsterra.ui.board.BattlePlate;
+import com.monsterra.ui.board.LogicalBoard;
 import com.monsterra.ui.navigation.SceneNavigator;
 import javafx.animation.Animation;
 import javafx.animation.KeyFrame;
@@ -221,14 +223,14 @@ public final class BattleScreen {
         // Enemy Stat HUD (Top-Left) — Sleek DS metallic stat plate + dark HP capsule
         Label enemyNameLbl = new Label(enemy.name);
         enemyNameLbl.getStyleClass().add("battle-hud-name");
-        ImageView enemyElemIcon = IconFactory.createPixelSprite(elementIconPath(enemy.element), 18, 18);
+        ImageView enemyElemIcon = IconFactory.createPixelSprite(elementIconPath(enemy.element), 14, 14);
         Label enemyStatusLbl = new Label(enemy.statusLabel);
         enemyStatusLbl.getStyleClass().addAll("battle-type-chip", "pill-neutral");
         enemyStatusLbl.setVisible(!enemy.statusLabel.isBlank());
         enemyStatusLbl.setManaged(!enemy.statusLabel.isBlank());
         Label enemyLvLbl = new Label("Lv." + enemy.level);
         enemyLvLbl.getStyleClass().add("battle-hud-lv");
-        HBox enemyTopRow = new HBox(8, enemyNameLbl, enemyElemIcon, enemyStatusLbl, createSpacer(), enemyLvLbl);
+        HBox enemyTopRow = new HBox(6, enemyNameLbl, enemyElemIcon, enemyStatusLbl, createSpacer(), enemyLvLbl);
         enemyTopRow.setAlignment(Pos.CENTER_LEFT);
 
         double initialEnemyRatio = enemy.maxHp > 0 ? Math.clamp((double) enemy.hp / enemy.maxHp, 0.0, 1.0) : 1.0;
@@ -241,7 +243,7 @@ public final class BattleScreen {
         enemyHpTag.getStyleClass().add("battle-hp-tag");
         HBox enemyCapsuleContent = new HBox(8, enemyHpTag, enemyHpBar);
         enemyCapsuleContent.setAlignment(Pos.CENTER_LEFT);
-        enemyCapsuleContent.setPadding(new Insets(4, 10, 4, 10));
+        enemyCapsuleContent.setPadding(new Insets(3, 8, 3, 8));
         StackPane enemyHpCapsule = IconFactory.createNineSlicePanel(
                 "/media/image/battle/battle_hp_capsule.png", enemyCapsuleContent, 5, 2);
 
@@ -249,11 +251,11 @@ public final class BattleScreen {
         enemyHpNum.getStyleClass().add("battle-hud-hp-num");
         HBox enemyHpNumRow = new HBox(createSpacer(), enemyHpNum);
 
-        VBox enemyHudInner = new VBox(5, enemyTopRow, enemyHpCapsule, enemyHpNumRow);
-        enemyHudInner.setPadding(new Insets(12, 18, 10, 18));
+        VBox enemyHudInner = new VBox(3, enemyTopRow, enemyHpCapsule, enemyHpNumRow);
+        enemyHudInner.setPadding(new Insets(8, 14, 6, 14));
         StackPane enemyHud = IconFactory.createNineSlicePanel("/media/image/battle/battle_stat_plate.png", enemyHudInner, 8, 2);
-        enemyHud.setPrefWidth(346);
-        enemyHud.setMaxWidth(346);
+        enemyHud.setPrefWidth(280);
+        enemyHud.setMaxWidth(280);
         enemyHud.setMaxHeight(Region.USE_PREF_SIZE);
         StackPane.setAlignment(enemyHud, Pos.TOP_LEFT);
         StackPane.setMargin(enemyHud, new Insets(22, 0, 0, 26));
@@ -261,14 +263,14 @@ public final class BattleScreen {
         // Player Stat HUD (Bottom-Right of Battle Stage) — Sleek DS metallic plate + dark HP capsule + EXP
         Label playerNameLbl = new Label(player.name);
         playerNameLbl.getStyleClass().add("battle-hud-name");
-        ImageView playerElemIcon = IconFactory.createPixelSprite(elementIconPath(player.element), 18, 18);
+        ImageView playerElemIcon = IconFactory.createPixelSprite(elementIconPath(player.element), 14, 14);
         Label playerStatusLbl = new Label(player.statusLabel);
         playerStatusLbl.getStyleClass().addAll("battle-type-chip", "pill-neutral");
         playerStatusLbl.setVisible(!player.statusLabel.isBlank());
         playerStatusLbl.setManaged(!player.statusLabel.isBlank());
         Label playerLvLbl = new Label("Lv." + player.level);
         playerLvLbl.getStyleClass().add("battle-hud-lv");
-        HBox playerTopRow = new HBox(8, playerNameLbl, playerElemIcon, playerStatusLbl, createSpacer(), playerLvLbl);
+        HBox playerTopRow = new HBox(6, playerNameLbl, playerElemIcon, playerStatusLbl, createSpacer(), playerLvLbl);
         playerTopRow.setAlignment(Pos.CENTER_LEFT);
 
         double initialPlayerRatio = player.maxHp > 0 ? Math.clamp((double) player.hp / player.maxHp, 0.0, 1.0) : 1.0;
@@ -281,7 +283,7 @@ public final class BattleScreen {
         playerHpTag.getStyleClass().add("battle-hp-tag");
         HBox playerCapsuleContent = new HBox(8, playerHpTag, playerHpBar);
         playerCapsuleContent.setAlignment(Pos.CENTER_LEFT);
-        playerCapsuleContent.setPadding(new Insets(4, 10, 4, 10));
+        playerCapsuleContent.setPadding(new Insets(3, 8, 3, 8));
         StackPane playerHpCapsule = IconFactory.createNineSlicePanel(
                 "/media/image/battle/battle_hp_capsule.png", playerCapsuleContent, 5, 2);
 
@@ -298,16 +300,35 @@ public final class BattleScreen {
         HBox expRow = new HBox(8, expTag, playerExpBar);
         expRow.setAlignment(Pos.CENTER_LEFT);
 
-        VBox playerHudInner = new VBox(4, playerTopRow, playerHpCapsule, playerHpNumRow, expRow);
-        playerHudInner.setPadding(new Insets(12, 18, 10, 18));
+        VBox playerHudInner = new VBox(3, playerTopRow, playerHpCapsule, playerHpNumRow, expRow);
+        playerHudInner.setPadding(new Insets(8, 14, 6, 14));
         StackPane playerHud = IconFactory.createNineSlicePanel("/media/image/battle/battle_stat_plate.png", playerHudInner, 8, 2);
-        playerHud.setPrefWidth(368);
-        playerHud.setMaxWidth(368);
+        playerHud.setPrefWidth(296);
+        playerHud.setMaxWidth(296);
         playerHud.setMaxHeight(Region.USE_PREF_SIZE);
         StackPane.setAlignment(playerHud, Pos.BOTTOM_RIGHT);
         StackPane.setMargin(playerHud, new Insets(0, 26, 18, 0));
 
-        StackPane arenaPane = new StackPane(arenaCanvas, spriteStage, enemyHud, playerHud);
+        // Compact pixel plates (the original UI design) replace the CSS stat plates; the old controls stay
+        // in the scene (hidden) because the fight logic keeps them up to date and the plates mirror them.
+        enemyHud.setVisible(false);
+        enemyHud.setManaged(false);
+        playerHud.setVisible(false);
+        playerHud.setManaged(false);
+        BattlePlate enemyPlate = new BattlePlate(false, () -> enemy.element, () -> enemy.statusLabel);
+        enemyPlate.follow(enemyNameLbl, enemyLvLbl, enemyStatusLbl, enemyHpBar, enemyHpNum);
+        BattlePlate playerPlate = new BattlePlate(true, () -> player.element, () -> player.statusLabel);
+        playerPlate.follow(playerNameLbl, playerLvLbl, playerStatusLbl, playerHpBar, playerHpNum);
+        StackPane.setAlignment(enemyPlate, Pos.TOP_LEFT);
+        StackPane.setMargin(enemyPlate, new Insets(18, 0, 0, 22));
+        StackPane.setAlignment(playerPlate, Pos.BOTTOM_RIGHT);
+        StackPane.setMargin(playerPlate, new Insets(0, 22, 16, 0));
+        javafx.beans.binding.IntegerBinding plateScale = javafx.beans.binding.Bindings.createIntegerBinding(
+                () -> LogicalBoard.fit(root.getWidth(), root.getHeight()), root.widthProperty(), root.heightProperty());
+        enemyPlate.bindScale(plateScale);
+        playerPlate.bindScale(plateScale);
+
+        StackPane arenaPane = new StackPane(arenaCanvas, spriteStage, enemyHud, playerHud, enemyPlate, playerPlate);
         VBox.setVgrow(arenaPane, Priority.ALWAYS);
 
         // Keep arena background & monster pads crisply aligned on resize
@@ -1493,6 +1514,11 @@ public final class BattleScreen {
         if (key.startsWith("sp_")) {
             key = key.substring(3);
         }
+        // Species with their own art folder (all newer species) use it directly.
+        if (BattleScreen.class.getResource("/media/image/monsters/" + key + "/front.png") != null
+                && BattleScreen.class.getResource("/media/image/monsters/" + key + "/back.png") != null) {
+            return key;
+        }
         return switch (key) {
             case "aquafin", "crowkin", "gloomlet", "leafelin", "lunarach", "noctraven",
                  "nyxkit", "pyrodillo", "spindusk", "umbralynx", "wraithlux" -> key;
@@ -1527,6 +1553,9 @@ public final class BattleScreen {
             case FIRE -> "HỆ LỬA";
             case WATER -> "HỆ NƯỚC";
             case GRASS -> "HỆ CỎ";
+            case ELECTRIC -> "HỆ ĐIỆN";
+            case EARTH -> "HỆ ĐẤT";
+            case AIR -> "HỆ GIÓ";
             case LIGHT -> "HỆ ÁNH SÁNG";
             case DARK -> "HỆ BÓNG TỐI";
             case ELECTRIC -> "HỆ ĐIỆN";

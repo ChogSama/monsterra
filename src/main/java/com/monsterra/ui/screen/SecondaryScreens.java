@@ -171,6 +171,8 @@ public final class SecondaryScreens {
             return "/media/image/monsters/leafelin/front.png";
         }
         String lower = speciesId.toLowerCase();
+        String own = "/media/image/monsters/" + (lower.startsWith("sp_") ? lower.substring(3) : lower) + "/front.png";
+        if (SecondaryScreens.class.getResource(own) != null) return own;
         if (lower.contains("aquafin") || lower.contains("tidalon")) return "/media/image/monsters/aquafin/front.png";
         if (lower.contains("pyrodillo") || lower.contains("ignisaur")) return "/media/image/monsters/pyrodillo/front.png";
         if (lower.contains("leafelin") || lower.contains("thornex")) return "/media/image/monsters/leafelin/front.png";
@@ -480,8 +482,8 @@ public final class SecondaryScreens {
             boolean overwrite
     ) {
         Label subtitle = new Label(overwrite
-                ? "Tạo hồ sơ mới để ghi đè " + slotLabel + ": nhập tên Huấn luyện viên và chọn quái thú khởi đầu."
-                : "Khởi tạo hành trình tại " + slotLabel + ": nhập tên Huấn luyện viên và chọn quái thú đồng hành.");
+                ? "Tạo hồ sơ mới để ghi đè " + slotLabel + ": nhập tên Huấn luyện viên. Quái thú đầu tiên sẽ do Giáo sư trao cho bạn trong game."
+                : "Khởi tạo hành trình tại " + slotLabel + ": nhập tên Huấn luyện viên. Bạn sẽ gặp Giáo sư để chọn quái thú đồng hành trong game.");
         subtitle.setWrapText(true);
         subtitle.getStyleClass().add("body-text");
 
@@ -503,12 +505,15 @@ public final class SecondaryScreens {
         nameRow.setAlignment(Pos.CENTER_LEFT);
         nameRow.getStyleClass().add("selectable-card");
 
-        Label feedbackBanner = new Label("Hãy nhập tên Huấn luyện viên và chọn một trong 3 quái thú hệ Nước, hệ Lửa hoặc hệ Cỏ.");
+        Label feedbackBanner = new Label("Hãy nhập tên Huấn luyện viên. Giáo sư đang chờ bạn ở Viện Nghiên Cứu để trao quái thú đầu tiên.");
         feedbackBanner.setWrapText(true);
         feedbackBanner.getStyleClass().addAll("inline-banner", "banner-info");
         feedbackBanner.setMaxWidth(Double.MAX_VALUE);
 
-        AtomicReference<StarterOption> selectedStarterRef = new AtomicReference<>();
+        // the real choice happens in the game, talking to the professor; this is only a placeholder
+        AtomicReference<StarterOption> selectedStarterRef = new AtomicReference<>(new StarterOption(
+                "sp_lototter", "LOTOTTER", "HỆ NƯỚC", "pill-water",
+                "/media/image/monsters/lototter/front.png", 46, 66, 71, 71, ""));
         AtomicReference<VBox> selectedCardRef = new AtomicReference<>();
 
         Button enterGameBtn = createPlaqueActionButton(
@@ -559,8 +564,7 @@ public final class SecondaryScreens {
             enterGameBtn.setDisable(!ready);
             if (ready) {
                 feedbackBanner.getStyleClass().setAll("inline-banner", "banner-success");
-                feedbackBanner.setText("Sẵn sàng! Huấn luyện viên " + trainerName + " đồng hành cùng "
-                        + starter.name + " (" + starter.element + "). Bấm [VÀO GAME]!");
+                feedbackBanner.setText("Sẵn sàng! Huấn luyện viên " + trainerName + ", bấm [VÀO GAME] và đến gặp Giáo sư!");
             } else if (starter != null) {
                 feedbackBanner.getStyleClass().setAll("inline-banner", "banner-info");
                 feedbackBanner.setText("Đã chọn " + starter.name + " (" + starter.element
@@ -570,47 +574,7 @@ public final class SecondaryScreens {
 
         nameField.textProperty().addListener((obs, o, n) -> updateReadiness.run());
 
-        List<StarterOption> starters = List.of(
-                new StarterOption(
-                        "sp_aquafin",
-                        "AQUAFIN",
-                        "HỆ NƯỚC",
-                        "pill-water",
-                        "/media/image/monsters/aquafin/front.png",
-                        50, 46, 50, 48,
-                        "Cá heo nước linh hoạt, kiểm soát dòng chảy và phòng thủ bền bỉ."
-                ),
-                new StarterOption(
-                        "sp_pyrodillo",
-                        "PYRODILLO",
-                        "HỆ LỬA",
-                        "pill-fire",
-                        "/media/image/monsters/pyrodillo/front.png",
-                        48, 56, 54, 42,
-                        "Giáp lửa kiên cố, bùng nổ sát thương nhiệt áp đảo cận chiến."
-                ),
-                new StarterOption(
-                        "sp_leafelin",
-                        "LEAFELIN",
-                        "HỆ CỎ",
-                        "pill-leaf",
-                        "/media/image/monsters/leafelin/front.png",
-                        52, 48, 44, 54,
-                        "Mèo rừng nhanh nhẹn, tự hồi phục ổn định trong rừng sâu."
-                )
-        );
 
-        GridPane grid = new GridPane();
-        grid.setHgap(14);
-        grid.setVgap(14);
-        for (int i = 0; i < 3; i++) {
-            ColumnConstraints col = new ColumnConstraints();
-            col.setPercentWidth(33.33);
-            col.setHgrow(Priority.ALWAYS);
-            grid.getColumnConstraints().add(col);
-            grid.add(createStarterMonsterCard(
-                    starters.get(i), selectedCardRef, selectedStarterRef, updateReadiness, navigator), i, 0);
-        }
 
         Button backBtn = createPlaqueActionButton(
                 "QUAY LẠI",
@@ -629,7 +593,6 @@ public final class SecondaryScreens {
                 IconFactory.createRibbonBanner(overwrite ? "GHI ĐÈ Ô LƯU" : "KHỞI TẠO HÀNH TRÌNH", 300),
                 subtitle,
                 nameRow,
-                grid,
                 feedbackBanner,
                 actionBar
         );

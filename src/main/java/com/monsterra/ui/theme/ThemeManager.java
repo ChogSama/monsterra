@@ -23,7 +23,8 @@ public final class ThemeManager {
 
     private static final List<String> STYLESHEETS = List.of(
             "/ui/css/tokens.css",
-            "/ui/css/app.css"
+            "/ui/css/app.css",
+            "/ui/css/battle.css"
     );
 
     private static boolean fontsLoaded = false;
