@@ -119,7 +119,7 @@ class BundledMapsTest {
         assertEquals(3, chests);
         assertTrue(w.entities().stream().noneMatch(e -> e.kind() == Kind.NPC && e.variant().equals("professor")),
                 "the professor stays inside the lab");
-        assertTrue(w.entities().stream().anyMatch(e -> e.kind() == Kind.NPC && e.variant().equals("trainer")));
+        assertTrue(w.entities().stream().anyMatch(e -> e.kind() == Kind.NPC && e.variant().equals("gymleader")));
         assertTrue(w.entities().stream().anyMatch(e -> e.kind() == Kind.NPC && e.action().equals("shop")));
         assertTrue(w.entities().stream().anyMatch(e -> e.kind() == Kind.PROP && e.action().equals("heal")
                 && e.width() == 3), "fountain");

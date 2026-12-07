@@ -1,0 +1,52 @@
+/* ==========================================================================
+   MONSTERRA — pixel screens (battle, party, bag, shop, summary, evolution, dex)
+   Colours follow ART_SPEC 4.8: frame #384868, accent #6890D0, text #404048 / shadow #D0D0DC.
+   Font sizes are set from code (multiples of the VT323 grid, see LogicalBoard.fontPx).
+   ========================================================================== */
+
+.board-root {
+    -fx-background-color: #181820;
+}
+
+.pt-dark, .pt-light, .pt-blue, .pt-gray, .pt-red, .pt-green, .pt-gold, .pt-disabled {
+    -fx-font-family: "VT323", "JetBrains Mono", "Monospaced";
+    -fx-line-spacing: -2px;
+}
+
+.pt-dark {
+    -fx-text-fill: #404048;
+    -fx-effect: dropshadow(one-pass-box, #D0D0DC, 0, 1.0, 1, 1);
+}
+
+.pt-light {
+    -fx-text-fill: #F8F8F8;
+    -fx-effect: dropshadow(one-pass-box, #404858, 0, 1.0, 1, 1);
+}
+
+.pt-blue {
+    -fx-text-fill: #3858A0;
+    -fx-effect: dropshadow(one-pass-box, #D0D0DC, 0, 1.0, 1, 1);
+}
+
+.pt-gray {
+    -fx-text-fill: #7880A0;
+}
+
+.pt-red {
+    -fx-text-fill: #C03828;
+    -fx-effect: dropshadow(one-pass-box, #E8D0C8, 0, 1.0, 1, 1);
+}
+
+.pt-green {
+    -fx-text-fill: #308840;
+    -fx-effect: dropshadow(one-pass-box, #D0E8D0, 0, 1.0, 1, 1);
+}
+
+.pt-gold {
+    -fx-text-fill: #F8D030;
+    -fx-effect: dropshadow(one-pass-box, #403818, 0, 1.0, 1, 1);
+}
+
+.pt-disabled {
+    -fx-text-fill: #A8A8B8;
+}

@@ -237,7 +237,6 @@ prop log_v 51 30 w=1 h=3 sprite=props/log_v
 npc merchant 56 31 dir=down action=shop title="THƯƠNG NHÂN" text="Thương nhân: Bóng bắt quái, thuốc hồi phục và thảo dược, đủ cả! Xem hàng nhé?"
 prop table 50 28 w=2 h=2 sprite=props/table title="BÀN GỖ" text="Bàn gỗ còn vương vài mẩu bánh mì."
 sign 46 37 title="TRẠM NGHỈ" text="TRẠM NGHỈ — ngồi bên lửa trại để hồi sức. Võ Đài ở phía đông nam."
-npc trainer 56 41 dir=left title="HUẤN LUYỆN VIÊN" text="Huấn luyện viên: Đây là Võ Đài! Khi nào đội hình đủ mạnh, hãy quay lại thách đấu ta."
 sign 49 40 title="VÕ ĐÀI" text="VÕ ĐÀI THUNG LŨNG — chỉ nhận người thách đấu đã có Monstera."
 chest 47 8 item=potion qty=2 title="RƯƠNG GỖ"
 chest 56 8 item=capture_ball qty=3 title="RƯƠNG GỖ"

@@ -1,0 +1,164 @@
+package com.monsterra.ui.screen;
+
+import com.monsterra.domain.model.monster.Species;
+import com.monsterra.ui.session.Dex;
+import com.monsterra.domain.model.monster.Type;
+import com.monsterra.ui.board.LogicalBoard;
+import com.monsterra.ui.board.NinePanel;
+import com.monsterra.ui.board.PixelUi;
+import com.monsterra.ui.board.Sprites;
+import com.monsterra.ui.session.PlayerSession;
+import javafx.scene.Node;
+import javafx.scene.control.Label;
+import javafx.scene.effect.ColorAdjust;
+import javafx.scene.image.ImageView;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyEvent;
+import javafx.scene.layout.Pane;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/** The Dex: every species in the registry, "???" until seen, a silhouette when only seen, full once caught. */
+public final class CollectionScreen {
+    private static final int VISIBLE = 9;
+
+    private final PlayerSession session;
+    private final Runnable onClose;
+    private final LogicalBoard board = new LogicalBoard();
+    private final Pane content = new Pane();
+    private Type filter;
+    private int cursor;
+    private int top;
+
+    private CollectionScreen(PlayerSession session, Runnable onClose) {
+        this.session = session;
+        this.onClose = onClose;
+    }
+
+    public static Node create(PlayerSession session, Runnable onClose) {
+        CollectionScreen s = new CollectionScreen(session, onClose);
+        PixelUi.backdrop(s.board);
+        s.board.pane().getChildren().add(s.content);
+        s.board.setOnKeyPressed(s::onKey);
+        s.board.sceneProperty().addListener((o, a, sc) -> {
+            if (sc != null) {
+                javafx.application.Platform.runLater(s.board::requestFocus);
+            }
+        });
+        s.render();
+        return s.board;
+    }
+
+    private List<Species> entries() {
+        List<Species> out = new ArrayList<>();
+        for (Species sp : Dex.all()) {
+            // a type filter only matches species the player has seen (no spoilers)
+            if (filter == null || (session.hasSeen(sp.getId()) && sp.getTypes().contains(filter))) {
+                out.add(sp);
+            }
+        }
+        return out;
+    }
+
+    private Label label(String t, String style, double x, double y) {
+        return board.pos(board.styled(new Label(t), style), x, y);
+    }
+
+    private Node panel(double x, double y, double w, double h) {
+        NinePanel p = new NinePanel(PixelUi.DIALOG, 8, board.scale());
+        p.prefWidthProperty().bind(board.scale().multiply(w));
+        p.prefHeightProperty().bind(board.scale().multiply(h));
+        p.setMouseTransparent(true);
+        return board.pos(p, x, y);
+    }
+
+    private void render() {
+        content.getChildren().clear();
+        var c = content.getChildren();
+        List<Species> list = entries();
+        cursor = Math.max(0, Math.min(cursor, Math.max(0, list.size() - 1)));
+        if (cursor < top) {
+            top = cursor;
+        } else if (cursor >= top + VISIBLE) {
+            top = cursor - VISIBLE + 1;
+        }
+        c.add(panel(4, 4, 150, 170));
+        c.add(panel(158, 4, 158, 170));
+        for (int i = 0; i < VISIBLE && top + i < list.size(); i++) {
+            Species sp = list.get(top + i);
+            double y = 10 + i * 17;
+            if (top + i == cursor) {
+                c.add(board.pos(board.sprite("/media/image/ui/menu_cursor.png"), 9, y + 4));
+            }
+            boolean seen = session.hasSeen(sp.getId());
+            c.add(label(PixelUi.dex(Dex.number(sp.getId())), "pt-gray", 18, y));
+            c.add(label(seen ? sp.getName().toUpperCase() : "???", seen ? "pt-dark" : "pt-gray", 46, y));
+            if (session.hasCaught(sp.getId())) {
+                c.add(board.pos(board.sprite("/media/image/ui/battle/icon_caught.png"), 136, y + 3));
+            }
+        }
+        // totals
+        long seenCount = Dex.all().stream().filter(s -> session.hasSeen(s.getId())).count();
+        long caughtCount = Dex.all().stream().filter(s -> session.hasCaught(s.getId())).count();
+        c.add(label("ĐÃ THẤY " + seenCount + "   ĐÃ BẮT " + caughtCount, "pt-blue", 8, 178));
+        c.add(label("Lọc: " + (filter == null ? "TẤT CẢ" : Sprites.typeName(filter)) + "  (←→)", "pt-gray", 180, 178));
+        if (list.isEmpty()) {
+            c.add(label("Chưa có loài nào.", "pt-gray", 168, 20));
+            return;
+        }
+        Species sp = list.get(cursor);
+        boolean seen = session.hasSeen(sp.getId());
+        boolean caught = session.hasCaught(sp.getId());
+        ImageView img = board.sprite(Sprites.monster(sp.getId(), "front"));
+        if (!seen) {
+            ColorAdjust dark = new ColorAdjust();
+            dark.setBrightness(-1);
+            img.setEffect(dark);
+            img.setOpacity(0.35);
+        } else if (!caught) {
+            ColorAdjust sil = new ColorAdjust();
+            sil.setBrightness(-0.7);
+            img.setEffect(sil);
+        }
+        c.add(board.pos(img, 190, 10));
+        c.add(label(seen ? sp.getName().toUpperCase() : "???", "pt-blue", 168, 78));
+        c.add(label("#" + PixelUi.dex(Dex.number(sp.getId())), "pt-gray", 280, 78));
+        if (seen) {
+            double x = 168;
+            for (Type t : sp.getTypes()) {
+                c.add(board.pos(Sprites.typeBadge(board, t), x, 92));
+                x += 36;
+            }
+        }
+        Label d = board.styled(new Label(caught ? sp.getDescription()
+                : seen ? "Hãy thu phục để biết thêm về loài này." : "Chưa gặp loài này."), "pt-dark");
+        d.setWrapText(true);
+        d.prefWidthProperty().bind(board.scale().multiply(142));
+        d.maxWidthProperty().bind(board.scale().multiply(142));
+        c.add(board.pos(d, 168, 108));
+        c.add(label("Esc Quay lại", "pt-gray", 250, 190));
+    }
+
+    private void onKey(KeyEvent e) {
+        KeyCode k = e.getCode();
+        List<Species> list = entries();
+        if (PixelUi.isCancel(k)) {
+            onClose.run();
+        } else if ((k == KeyCode.UP || k == KeyCode.W) && cursor > 0) {
+            cursor--;
+        } else if ((k == KeyCode.DOWN || k == KeyCode.S) && cursor + 1 < list.size()) {
+            cursor++;
+        } else if (k == KeyCode.LEFT || k == KeyCode.A || k == KeyCode.RIGHT || k == KeyCode.D) {
+            Type[] all = Type.values();
+            int idx = filter == null ? -1 : filter.ordinal();
+            idx += (k == KeyCode.RIGHT || k == KeyCode.D) ? 1 : -1;
+            filter = idx < 0 ? (k == KeyCode.LEFT || k == KeyCode.A) && filter == null ? null : null
+                    : idx >= all.length ? null : all[idx];
+            cursor = 0;
+            top = 0;
+        }
+        render();
+        e.consume();
+    }
+}
