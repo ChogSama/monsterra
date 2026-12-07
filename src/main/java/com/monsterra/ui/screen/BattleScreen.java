@@ -1558,9 +1558,6 @@ public final class BattleScreen {
             case AIR -> "HỆ GIÓ";
             case LIGHT -> "HỆ ÁNH SÁNG";
             case DARK -> "HỆ BÓNG TỐI";
-            case ELECTRIC -> "HỆ ĐIỆN";
-            case EARTH -> "HỆ ĐẤT";
-            case AIR -> "HỆ GIÓ";
         };
     }
 
