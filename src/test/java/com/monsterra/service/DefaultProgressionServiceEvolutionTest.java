@@ -47,8 +47,9 @@ class DefaultProgressionServiceAscensionTest {
 
     @Test
     void successfulAscensionConsumesResourcesAndRaisesPhaseStats() {
-        Monster monster = new Monster("m-1", species, 20);
-        monster.setCurrentHp(100);
+        Monster monster = new Monster("m-1", species, "Ember", 20, 0,
+                new DefaultProgressionService().statsForLevel(species, 20), List.of());
+        monster.setCurrentHp(20);
         Trainer trainer = new Trainer("t-1", "Ada");
         trainer.getInventory().addItem("fire_stone", 5);
         trainer.addMoney(1_000);

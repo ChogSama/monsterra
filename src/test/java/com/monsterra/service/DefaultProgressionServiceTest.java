@@ -110,21 +110,22 @@ class DefaultProgressionServiceTest {
         service.grantExperience(monster, 100);
         service.processLevelUp(monster);
 
-        Stats expected = new Stats(525, 52, 42, 63, 5, 150);
+        Stats expected = new Stats(16, 7, 6, 7, 5, 150);
         assertEquals(expected, monster.getStats());
         assertEquals(expected, service.statsForLevel(species, 2));
     }
 
     @Test
     void preservesMissingHpWhenMaximumHpGrows() {
-        Monster monster = new Monster("m-1", species, 1);
-        monster.setCurrentHp(40);
+        Monster monster = new Monster("m-1", species, "Testmon", 1, 0, service.statsForLevel(species, 1), List.of());
+        monster.setCurrentHp(5);
 
         service.grantExperience(monster, 100);
         service.processLevelUp(monster);
 
-        assertEquals(465, monster.getCurrentHp());
-        assertEquals(525, monster.getMaxHp());
+        // max HP 13 -> 16: the 8 missing HP stay missing, the 3 new ones are gained
+        assertEquals(8, monster.getCurrentHp());
+        assertEquals(16, monster.getMaxHp());
     }
 
     @Test

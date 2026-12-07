@@ -109,7 +109,7 @@ public class DefaultBattleEngineTest {
         assertEquals(ownedMonster.getStats(), battleMonster.getStats());
         assertEquals(ownedMonster.getSkills().getFirst().getId(), battleMonster.getSkills().getFirst().getId());
         assertNotSame(ownedMonster.getSkills().getFirst(), battleMonster.getSkills().getFirst());
-        assertEquals(battleMonster.getMaxHp(), battleMonster.getCurrentHp());
+        assertEquals(25, battleMonster.getCurrentHp()); // HP carries into the fight, no free heal
         assertEquals(StatusEffect.NONE, battleMonster.getStatusEffect());
 
         battleMonster.takeDamage(10);
@@ -482,7 +482,7 @@ public class DefaultBattleEngineTest {
         assertEquals(0, player.getInventory().getItemCount("master_orb"));
         assertTrue(player.getTeam().containsMonster(wildWeak));
         assertNotSame(battle.getWildMonster(), player.getTeam().findMonsterById(wildWeak.getId()).orElseThrow());
-        assertEquals(1, player.getTeam().findMonsterById(wildWeak.getId()).orElseThrow().getLevel());
+        assertEquals(wildWeak.getLevel(), player.getTeam().findMonsterById(wildWeak.getId()).orElseThrow().getLevel());
         assertFalse(wildWeak.isFainted());
         assertTrue(result.getEvents().stream().anyMatch(e -> e.getEventType().equals(BattleEvent.TYPE_MONSTER_CAPTURED)));
         assertFalse(result.getEvents().stream().anyMatch(e -> e.getEventType().equals(BattleEvent.TYPE_BATTLE_WON)));

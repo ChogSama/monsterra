@@ -36,7 +36,7 @@ public class BattleRulePolicy {
             case SKILL, SWITCH -> true;
             case CATCH -> isCaptureAllowed(battleType);
             case ESCAPE -> isEscapeAllowed(battleType);
-            case ITEM -> false;
+            case ITEM -> true;
         };
     }
 
@@ -58,6 +58,7 @@ public class BattleRulePolicy {
         if (battleType == null || itemType == null) {
             return false;
         }
-        return false;
+        // healing and status-cure items may be used in any battle; capture balls go through CATCH
+        return itemType == ItemType.POTION || itemType == ItemType.STATUS_CURE;
     }
 }

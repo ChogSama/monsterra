@@ -30,7 +30,8 @@ public class DefaultCaptureHandler implements CaptureHandler {
         }
         boolean teamHasSpace = !trainer.getTeam().isFull();
         Monster ownedCapture = new MonsterFactory(new DefaultProgressionService())
-                .createMonster(capturedMonster.getId(), capturedMonster.getSpecies(), capturedMonster.getNickname(), 1);
+                .createMonster(capturedMonster.getId(), capturedMonster.getSpecies(), capturedMonster.getNickname(), capturedMonster.getLevel());
+        ownedCapture.setCurrentHp(capturedMonster.getCurrentHp()); // keeps the level and HP it was caught with
         if (!collectionService.addCapturedMonster(trainer, ownedCapture)) {
             return CapturePlacement.REJECTED;
         }

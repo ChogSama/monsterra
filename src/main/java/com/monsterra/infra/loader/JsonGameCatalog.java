@@ -176,11 +176,6 @@ public class JsonGameCatalog implements GameCatalog {
             if (coreTotal != expectedCoreTotal || stats.getCritRate() != 5.0 || stats.getCritDamage() != 150.0) {
                 throw new GameException("Species '" + sp.id + "' has invalid base Core Stats or CR/CD.");
             }
-            if ((sp.signatureCooldown > 0 && (sp.signatureCooldown < 2 || sp.signatureCooldown > 3))
-                    || (sp.speciesSkillCooldown > 0
-                    && (sp.speciesSkillCooldown < 2 || sp.speciesSkillCooldown > 3))) {
-                throw new GameException("Species '" + sp.id + "' has a skill cooldown outside 2-3 turns.");
-            }
             List<Type> types = new ArrayList<>();
             if (sp.types != null) {
                 for (String t : sp.types) {
@@ -192,7 +187,7 @@ public class JsonGameCatalog implements GameCatalog {
                 throw new GameException("Species has no Type: " + sp.id);
             }
             List<Skill> learnable = new ArrayList<>();
-            int basicPower = speciesType == Type.NORMAL ? 120 : 100;
+            int basicPower = speciesType == Type.NORMAL ? 65 : 55;
             learnable.add(new Skill(
                     "basic_" + sp.id,
                     "Basic Attack",
@@ -219,7 +214,7 @@ public class JsonGameCatalog implements GameCatalog {
             }
             String resolvedSignatureId = signatureId;
             learnable.add(copySkillForSlot(signature, "signature_" + sp.id, SkillSlot.SIGNATURE_SKILL,
-                    sp.signatureCooldown > 0 ? sp.signatureCooldown : 2));
+                    0)); // no skill cooldowns: moves are always usable
 
             List<String> speciesSkillIds = sp.speciesSkillIds;
             if ((speciesSkillIds == null || speciesSkillIds.isEmpty()) && sp.skillIds != null) {
@@ -238,7 +233,7 @@ public class JsonGameCatalog implements GameCatalog {
                     }
                     learnable.add(copySkillForSlot(speciesSkill, "species_" + sp.id + "_" + skillId,
                             SkillSlot.SPECIES_SKILL,
-                            sp.speciesSkillCooldown > 0 ? sp.speciesSkillCooldown : 2));
+                            0));
                 }
             }
             list.add(new Species(

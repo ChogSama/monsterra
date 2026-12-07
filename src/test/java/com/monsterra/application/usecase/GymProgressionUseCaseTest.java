@@ -141,10 +141,16 @@ class GymProgressionUseCaseTest {
     void curatedEnemyTeamsAreBuiltFromCatalogBlueprints() {
         Trainer gymEnemy = useCase.createGymEnemy(catalog.findGymById("gym_verdant").orElseThrow());
         assertEquals("Fern", gymEnemy.getName());
-        assertEquals(2, gymEnemy.getTeam().size());
-        assertEquals("sp_leafelin", gymEnemy.getTeam().getMembers().get(0).getSpecies().getId());
-        assertEquals(7, gymEnemy.getTeam().getMembers().get(0).getLevel());
-        assertEquals(8, gymEnemy.getTeam().getMembers().get(1).getLevel());
+        assertEquals(3, gymEnemy.getTeam().size());
+        assertEquals("sp_hedgemoss", gymEnemy.getTeam().getMembers().get(0).getSpecies().getId());
+        assertEquals(6, gymEnemy.getTeam().getMembers().get(0).getLevel());
+        assertEquals(8, gymEnemy.getTeam().getMembers().get(2).getLevel());
+
+        Trainer nyx = useCase.createGymEnemy(catalog.findGymById("gym_whisper").orElseThrow());
+        assertEquals(6, nyx.getTeam().size());
+        assertTrue(nyx.getTeam().getMembers().stream().allMatch(m -> m.getTypes().stream()
+                .anyMatch(t -> t == com.monsterra.domain.model.monster.Type.DARK
+                        || t == com.monsterra.domain.model.monster.Type.EARTH)));
 
         Trainer bossEnemy = useCase.createBossEnemy(catalog.findBossById("boss_valley_warden").orElseThrow());
         assertEquals("Valley Warden", bossEnemy.getName());

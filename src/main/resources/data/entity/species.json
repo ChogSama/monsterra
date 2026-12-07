@@ -4,7 +4,7 @@
       "id": "sk_tackle",
       "name": "Tackle",
       "type": "NORMAL",
-      "power": 120,
+      "power": 65,
       "accuracy": 100,
       "description": "A sturdy full-body charge attack."
     },
@@ -12,7 +12,7 @@
       "id": "sk_quick_dash",
       "name": "Quick Dash",
       "type": "NORMAL",
-      "power": 100,
+      "power": 55,
       "accuracy": 100,
       "description": "A rapid dash strikes the target with precise force."
     },
@@ -20,29 +20,43 @@
       "id": "sk_ember_spark",
       "name": "Ember Spark",
       "type": "FIRE",
-      "power": 120,
+      "power": 65,
       "accuracy": 100,
       "description": "Launches hot cinders at the target.",
       "effects": [
-        { "category": "STATUS_CONDITION", "modifier": "BURN", "target": "ENEMY", "chance": 20, "value": 0, "duration": 2 }
+        {
+          "category": "STATUS_CONDITION",
+          "modifier": "BURN",
+          "target": "ENEMY",
+          "chance": 20,
+          "value": 0,
+          "duration": 2
+        }
       ]
     },
     {
       "id": "sk_flame_burst",
       "name": "Flame Burst",
       "type": "FIRE",
-      "power": 150,
+      "power": 80,
       "accuracy": 95,
       "description": "Engulfs the foe in a searing burst of flame.",
       "effects": [
-        { "category": "STATUS_CONDITION", "modifier": "BURN", "target": "ENEMY", "chance": 25, "value": 0, "duration": 2 }
+        {
+          "category": "STATUS_CONDITION",
+          "modifier": "BURN",
+          "target": "ENEMY",
+          "chance": 25,
+          "value": 0,
+          "duration": 2
+        }
       ]
     },
     {
       "id": "sk_aqua_jet",
       "name": "Aqua Jet",
       "type": "WATER",
-      "power": 120,
+      "power": 65,
       "accuracy": 100,
       "description": "Lunges forward wrapped in rushing water."
     },
@@ -50,18 +64,24 @@
       "id": "sk_tidal_pulse",
       "name": "Tidal Pulse",
       "type": "WATER",
-      "power": 150,
+      "power": 80,
       "accuracy": 95,
       "description": "Fires a pressurized wave of water.",
       "effects": [
-        { "category": "STATUS_CONDITION", "modifier": "STUN", "target": "ENEMY", "chance": 20, "duration": 1 }
+        {
+          "category": "STATUS_CONDITION",
+          "modifier": "STUN",
+          "target": "ENEMY",
+          "chance": 20,
+          "duration": 1
+        }
       ]
     },
     {
       "id": "sk_leaf_cut",
       "name": "Leaf Cut",
       "type": "GRASS",
-      "power": 120,
+      "power": 65,
       "accuracy": 100,
       "description": "Slashes the opponent with razor-sharp leaves."
     },
@@ -69,29 +89,42 @@
       "id": "sk_thorn_whip",
       "name": "Thorn Whip",
       "type": "GRASS",
-      "power": 150,
+      "power": 80,
       "accuracy": 95,
       "description": "Strikes hard with thorny vines.",
       "effects": [
-        { "category": "STATUS_CONDITION", "modifier": "POISON", "target": "ENEMY", "chance": 30, "value": 0, "duration": 3 }
+        {
+          "category": "STATUS_CONDITION",
+          "modifier": "POISON",
+          "target": "ENEMY",
+          "chance": 30,
+          "value": 0,
+          "duration": 3
+        }
       ]
     },
     {
       "id": "sk_volt_fang",
       "name": "Volt Fang",
       "type": "DARK",
-      "power": 130,
+      "power": 70,
       "accuracy": 95,
       "description": "Bites with electrified fangs.",
       "effects": [
-        { "category": "STATUS_CONDITION", "modifier": "STUN", "target": "ENEMY", "chance": 20, "duration": 1 }
+        {
+          "category": "STATUS_CONDITION",
+          "modifier": "STUN",
+          "target": "ENEMY",
+          "chance": 20,
+          "duration": 1
+        }
       ]
     },
     {
       "id": "sk_stone_slam",
       "name": "Stone Slam",
       "type": "NORMAL",
-      "power": 130,
+      "power": 70,
       "accuracy": 95,
       "description": "Crashes down with heavy rock armor."
     },
@@ -99,37 +132,171 @@
       "id": "sk_gale_wing",
       "name": "Gale Wing",
       "type": "NORMAL",
-      "power": 130,
+      "power": 70,
       "accuracy": 100,
       "description": "Whips up a slicing gust of wind.",
       "effects": [
-        { "category": "STAT_BUFF", "modifier": "SPD", "target": "SELF", "chance": 100, "value": 15, "duration": 2 }
+        {
+          "category": "STAT_BUFF",
+          "modifier": "SPD",
+          "target": "SELF",
+          "chance": 100,
+          "value": 15,
+          "duration": 2
+        }
       ]
     },
     {
       "id": "sk_radiant_beam",
       "name": "Radiant Beam",
       "type": "LIGHT",
-      "power": 130,
+      "power": 70,
       "accuracy": 100,
       "description": "Fires a focused beam of pure light.",
       "effects": [
-        { "category": "STATUS_CONDITION", "modifier": "SILENCE", "target": "ENEMY", "chance": 20, "duration": 2 }
+        {
+          "category": "STATUS_CONDITION",
+          "modifier": "SILENCE",
+          "target": "ENEMY",
+          "chance": 20,
+          "duration": 2
+        }
       ]
     },
     {
       "id": "sk_shadow_claw",
       "name": "Shadow Claw",
       "type": "DARK",
-      "power": 130,
+      "power": 70,
       "accuracy": 95,
       "description": "Slashes with condensed dark energy.",
       "effects": [
-        { "category": "STATUS_CONDITION", "modifier": "STUN", "target": "ENEMY", "chance": 15, "duration": 1 }
+        {
+          "category": "STATUS_CONDITION",
+          "modifier": "STUN",
+          "target": "ENEMY",
+          "chance": 15,
+          "duration": 1
+        }
       ]
+    },
+    {
+      "id": "sk_fire_heavy",
+      "name": "Fire Storm",
+      "type": "FIRE",
+      "power": 80,
+      "accuracy": 85,
+      "description": "Đòn mạnh hệ FIRE."
+    },
+    {
+      "id": "sk_water_heavy",
+      "name": "Tidal Wave",
+      "type": "WATER",
+      "power": 80,
+      "accuracy": 85,
+      "description": "Đòn mạnh hệ WATER."
+    },
+    {
+      "id": "sk_grass_heavy",
+      "name": "Petal Storm",
+      "type": "GRASS",
+      "power": 80,
+      "accuracy": 85,
+      "description": "Đòn mạnh hệ GRASS."
+    },
+    {
+      "id": "sk_electric_heavy",
+      "name": "Thunder Strike",
+      "type": "ELECTRIC",
+      "power": 80,
+      "accuracy": 85,
+      "description": "Đòn mạnh hệ ELECTRIC."
+    },
+    {
+      "id": "sk_earth_heavy",
+      "name": "Earthquake",
+      "type": "EARTH",
+      "power": 80,
+      "accuracy": 85,
+      "description": "Đòn mạnh hệ EARTH."
+    },
+    {
+      "id": "sk_air_heavy",
+      "name": "Whirlwind",
+      "type": "AIR",
+      "power": 80,
+      "accuracy": 85,
+      "description": "Đòn mạnh hệ AIR."
+    },
+    {
+      "id": "sk_light_heavy",
+      "name": "Holy Light",
+      "type": "LIGHT",
+      "power": 80,
+      "accuracy": 85,
+      "description": "Đòn mạnh hệ LIGHT."
+    },
+    {
+      "id": "sk_dark_heavy",
+      "name": "Midnight Veil",
+      "type": "DARK",
+      "power": 80,
+      "accuracy": 85,
+      "description": "Đòn mạnh hệ DARK."
+    },
+    {
+      "id": "sk_static_zap",
+      "name": "Static Zap",
+      "type": "ELECTRIC",
+      "power": 65,
+      "accuracy": 100,
+      "description": "A quick jolt of static electricity."
+    },
+    {
+      "id": "sk_thunder_bolt",
+      "name": "Thunder Bolt",
+      "type": "ELECTRIC",
+      "power": 80,
+      "accuracy": 95,
+      "description": "A heavy bolt of lightning."
+    },
+    {
+      "id": "sk_pebble_shot",
+      "name": "Pebble Shot",
+      "type": "EARTH",
+      "power": 65,
+      "accuracy": 100,
+      "description": "Hurls a volley of pebbles."
+    },
+    {
+      "id": "sk_quake_crush",
+      "name": "Quake Crush",
+      "type": "EARTH",
+      "power": 80,
+      "accuracy": 95,
+      "description": "Crushes the foe with a shaking stomp."
+    },
+    {
+      "id": "sk_glimmer",
+      "name": "Glimmer",
+      "type": "LIGHT",
+      "power": 65,
+      "accuracy": 100,
+      "description": "A dazzling flash of light."
+    },
+    {
+      "id": "sk_sun_burst",
+      "name": "Sun Burst",
+      "type": "LIGHT",
+      "power": 80,
+      "accuracy": 95,
+      "description": "Bursts of sunlight burn the foe."
     }
   ],
   "starterSpeciesIds": [
+    "sp_lototter",
+    "sp_embernewt",
+    "sp_chameleaf",
     "sp_aquafin",
     "sp_pyrodillo",
     "sp_leafelin"
@@ -138,184 +305,1919 @@
     {
       "id": "sp_aquafin",
       "name": "AQUAFIN",
-      "types": ["WATER"],
+      "types": [
+        "WATER"
+      ],
       "tier": "COMMON",
-      "baseStats": { "maxHp": 95, "attack": 64, "defense": 75, "speed": 66, "critRate": 5, "critDamage": 150 },
+      "baseStats": {
+        "maxHp": 95,
+        "attack": 64,
+        "defense": 75,
+        "speed": 66,
+        "critRate": 5,
+        "critDamage": 150
+      },
       "signatureSkillId": "sk_tidal_pulse",
-      "speciesSkillIds": ["sk_tackle", "sk_quick_dash"],
-      "signatureCooldown": 3,
-      "speciesSkillCooldown": 2,
-      "skillIds": ["sk_tackle", "sk_aqua_jet", "sk_tidal_pulse", "sk_quick_dash"],
+      "speciesSkillIds": [
+        "sk_tackle",
+        "sk_quick_dash"
+      ],
+      "signatureCooldown": 0,
+      "speciesSkillCooldown": 0,
+      "skillIds": [
+        "sk_tackle",
+        "sk_aqua_jet",
+        "sk_tidal_pulse",
+        "sk_quick_dash"
+      ],
       "description": "Agile water fin-drake that controls currents and defends steadily."
     },
     {
       "id": "sp_tidalon",
       "name": "TIDALON",
-      "types": ["WATER"],
+      "types": [
+        "WATER"
+      ],
       "tier": "COMMON",
-      "baseStats": { "maxHp": 97, "attack": 66, "defense": 75, "speed": 62, "critRate": 5, "critDamage": 150 },
+      "baseStats": {
+        "maxHp": 97,
+        "attack": 66,
+        "defense": 75,
+        "speed": 62,
+        "critRate": 5,
+        "critDamage": 150
+      },
       "signatureSkillId": "sk_tidal_pulse",
-      "speciesSkillIds": ["sk_tackle", "sk_quick_dash"],
-      "signatureCooldown": 3,
-      "speciesSkillCooldown": 2,
-      "skillIds": ["sk_tackle", "sk_aqua_jet", "sk_tidal_pulse", "sk_radiant_beam"],
+      "speciesSkillIds": [
+        "sk_tackle",
+        "sk_quick_dash"
+      ],
+      "signatureCooldown": 0,
+      "speciesSkillCooldown": 0,
+      "skillIds": [
+        "sk_tackle",
+        "sk_aqua_jet",
+        "sk_tidal_pulse",
+        "sk_radiant_beam"
+      ],
       "description": "A noble sea guardian commanding surging coastal tides."
     },
     {
       "id": "sp_pyrodillo",
       "name": "PYRODILLO",
-      "types": ["FIRE"],
+      "types": [
+        "FIRE"
+      ],
       "tier": "COMMON",
-      "baseStats": { "maxHp": 90, "attack": 76, "defense": 74, "speed": 60, "critRate": 5, "critDamage": 150 },
+      "baseStats": {
+        "maxHp": 90,
+        "attack": 76,
+        "defense": 74,
+        "speed": 60,
+        "critRate": 5,
+        "critDamage": 150
+      },
       "signatureSkillId": "sk_flame_burst",
-      "speciesSkillIds": ["sk_tackle", "sk_quick_dash"],
-      "signatureCooldown": 3,
-      "speciesSkillCooldown": 2,
-      "skillIds": ["sk_tackle", "sk_ember_spark", "sk_flame_burst", "sk_stone_slam"],
+      "speciesSkillIds": [
+        "sk_tackle",
+        "sk_quick_dash"
+      ],
+      "signatureCooldown": 0,
+      "speciesSkillCooldown": 0,
+      "skillIds": [
+        "sk_tackle",
+        "sk_ember_spark",
+        "sk_flame_burst",
+        "sk_stone_slam"
+      ],
       "description": "Armored fire pangolin unleashing searing heat in close combat."
     },
     {
       "id": "sp_ignisaur",
       "name": "IGNISAUR",
-      "types": ["FIRE"],
+      "types": [
+        "FIRE"
+      ],
       "tier": "COMMON",
-      "baseStats": { "maxHp": 93, "attack": 75, "defense": 63, "speed": 69, "critRate": 5, "critDamage": 150 },
+      "baseStats": {
+        "maxHp": 93,
+        "attack": 75,
+        "defense": 63,
+        "speed": 69,
+        "critRate": 5,
+        "critDamage": 150
+      },
       "signatureSkillId": "sk_flame_burst",
-      "speciesSkillIds": ["sk_stone_slam"],
-      "signatureCooldown": 3,
-      "speciesSkillCooldown": 2,
-      "skillIds": ["sk_tackle", "sk_ember_spark", "sk_flame_burst", "sk_stone_slam"],
+      "speciesSkillIds": [
+        "sk_stone_slam"
+      ],
+      "signatureCooldown": 0,
+      "speciesSkillCooldown": 0,
+      "skillIds": [
+        "sk_tackle",
+        "sk_ember_spark",
+        "sk_flame_burst",
+        "sk_stone_slam"
+      ],
       "description": "An armored volcanic drake whose footsteps shake the earth."
     },
     {
       "id": "sp_leafelin",
       "name": "LEAFELIN",
-      "types": ["GRASS"],
+      "types": [
+        "GRASS"
+      ],
       "tier": "COMMON",
-      "baseStats": { "maxHp": 95, "attack": 67, "defense": 62, "speed": 76, "critRate": 5, "critDamage": 150 },
+      "baseStats": {
+        "maxHp": 95,
+        "attack": 67,
+        "defense": 62,
+        "speed": 76,
+        "critRate": 5,
+        "critDamage": 150
+      },
       "signatureSkillId": "sk_thorn_whip",
-      "speciesSkillIds": ["sk_tackle", "sk_quick_dash"],
-      "signatureCooldown": 3,
-      "speciesSkillCooldown": 2,
-      "skillIds": ["sk_tackle", "sk_leaf_cut", "sk_thorn_whip", "sk_quick_dash"],
+      "speciesSkillIds": [
+        "sk_tackle",
+        "sk_quick_dash"
+      ],
+      "signatureCooldown": 0,
+      "speciesSkillCooldown": 0,
+      "skillIds": [
+        "sk_tackle",
+        "sk_leaf_cut",
+        "sk_thorn_whip",
+        "sk_quick_dash"
+      ],
       "description": "Swift forest lynx that weaves razor leaves through the canopy."
     },
     {
       "id": "sp_thornex",
       "name": "THORNEX",
-      "types": ["GRASS"],
+      "types": [
+        "GRASS"
+      ],
       "tier": "COMMON",
-      "baseStats": { "maxHp": 92, "attack": 69, "defense": 69, "speed": 70, "critRate": 5, "critDamage": 150 },
+      "baseStats": {
+        "maxHp": 92,
+        "attack": 69,
+        "defense": 69,
+        "speed": 70,
+        "critRate": 5,
+        "critDamage": 150
+      },
       "signatureSkillId": "sk_thorn_whip",
-      "speciesSkillIds": ["sk_gale_wing"],
-      "signatureCooldown": 3,
-      "speciesSkillCooldown": 2,
-      "skillIds": ["sk_tackle", "sk_leaf_cut", "sk_thorn_whip", "sk_gale_wing"],
+      "speciesSkillIds": [
+        "sk_gale_wing"
+      ],
+      "signatureCooldown": 0,
+      "speciesSkillCooldown": 0,
+      "skillIds": [
+        "sk_tackle",
+        "sk_leaf_cut",
+        "sk_thorn_whip",
+        "sk_gale_wing"
+      ],
       "description": "A swift woodland guardian crowned with emerald blades."
     },
     {
       "id": "sp_crowkin",
       "name": "CROWKIN",
-      "types": ["DARK"],
+      "types": [
+        "DARK"
+      ],
       "tier": "COMMON",
-      "baseStats": { "maxHp": 81, "attack": 69, "defense": 56, "speed": 94, "critRate": 5, "critDamage": 150 },
+      "baseStats": {
+        "maxHp": 81,
+        "attack": 69,
+        "defense": 56,
+        "speed": 94,
+        "critRate": 5,
+        "critDamage": 150
+      },
       "signatureSkillId": "sk_shadow_claw",
-      "speciesSkillIds": ["sk_quick_dash"],
-      "signatureCooldown": 2,
-      "speciesSkillCooldown": 2,
-      "skillIds": ["sk_quick_dash", "sk_gale_wing", "sk_shadow_claw"],
+      "speciesSkillIds": [
+        "sk_quick_dash"
+      ],
+      "signatureCooldown": 0,
+      "speciesSkillCooldown": 0,
+      "skillIds": [
+        "sk_quick_dash",
+        "sk_gale_wing",
+        "sk_shadow_claw"
+      ],
       "description": "A keen valley corvid that swoops down from sunlit treetops."
     },
     {
       "id": "sp_noctraven",
       "name": "NOCTRAVEN",
-      "types": ["DARK"],
+      "types": [
+        "DARK"
+      ],
       "tier": "COMMON",
-      "baseStats": { "maxHp": 84, "attack": 71, "defense": 57, "speed": 88, "critRate": 5, "critDamage": 150 },
+      "baseStats": {
+        "maxHp": 84,
+        "attack": 71,
+        "defense": 57,
+        "speed": 88,
+        "critRate": 5,
+        "critDamage": 150
+      },
       "signatureSkillId": "sk_shadow_claw",
-      "speciesSkillIds": ["sk_quick_dash"],
-      "signatureCooldown": 2,
-      "speciesSkillCooldown": 2,
-      "skillIds": ["sk_quick_dash", "sk_gale_wing", "sk_shadow_claw"],
+      "speciesSkillIds": [
+        "sk_quick_dash"
+      ],
+      "signatureCooldown": 0,
+      "speciesSkillCooldown": 0,
+      "skillIds": [
+        "sk_quick_dash",
+        "sk_gale_wing",
+        "sk_shadow_claw"
+      ],
       "description": "A dusk-winged sentinel ruling the mountain cliffs."
     },
     {
       "id": "sp_gloomlet",
       "name": "GLOOMLET",
-      "types": ["GRASS"],
+      "types": [
+        "DARK"
+      ],
       "tier": "COMMON",
-      "baseStats": { "maxHp": 97, "attack": 67, "defense": 72, "speed": 64, "critRate": 5, "critDamage": 150 },
-      "signatureSkillId": "sk_thorn_whip",
-      "speciesSkillIds": ["sk_tackle", "sk_quick_dash"],
-      "signatureCooldown": 3,
-      "speciesSkillCooldown": 2,
-      "skillIds": ["sk_tackle", "sk_leaf_cut", "sk_shadow_claw"],
+      "baseStats": {
+        "maxHp": 97,
+        "attack": 67,
+        "defense": 72,
+        "speed": 64,
+        "critRate": 5,
+        "critDamage": 150
+      },
+      "signatureSkillId": "sk_shadow_claw",
+      "speciesSkillIds": [
+        "sk_tackle",
+        "sk_quick_dash"
+      ],
+      "signatureCooldown": 0,
+      "speciesSkillCooldown": 0,
+      "skillIds": [
+        "sk_tackle",
+        "sk_quick_dash",
+        "sk_shadow_claw"
+      ],
       "description": "A mossy forest sprite found in deep tall grass."
     },
     {
       "id": "sp_nyxkit",
       "name": "NYXKIT",
-      "types": ["DARK"],
+      "types": [
+        "DARK"
+      ],
       "tier": "COMMON",
-      "baseStats": { "maxHp": 83, "attack": 71, "defense": 56, "speed": 90, "critRate": 5, "critDamage": 150 },
+      "baseStats": {
+        "maxHp": 83,
+        "attack": 71,
+        "defense": 56,
+        "speed": 90,
+        "critRate": 5,
+        "critDamage": 150
+      },
       "signatureSkillId": "sk_shadow_claw",
-      "speciesSkillIds": ["sk_quick_dash"],
-      "signatureCooldown": 2,
-      "speciesSkillCooldown": 2,
-      "skillIds": ["sk_quick_dash", "sk_volt_fang", "sk_shadow_claw"],
+      "speciesSkillIds": [
+        "sk_quick_dash"
+      ],
+      "signatureCooldown": 0,
+      "speciesSkillCooldown": 0,
+      "skillIds": [
+        "sk_quick_dash",
+        "sk_volt_fang",
+        "sk_shadow_claw"
+      ],
       "description": "A spark-furred shadow cub darting through twilight trails."
     },
     {
       "id": "sp_umbralynx",
       "name": "UMBRALYNX",
-      "types": ["DARK"],
+      "types": [
+        "DARK"
+      ],
       "tier": "COMMON",
-      "baseStats": { "maxHp": 84, "attack": 73, "defense": 58, "speed": 85, "critRate": 5, "critDamage": 150 },
+      "baseStats": {
+        "maxHp": 84,
+        "attack": 73,
+        "defense": 58,
+        "speed": 85,
+        "critRate": 5,
+        "critDamage": 150
+      },
       "signatureSkillId": "sk_shadow_claw",
-      "speciesSkillIds": ["sk_quick_dash"],
-      "signatureCooldown": 2,
-      "speciesSkillCooldown": 2,
-      "skillIds": ["sk_quick_dash", "sk_volt_fang", "sk_shadow_claw"],
+      "speciesSkillIds": [
+        "sk_quick_dash"
+      ],
+      "signatureCooldown": 0,
+      "speciesSkillCooldown": 0,
+      "skillIds": [
+        "sk_quick_dash",
+        "sk_volt_fang",
+        "sk_shadow_claw"
+      ],
       "description": "A lightning-fast panther cloaked in static shadows."
     },
     {
       "id": "sp_lunarach",
       "name": "LUNARACH",
-      "types": ["DARK"],
+      "types": [
+        "DARK"
+      ],
       "tier": "COMMON",
-      "baseStats": { "maxHp": 90, "attack": 71, "defense": 76, "speed": 63, "critRate": 5, "critDamage": 150 },
+      "baseStats": {
+        "maxHp": 90,
+        "attack": 71,
+        "defense": 76,
+        "speed": 63,
+        "critRate": 5,
+        "critDamage": 150
+      },
       "signatureSkillId": "sk_shadow_claw",
-      "speciesSkillIds": ["sk_tackle", "sk_stone_slam"],
-      "signatureCooldown": 2,
-      "speciesSkillCooldown": 2,
-      "skillIds": ["sk_tackle", "sk_stone_slam", "sk_shadow_claw"],
+      "speciesSkillIds": [
+        "sk_tackle",
+        "sk_stone_slam"
+      ],
+      "signatureCooldown": 0,
+      "speciesSkillCooldown": 0,
+      "skillIds": [
+        "sk_tackle",
+        "sk_stone_slam",
+        "sk_shadow_claw"
+      ],
       "description": "A cavern-dwelling arachnid whose carapace gleams like moonstone."
     },
     {
       "id": "sp_spindusk",
       "name": "SPINDUSK",
-      "types": ["NORMAL"],
+      "types": [
+        "DARK"
+      ],
       "tier": "COMMON",
-      "baseStats": { "maxHp": 88, "attack": 69, "defense": 74, "speed": 69, "critRate": 5, "critDamage": 150 },
-      "signatureSkillId": "sk_stone_slam",
-      "speciesSkillIds": ["sk_tackle", "sk_quick_dash"],
-      "signatureCooldown": 2,
-      "speciesSkillCooldown": 2,
-      "skillIds": ["sk_tackle", "sk_stone_slam", "sk_volt_fang"],
+      "baseStats": {
+        "maxHp": 88,
+        "attack": 69,
+        "defense": 74,
+        "speed": 69,
+        "critRate": 5,
+        "critDamage": 150
+      },
+      "signatureSkillId": "sk_shadow_claw",
+      "speciesSkillIds": [
+        "sk_tackle",
+        "sk_quick_dash"
+      ],
+      "signatureCooldown": 0,
+      "speciesSkillCooldown": 0,
+      "skillIds": [
+        "sk_tackle",
+        "sk_quick_dash",
+        "sk_shadow_claw"
+      ],
       "description": "A crystal spinneret monster nesting inside glowing caves."
     },
     {
       "id": "sp_wraithlux",
       "name": "WRAITHLUX",
-      "types": ["LIGHT"],
+      "types": [
+        "LIGHT"
+      ],
       "tier": "COMMON",
-      "baseStats": { "maxHp": 88, "attack": 69, "defense": 63, "speed": 80, "critRate": 5, "critDamage": 150 },
+      "baseStats": {
+        "maxHp": 88,
+        "attack": 69,
+        "defense": 63,
+        "speed": 80,
+        "critRate": 5,
+        "critDamage": 150
+      },
       "signatureSkillId": "sk_radiant_beam",
-      "speciesSkillIds": ["sk_quick_dash"],
-      "signatureCooldown": 2,
-      "speciesSkillCooldown": 2,
-      "skillIds": ["sk_radiant_beam", "sk_shadow_claw", "sk_quick_dash"],
+      "speciesSkillIds": [
+        "sk_quick_dash"
+      ],
+      "signatureCooldown": 0,
+      "speciesSkillCooldown": 0,
+      "skillIds": [
+        "sk_radiant_beam",
+        "sk_shadow_claw",
+        "sk_quick_dash"
+      ],
       "description": "An ancient spirit of balanced light and shadow guarding the ruins."
+    },
+    {
+      "id": "sp_wispurr",
+      "name": "WISPURR",
+      "types": [
+        "DARK"
+      ],
+      "tier": "COMMON",
+      "baseStats": {
+        "maxHp": 83,
+        "attack": 71,
+        "defense": 64,
+        "speed": 82,
+        "critRate": 5,
+        "critDamage": 150
+      },
+      "signatureSkillId": "sk_dark_heavy",
+      "speciesSkillIds": [
+        "sk_quick_dash"
+      ],
+      "signatureCooldown": 0,
+      "speciesSkillCooldown": 0,
+      "skillIds": [
+        "sk_quick_dash",
+        "sk_dark_heavy"
+      ],
+      "description": "Mèo con tím đen tuyền, mắt tím phát sáng, chóp đuôi tan thành làn khói mờ ảo."
+    },
+    {
+      "id": "sp_umbrapanth",
+      "name": "UMBRAPANTH",
+      "types": [
+        "DARK"
+      ],
+      "tier": "ELITE",
+      "baseStats": {
+        "maxHp": 99,
+        "attack": 86,
+        "defense": 78,
+        "speed": 97,
+        "critRate": 5,
+        "critDamage": 150
+      },
+      "signatureSkillId": "sk_dark_heavy",
+      "speciesSkillIds": [
+        "sk_quick_dash"
+      ],
+      "signatureCooldown": 0,
+      "speciesSkillCooldown": 0,
+      "skillIds": [
+        "sk_quick_dash",
+        "sk_dark_heavy"
+      ],
+      "description": "Báo đen thanh thoát, lông tím thẫm, hoa văn xoáy phát sáng bên hông, đuôi dài hóa khói."
+    },
+    {
+      "id": "sp_hoodwisp",
+      "name": "HOODWISP",
+      "types": [
+        "DARK"
+      ],
+      "tier": "COMMON",
+      "baseStats": {
+        "maxHp": 84,
+        "attack": 71,
+        "defense": 71,
+        "speed": 74,
+        "critRate": 5,
+        "critDamage": 150
+      },
+      "signatureSkillId": "sk_dark_heavy",
+      "speciesSkillIds": [
+        "sk_quick_dash"
+      ],
+      "signatureCooldown": 0,
+      "speciesSkillCooldown": 0,
+      "skillIds": [
+        "sk_quick_dash",
+        "sk_dark_heavy"
+      ],
+      "description": "Bóng ma nhỏ mặc áo choàng trùm đầu màu tím, tay xách đèn lồng ánh sáng tím huyền bí."
+    },
+    {
+      "id": "sp_gloomwraith",
+      "name": "GLOOMWRAITH",
+      "types": [
+        "DARK"
+      ],
+      "tier": "ELITE",
+      "baseStats": {
+        "maxHp": 99,
+        "attack": 89,
+        "defense": 84,
+        "speed": 88,
+        "critRate": 5,
+        "critDamage": 150
+      },
+      "signatureSkillId": "sk_dark_heavy",
+      "speciesSkillIds": [
+        "sk_tackle"
+      ],
+      "signatureCooldown": 0,
+      "speciesSkillCooldown": 0,
+      "skillIds": [
+        "sk_tackle",
+        "sk_dark_heavy"
+      ],
+      "description": "Tử thần áo choàng đen rách rưới lơ lửng, mắt tím sắc lạnh, hai đèn lồng ma trơi bay hai bên."
+    },
+    {
+      "id": "sp_lunamite",
+      "name": "LUNAMITE",
+      "types": [
+        "DARK"
+      ],
+      "tier": "COMMON",
+      "baseStats": {
+        "maxHp": 91,
+        "attack": 68,
+        "defense": 72,
+        "speed": 69,
+        "critRate": 5,
+        "critDamage": 150
+      },
+      "signatureSkillId": "sk_dark_heavy",
+      "speciesSkillIds": [
+        "sk_quick_dash"
+      ],
+      "signatureCooldown": 0,
+      "speciesSkillCooldown": 0,
+      "skillIds": [
+        "sk_quick_dash",
+        "sk_dark_heavy"
+      ],
+      "description": "Nhện nhỏ tròn trịa tím sẫm, mắt đỏ, dấu trăng lưỡi liềm đỏ rực trên lưng."
+    },
+    {
+      "id": "sp_eclipsarach",
+      "name": "ECLIPSARACH",
+      "types": [
+        "DARK"
+      ],
+      "tier": "ELITE",
+      "baseStats": {
+        "maxHp": 109,
+        "attack": 85,
+        "defense": 86,
+        "speed": 80,
+        "critRate": 5,
+        "critDamage": 150
+      },
+      "signatureSkillId": "sk_dark_heavy",
+      "speciesSkillIds": [
+        "sk_tackle"
+      ],
+      "signatureCooldown": 0,
+      "speciesSkillCooldown": 0,
+      "skillIds": [
+        "sk_tackle",
+        "sk_dark_heavy"
+      ],
+      "description": "Nhện độc khổng lồ nhiều mắt đỏ, vằn đỏ dọc chân và biểu tượng nhật thực đỏ thẫm trên bụng."
+    },
+    {
+      "id": "sp_crowlet",
+      "name": "CROWLET",
+      "types": [
+        "DARK"
+      ],
+      "tier": "COMMON",
+      "baseStats": {
+        "maxHp": 84,
+        "attack": 71,
+        "defense": 64,
+        "speed": 81,
+        "critRate": 5,
+        "critDamage": 150
+      },
+      "signatureSkillId": "sk_dark_heavy",
+      "speciesSkillIds": [
+        "sk_quick_dash"
+      ],
+      "signatureCooldown": 0,
+      "speciesSkillCooldown": 0,
+      "skillIds": [
+        "sk_quick_dash",
+        "sk_dark_heavy"
+      ],
+      "description": "Chim quạ non mũm mĩm đen ánh tím, mắt đỏ tròn và chỏm lông đuôi nhỏ."
+    },
+    {
+      "id": "sp_dreadraven",
+      "name": "DREADRAVEN",
+      "types": [
+        "DARK"
+      ],
+      "tier": "ELITE",
+      "baseStats": {
+        "maxHp": 99,
+        "attack": 82,
+        "defense": 76,
+        "speed": 103,
+        "critRate": 5,
+        "critDamage": 150
+      },
+      "signatureSkillId": "sk_dark_heavy",
+      "speciesSkillIds": [
+        "sk_quick_dash"
+      ],
+      "signatureCooldown": 0,
+      "speciesSkillCooldown": 0,
+      "skillIds": [
+        "sk_quick_dash",
+        "sk_dark_heavy"
+      ],
+      "description": "Quạ bóng đêm sải rộng đôi cánh sắc bén, lông cổ xù dày, ánh mắt đỏ rực đầy uy hiếp."
+    },
+    {
+      "id": "sp_armarol",
+      "name": "ARMAROL",
+      "types": [
+        "EARTH"
+      ],
+      "tier": "COMMON",
+      "baseStats": {
+        "maxHp": 95,
+        "attack": 65,
+        "defense": 75,
+        "speed": 65,
+        "critRate": 5,
+        "critDamage": 150
+      },
+      "signatureSkillId": "sk_pebble_shot",
+      "speciesSkillIds": [
+        "sk_quick_dash"
+      ],
+      "signatureCooldown": 0,
+      "speciesSkillCooldown": 0,
+      "skillIds": [
+        "sk_quick_dash",
+        "sk_pebble_shot"
+      ],
+      "description": "Tatu nhỏ màu cam đất, lưng phủ mai chia đốt tròn trịa, mắt đen to và móng vuốt ngắn."
+    },
+    {
+      "id": "sp_crystadillo",
+      "name": "CRYSTADILLO",
+      "types": [
+        "EARTH"
+      ],
+      "tier": "ELITE",
+      "baseStats": {
+        "maxHp": 118,
+        "attack": 80,
+        "defense": 93,
+        "speed": 69,
+        "critRate": 5,
+        "critDamage": 150
+      },
+      "signatureSkillId": "sk_quake_crush",
+      "speciesSkillIds": [
+        "sk_tackle"
+      ],
+      "signatureCooldown": 0,
+      "speciesSkillCooldown": 0,
+      "skillIds": [
+        "sk_quick_dash",
+        "sk_quake_crush"
+      ],
+      "description": "Tatu lớn vạm vỡ, mai nâu xám cứng cáp, mọc đầy gai tinh thể pha lê vàng cam trên lưng và tứ chi."
+    },
+    {
+      "id": "sp_scaraball",
+      "name": "SCARABALL",
+      "types": [
+        "EARTH"
+      ],
+      "tier": "COMMON",
+      "baseStats": {
+        "maxHp": 91,
+        "attack": 68,
+        "defense": 72,
+        "speed": 69,
+        "critRate": 5,
+        "critDamage": 150
+      },
+      "signatureSkillId": "sk_earth_heavy",
+      "speciesSkillIds": [
+        "sk_quick_dash"
+      ],
+      "signatureCooldown": 0,
+      "speciesSkillCooldown": 0,
+      "skillIds": [
+        "sk_quick_dash",
+        "sk_earth_heavy"
+      ],
+      "description": "Bọ cánh cứng vàng nâu nhỏ, luôn ôm và đẩy viên cầu đất lớn gần bằng cơ thể."
+    },
+    {
+      "id": "sp_pharaobug",
+      "name": "PHARAOBUG",
+      "types": [
+        "EARTH"
+      ],
+      "tier": "ELITE",
+      "baseStats": {
+        "maxHp": 104,
+        "attack": 88,
+        "defense": 90,
+        "speed": 78,
+        "critRate": 5,
+        "critDamage": 150
+      },
+      "signatureSkillId": "sk_pebble_shot",
+      "speciesSkillIds": [
+        "sk_tackle"
+      ],
+      "signatureCooldown": 0,
+      "speciesSkillCooldown": 0,
+      "skillIds": [
+        "sk_quick_dash",
+        "sk_pebble_shot"
+      ],
+      "description": "Bọ hung đứng thẳng như hộ vệ Ai Cập, giáp đồng hoa văn xanh ngọc, vương miện mặt trời và hai khiên lớn."
+    },
+    {
+      "id": "sp_terratort",
+      "name": "TERRATORT",
+      "types": [
+        "EARTH"
+      ],
+      "tier": "COMMON",
+      "baseStats": {
+        "maxHp": 100,
+        "attack": 61,
+        "defense": 78,
+        "speed": 61,
+        "critRate": 5,
+        "critDamage": 150
+      },
+      "signatureSkillId": "sk_quake_crush",
+      "speciesSkillIds": [
+        "sk_quick_dash"
+      ],
+      "signatureCooldown": 0,
+      "speciesSkillCooldown": 0,
+      "skillIds": [
+        "sk_quick_dash",
+        "sk_quake_crush"
+      ],
+      "description": "Rùa cạn nhỏ nâu cam, mai vòm chia mảng lục giác đều và vẻ ngoài hiền lành."
+    },
+    {
+      "id": "sp_cragtortoise",
+      "name": "CRAGTORTOISE",
+      "types": [
+        "EARTH"
+      ],
+      "tier": "ELITE",
+      "baseStats": {
+        "maxHp": 123,
+        "attack": 76,
+        "defense": 99,
+        "speed": 62,
+        "critRate": 5,
+        "critDamage": 150
+      },
+      "signatureSkillId": "sk_earth_heavy",
+      "speciesSkillIds": [
+        "sk_tackle"
+      ],
+      "signatureCooldown": 0,
+      "speciesSkillCooldown": 0,
+      "skillIds": [
+        "sk_quick_dash",
+        "sk_earth_heavy"
+      ],
+      "description": "Rùa khổng lồ, mai gồ ghề như vách núi, trên đỉnh nhô mỏm đá xen cụm tinh thể vàng rực."
+    },
+    {
+      "id": "sp_claykin",
+      "name": "CLAYKIN",
+      "types": [
+        "EARTH"
+      ],
+      "tier": "COMMON",
+      "baseStats": {
+        "maxHp": 92,
+        "attack": 68,
+        "defense": 70,
+        "speed": 70,
+        "critRate": 5,
+        "critDamage": 150
+      },
+      "signatureSkillId": "sk_pebble_shot",
+      "speciesSkillIds": [
+        "sk_quick_dash"
+      ],
+      "signatureCooldown": 0,
+      "speciesSkillCooldown": 0,
+      "skillIds": [
+        "sk_quick_dash",
+        "sk_pebble_shot"
+      ],
+      "description": "Hình nhân đất sét nâu đỏ, đầu tròn, mắt phát sáng vàng cam và hoa văn cổ khắc chìm."
+    },
+    {
+      "id": "sp_runegolem",
+      "name": "RUNEGOLEM",
+      "types": [
+        "EARTH"
+      ],
+      "tier": "ELITE",
+      "baseStats": {
+        "maxHp": 117,
+        "attack": 85,
+        "defense": 92,
+        "speed": 66,
+        "critRate": 5,
+        "critDamage": 150
+      },
+      "signatureSkillId": "sk_quake_crush",
+      "speciesSkillIds": [
+        "sk_tackle"
+      ],
+      "signatureCooldown": 0,
+      "speciesSkillCooldown": 0,
+      "skillIds": [
+        "sk_quick_dash",
+        "sk_quake_crush"
+      ],
+      "description": "Người khổng lồ ghép từ khối đá xám nâu, mắt rực lửa, khắc ký tự cổ ngữ phát sáng cam."
+    },
+    {
+      "id": "sp_sparkit",
+      "name": "SPARKIT",
+      "types": [
+        "ELECTRIC"
+      ],
+      "tier": "COMMON",
+      "baseStats": {
+        "maxHp": 87,
+        "attack": 69,
+        "defense": 64,
+        "speed": 80,
+        "critRate": 5,
+        "critDamage": 150
+      },
+      "signatureSkillId": "sk_static_zap",
+      "speciesSkillIds": [
+        "sk_quick_dash"
+      ],
+      "signatureCooldown": 0,
+      "speciesSkillCooldown": 0,
+      "skillIds": [
+        "sk_quick_dash",
+        "sk_static_zap"
+      ],
+      "description": "Mèo nhỏ mũm mĩm lông xanh dương, mặt và bụng vàng, trán có vệt tia sét, đuôi bông xù xanh ngọc."
+    },
+    {
+      "id": "sp_voltynx",
+      "name": "VOLTYNX",
+      "types": [
+        "ELECTRIC"
+      ],
+      "tier": "ELITE",
+      "baseStats": {
+        "maxHp": 99,
+        "attack": 86,
+        "defense": 75,
+        "speed": 100,
+        "critRate": 5,
+        "critDamage": 150
+      },
+      "signatureSkillId": "sk_thunder_bolt",
+      "speciesSkillIds": [
+        "sk_quick_dash"
+      ],
+      "signatureCooldown": 0,
+      "speciesSkillCooldown": 0,
+      "skillIds": [
+        "sk_quick_dash",
+        "sk_thunder_bolt"
+      ],
+      "description": "Linh miêu thanh thoát, bờm lông nhọn xanh ngọc rực sáng, đuôi dài chóp hình mũi tên sét."
+    },
+    {
+      "id": "sp_joltwyrm",
+      "name": "JOLTWYRM",
+      "types": [
+        "ELECTRIC"
+      ],
+      "tier": "COMMON",
+      "baseStats": {
+        "maxHp": 89,
+        "attack": 71,
+        "defense": 67,
+        "speed": 73,
+        "critRate": 5,
+        "critDamage": 150
+      },
+      "signatureSkillId": "sk_electric_heavy",
+      "speciesSkillIds": [
+        "sk_quick_dash"
+      ],
+      "signatureCooldown": 0,
+      "speciesSkillCooldown": 0,
+      "skillIds": [
+        "sk_quick_dash",
+        "sk_electric_heavy"
+      ],
+      "description": "Rồng rắn nhỏ da vàng tươi, cặp sừng xanh ngọc ngắn, hai má có chấm tròn phát sáng."
+    },
+    {
+      "id": "sp_leviavolt",
+      "name": "LEVIAVOLT",
+      "types": [
+        "ELECTRIC"
+      ],
+      "tier": "ELITE",
+      "baseStats": {
+        "maxHp": 105,
+        "attack": 88,
+        "defense": 83,
+        "speed": 84,
+        "critRate": 5,
+        "critDamage": 150
+      },
+      "signatureSkillId": "sk_static_zap",
+      "speciesSkillIds": [
+        "sk_tackle"
+      ],
+      "signatureCooldown": 0,
+      "speciesSkillCooldown": 0,
+      "skillIds": [
+        "sk_quick_dash",
+        "sk_static_zap"
+      ],
+      "description": "Rồng biển thân dài uốn khúc, vảy xanh navy, bụng vàng kim, vương miện sừng nhọn liền dải vây lưng."
+    },
+    {
+      "id": "sp_sparkfly",
+      "name": "SPARKFLY",
+      "types": [
+        "ELECTRIC"
+      ],
+      "tier": "COMMON",
+      "baseStats": {
+        "maxHp": 85,
+        "attack": 69,
+        "defense": 65,
+        "speed": 81,
+        "critRate": 5,
+        "critDamage": 150
+      },
+      "signatureSkillId": "sk_thunder_bolt",
+      "speciesSkillIds": [
+        "sk_quick_dash"
+      ],
+      "signatureCooldown": 0,
+      "speciesSkillCooldown": 0,
+      "skillIds": [
+        "sk_quick_dash",
+        "sk_thunder_bolt"
+      ],
+      "description": "Bọ đom đóm tròn vàng chanh, mắt to xanh ngọc, hai cánh nhỏ phát sáng xanh lơ."
+    },
+    {
+      "id": "sp_voltgon",
+      "name": "VOLTGON",
+      "types": [
+        "ELECTRIC"
+      ],
+      "tier": "ELITE",
+      "baseStats": {
+        "maxHp": 97,
+        "attack": 84,
+        "defense": 75,
+        "speed": 104,
+        "critRate": 5,
+        "critDamage": 150
+      },
+      "signatureSkillId": "sk_electric_heavy",
+      "speciesSkillIds": [
+        "sk_quick_dash"
+      ],
+      "signatureCooldown": 0,
+      "speciesSkillCooldown": 0,
+      "skillIds": [
+        "sk_quick_dash",
+        "sk_electric_heavy"
+      ],
+      "description": "Chuồn chuồn lớn xanh nõn chuối, mắt kép xanh ngọc, bốn cánh hình tia sét ziczac."
+    },
+    {
+      "id": "sp_zapbat",
+      "name": "ZAPBAT",
+      "types": [
+        "ELECTRIC"
+      ],
+      "tier": "COMMON",
+      "baseStats": {
+        "maxHp": 85,
+        "attack": 68,
+        "defense": 65,
+        "speed": 82,
+        "critRate": 5,
+        "critDamage": 150
+      },
+      "signatureSkillId": "sk_static_zap",
+      "speciesSkillIds": [
+        "sk_quick_dash"
+      ],
+      "signatureCooldown": 0,
+      "speciesSkillCooldown": 0,
+      "skillIds": [
+        "sk_quick_dash",
+        "sk_static_zap"
+      ],
+      "description": "Dơi nhỏ màu tím nhạt, tai to lòng tai vàng, quanh người lách tách tia lửa điện."
+    },
+    {
+      "id": "sp_noctivolt",
+      "name": "NOCTIVOLT",
+      "types": [
+        "ELECTRIC"
+      ],
+      "tier": "ELITE",
+      "baseStats": {
+        "maxHp": 101,
+        "attack": 85,
+        "defense": 78,
+        "speed": 96,
+        "critRate": 5,
+        "critDamage": 150
+      },
+      "signatureSkillId": "sk_thunder_bolt",
+      "speciesSkillIds": [
+        "sk_quick_dash"
+      ],
+      "signatureCooldown": 0,
+      "speciesSkillCooldown": 0,
+      "skillIds": [
+        "sk_quick_dash",
+        "sk_thunder_bolt"
+      ],
+      "description": "Dơi lớn lông đen tuyền, tai dài lòng tai vàng kim, cánh rộng với vân tia sét vàng."
+    },
+    {
+      "id": "sp_ashlet",
+      "name": "ASHLET",
+      "types": [
+        "FIRE"
+      ],
+      "tier": "COMMON",
+      "baseStats": {
+        "maxHp": 90,
+        "attack": 70,
+        "defense": 67,
+        "speed": 73,
+        "critRate": 5,
+        "critDamage": 150
+      },
+      "signatureSkillId": "sk_fire_heavy",
+      "speciesSkillIds": [
+        "sk_quick_dash"
+      ],
+      "signatureCooldown": 0,
+      "speciesSkillCooldown": 0,
+      "skillIds": [
+        "sk_quick_dash",
+        "sk_fire_heavy"
+      ],
+      "description": "Cú nhỏ tròn trịa, lông xù xám tro, hai chùm lông trên đầu bốc lửa cam."
+    },
+    {
+      "id": "sp_pyrehawk",
+      "name": "PYREHAWK",
+      "types": [
+        "FIRE"
+      ],
+      "tier": "ELITE",
+      "baseStats": {
+        "maxHp": 104,
+        "attack": 86,
+        "defense": 76,
+        "speed": 94,
+        "critRate": 5,
+        "critDamage": 150
+      },
+      "signatureSkillId": "sk_fire_heavy",
+      "speciesSkillIds": [
+        "sk_quick_dash"
+      ],
+      "signatureCooldown": 0,
+      "speciesSkillCooldown": 0,
+      "skillIds": [
+        "sk_quick_dash",
+        "sk_fire_heavy"
+      ],
+      "description": "Chim săn mồi sải cánh rộng, lông đỏ rực, mào lửa bùng trên đỉnh đầu."
+    },
+    {
+      "id": "sp_scorchling",
+      "name": "SCORCHLING",
+      "types": [
+        "FIRE"
+      ],
+      "tier": "COMMON",
+      "baseStats": {
+        "maxHp": 89,
+        "attack": 73,
+        "defense": 68,
+        "speed": 70,
+        "critRate": 5,
+        "critDamage": 150
+      },
+      "signatureSkillId": "sk_fire_heavy",
+      "speciesSkillIds": [
+        "sk_tackle"
+      ],
+      "signatureCooldown": 0,
+      "speciesSkillCooldown": 0,
+      "skillIds": [
+        "sk_tackle",
+        "sk_fire_heavy"
+      ],
+      "description": "Bọ cạp nhỏ màu cam tươi, lưng có vằn đen, chóp đuôi bùng một ngọn lửa."
+    },
+    {
+      "id": "sp_magmorpion",
+      "name": "MAGMORPION",
+      "types": [
+        "FIRE"
+      ],
+      "tier": "ELITE",
+      "baseStats": {
+        "maxHp": 109,
+        "attack": 91,
+        "defense": 86,
+        "speed": 74,
+        "critRate": 5,
+        "critDamage": 150
+      },
+      "signatureSkillId": "sk_fire_heavy",
+      "speciesSkillIds": [
+        "sk_tackle"
+      ],
+      "signatureCooldown": 0,
+      "speciesSkillCooldown": 0,
+      "skillIds": [
+        "sk_tackle",
+        "sk_fire_heavy"
+      ],
+      "description": "Bọ cạp khổng lồ giáp đỏ sẫm pha đen, càng nặng nề, đuôi cháy lửa lớn."
+    },
+    {
+      "id": "sp_sootlamb",
+      "name": "SOOTLAMB",
+      "types": [
+        "FIRE"
+      ],
+      "tier": "COMMON",
+      "baseStats": {
+        "maxHp": 97,
+        "attack": 70,
+        "defense": 71,
+        "speed": 62,
+        "critRate": 5,
+        "critDamage": 150
+      },
+      "signatureSkillId": "sk_fire_heavy",
+      "speciesSkillIds": [
+        "sk_tackle"
+      ],
+      "signatureCooldown": 0,
+      "speciesSkillCooldown": 0,
+      "skillIds": [
+        "sk_tackle",
+        "sk_fire_heavy"
+      ],
+      "description": "Cừu nhỏ lông đen tuyền, đôi sừng ngắn, đuôi là một ngọn lửa bập bùng."
+    },
+    {
+      "id": "sp_igniram",
+      "name": "IGNIRAM",
+      "types": [
+        "FIRE"
+      ],
+      "tier": "ELITE",
+      "baseStats": {
+        "maxHp": 115,
+        "attack": 89,
+        "defense": 84,
+        "speed": 72,
+        "critRate": 5,
+        "critDamage": 150
+      },
+      "signatureSkillId": "sk_fire_heavy",
+      "speciesSkillIds": [
+        "sk_tackle"
+      ],
+      "signatureCooldown": 0,
+      "speciesSkillCooldown": 0,
+      "skillIds": [
+        "sk_tackle",
+        "sk_fire_heavy"
+      ],
+      "description": "Cừu đực vạm vỡ, bờm đỏ cam rực, cặp sừng lớn, lửa cháy ở đuôi và bốn cổ chân."
+    },
+    {
+      "id": "sp_embernewt",
+      "name": "EMBERNEWT",
+      "types": [
+        "FIRE"
+      ],
+      "tier": "COMMON",
+      "baseStats": {
+        "maxHp": 85,
+        "attack": 71,
+        "defense": 65,
+        "speed": 79,
+        "critRate": 5,
+        "critDamage": 150
+      },
+      "signatureSkillId": "sk_fire_heavy",
+      "speciesSkillIds": [
+        "sk_quick_dash"
+      ],
+      "signatureCooldown": 0,
+      "speciesSkillCooldown": 0,
+      "skillIds": [
+        "sk_quick_dash",
+        "sk_fire_heavy"
+      ],
+      "description": "Kỳ nhông nhỏ da đỏ nâu, bụng vàng kem, hàng gai lửa dọc sống lưng."
+    },
+    {
+      "id": "sp_blazeguana",
+      "name": "BLAZEGUANA",
+      "types": [
+        "FIRE"
+      ],
+      "tier": "ELITE",
+      "baseStats": {
+        "maxHp": 103,
+        "attack": 92,
+        "defense": 83,
+        "speed": 82,
+        "critRate": 5,
+        "critDamage": 150
+      },
+      "signatureSkillId": "sk_fire_heavy",
+      "speciesSkillIds": [
+        "sk_tackle"
+      ],
+      "signatureCooldown": 0,
+      "speciesSkillCooldown": 0,
+      "skillIds": [
+        "sk_tackle",
+        "sk_fire_heavy"
+      ],
+      "description": "Thằn lằn cơ bắp da đỏ sẫm, cặp sừng cong, dải lửa chạy từ lưng tới chóp đuôi."
+    },
+    {
+      "id": "sp_chameleaf",
+      "name": "CHAMELEAF",
+      "types": [
+        "GRASS"
+      ],
+      "tier": "COMMON",
+      "baseStats": {
+        "maxHp": 86,
+        "attack": 69,
+        "defense": 68,
+        "speed": 77,
+        "critRate": 5,
+        "critDamage": 150
+      },
+      "signatureSkillId": "sk_grass_heavy",
+      "speciesSkillIds": [
+        "sk_quick_dash"
+      ],
+      "signatureCooldown": 0,
+      "speciesSkillCooldown": 0,
+      "skillIds": [
+        "sk_quick_dash",
+        "sk_grass_heavy"
+      ],
+      "description": "Tắc kè nhỏ xanh lá non, một chiếc lá úp trên đầu, mắt tròn to, chóp đuôi xòe hai lá mầm."
+    },
+    {
+      "id": "sp_floraleon",
+      "name": "FLORALEON",
+      "types": [
+        "GRASS"
+      ],
+      "tier": "ELITE",
+      "baseStats": {
+        "maxHp": 104,
+        "attack": 85,
+        "defense": 83,
+        "speed": 88,
+        "critRate": 5,
+        "critDamage": 150
+      },
+      "signatureSkillId": "sk_grass_heavy",
+      "speciesSkillIds": [
+        "sk_quick_dash"
+      ],
+      "signatureCooldown": 0,
+      "speciesSkillCooldown": 0,
+      "skillIds": [
+        "sk_quick_dash",
+        "sk_grass_heavy"
+      ],
+      "description": "Tắc kè đứng vạm vỡ, đuôi cuộn tròn, hoa dâm bụt hồng quanh cổ và tán lá xẻ lớn sau lưng."
+    },
+    {
+      "id": "sp_shroomini",
+      "name": "SHROOMINI",
+      "types": [
+        "GRASS"
+      ],
+      "tier": "COMMON",
+      "baseStats": {
+        "maxHp": 94,
+        "attack": 67,
+        "defense": 74,
+        "speed": 65,
+        "critRate": 5,
+        "critDamage": 150
+      },
+      "signatureSkillId": "sk_grass_heavy",
+      "speciesSkillIds": [
+        "sk_tackle"
+      ],
+      "signatureCooldown": 0,
+      "speciesSkillCooldown": 0,
+      "skillIds": [
+        "sk_tackle",
+        "sk_grass_heavy"
+      ],
+      "description": "Sinh vật nấm nhỏ đáng yêu, mũ xanh đậm điểm đốm sáng, thân xanh nhạt, cụm lá nhỏ sau lưng."
+    },
+    {
+      "id": "sp_elderspore",
+      "name": "ELDERSPORE",
+      "types": [
+        "GRASS"
+      ],
+      "tier": "ELITE",
+      "baseStats": {
+        "maxHp": 117,
+        "attack": 80,
+        "defense": 97,
+        "speed": 66,
+        "critRate": 5,
+        "critDamage": 150
+      },
+      "signatureSkillId": "sk_grass_heavy",
+      "speciesSkillIds": [
+        "sk_tackle"
+      ],
+      "signatureCooldown": 0,
+      "speciesSkillCooldown": 0,
+      "skillIds": [
+        "sk_tackle",
+        "sk_grass_heavy"
+      ],
+      "description": "Pháp sư nấm khổng lồ, râu lá rậm rạp, tay như cành cây cầm hai chiếc đèn lồng ánh lục."
+    },
+    {
+      "id": "sp_caterleaf",
+      "name": "CATERLEAF",
+      "types": [
+        "GRASS"
+      ],
+      "tier": "COMMON",
+      "baseStats": {
+        "maxHp": 90,
+        "attack": 67,
+        "defense": 67,
+        "speed": 76,
+        "critRate": 5,
+        "critDamage": 150
+      },
+      "signatureSkillId": "sk_grass_heavy",
+      "speciesSkillIds": [
+        "sk_quick_dash"
+      ],
+      "signatureCooldown": 0,
+      "speciesSkillCooldown": 0,
+      "skillIds": [
+        "sk_quick_dash",
+        "sk_grass_heavy"
+      ],
+      "description": "Sâu xanh mướt mũm mĩm, râu hình chiếc lá trên đầu và hai lá nhỏ vểnh ở đuôi."
+    },
+    {
+      "id": "sp_sylphmoth",
+      "name": "SYLPHMOTH",
+      "types": [
+        "GRASS"
+      ],
+      "tier": "ELITE",
+      "baseStats": {
+        "maxHp": 99,
+        "attack": 81,
+        "defense": 81,
+        "speed": 99,
+        "critRate": 5,
+        "critDamage": 150
+      },
+      "signatureSkillId": "sk_grass_heavy",
+      "speciesSkillIds": [
+        "sk_quick_dash"
+      ],
+      "signatureCooldown": 0,
+      "speciesSkillCooldown": 0,
+      "skillIds": [
+        "sk_quick_dash",
+        "sk_grass_heavy"
+      ],
+      "description": "Bướm rừng thanh thoát, lông cổ màu kem, râu lông vũ, cánh lớn có gân lá ánh vàng."
+    },
+    {
+      "id": "sp_hedgemoss",
+      "name": "HEDGEMOSS",
+      "types": [
+        "GRASS"
+      ],
+      "tier": "COMMON",
+      "baseStats": {
+        "maxHp": 95,
+        "attack": 66,
+        "defense": 74,
+        "speed": 65,
+        "critRate": 5,
+        "critDamage": 150
+      },
+      "signatureSkillId": "sk_grass_heavy",
+      "speciesSkillIds": [
+        "sk_tackle"
+      ],
+      "signatureCooldown": 0,
+      "speciesSkillCooldown": 0,
+      "skillIds": [
+        "sk_tackle",
+        "sk_grass_heavy"
+      ],
+      "description": "Nhím nhỏ xanh bạc hà, lưng phủ bụi cỏ xanh rì điểm vài nụ hoa hồng nhạt."
+    },
+    {
+      "id": "sp_bramblestag",
+      "name": "BRAMBLESTAG",
+      "types": [
+        "GRASS"
+      ],
+      "tier": "ELITE",
+      "baseStats": {
+        "maxHp": 120,
+        "attack": 81,
+        "defense": 84,
+        "speed": 75,
+        "critRate": 5,
+        "critDamage": 150
+      },
+      "signatureSkillId": "sk_grass_heavy",
+      "speciesSkillIds": [
+        "sk_tackle"
+      ],
+      "signatureCooldown": 0,
+      "speciesSkillCooldown": 0,
+      "skillIds": [
+        "sk_tackle",
+        "sk_grass_heavy"
+      ],
+      "description": "Mãnh thú nâu đất đội cặp gạc gỗ lớn, cõng cả khu rừng nhỏ với hoa đỏ, quả mọng và gai gỗ."
+    },
+    {
+      "id": "sp_lumifawn",
+      "name": "LUMIFAWN",
+      "types": [
+        "LIGHT"
+      ],
+      "tier": "COMMON",
+      "baseStats": {
+        "maxHp": 86,
+        "attack": 69,
+        "defense": 69,
+        "speed": 76,
+        "critRate": 5,
+        "critDamage": 150
+      },
+      "signatureSkillId": "sk_glimmer",
+      "speciesSkillIds": [
+        "sk_quick_dash"
+      ],
+      "signatureCooldown": 0,
+      "speciesSkillCooldown": 0,
+      "skillIds": [
+        "sk_quick_dash",
+        "sk_glimmer"
+      ],
+      "description": "Hươu con vàng kem nhạt, đốm sáng trên lưng, viên pha lê vàng lơ lửng trên đầu."
+    },
+    {
+      "id": "sp_aetherstag",
+      "name": "AETHERSTAG",
+      "types": [
+        "LIGHT"
+      ],
+      "tier": "ELITE",
+      "baseStats": {
+        "maxHp": 102,
+        "attack": 83,
+        "defense": 82,
+        "speed": 93,
+        "critRate": 5,
+        "critDamage": 150
+      },
+      "signatureSkillId": "sk_sun_burst",
+      "speciesSkillIds": [
+        "sk_quick_dash"
+      ],
+      "signatureCooldown": 0,
+      "speciesSkillCooldown": 0,
+      "skillIds": [
+        "sk_quick_dash",
+        "sk_sun_burst"
+      ],
+      "description": "Thần lộc lông trắng muốt, cặp sừng vàng nhánh lớn, cánh thiên thần và các tinh thể đa sắc bay quanh."
+    },
+    {
+      "id": "sp_stargel",
+      "name": "STARGEL",
+      "types": [
+        "LIGHT"
+      ],
+      "tier": "COMMON",
+      "baseStats": {
+        "maxHp": 89,
+        "attack": 68,
+        "defense": 69,
+        "speed": 74,
+        "critRate": 5,
+        "critDamage": 150
+      },
+      "signatureSkillId": "sk_light_heavy",
+      "speciesSkillIds": [
+        "sk_quick_dash"
+      ],
+      "signatureCooldown": 0,
+      "speciesSkillCooldown": 0,
+      "skillIds": [
+        "sk_quick_dash",
+        "sk_light_heavy"
+      ],
+      "description": "Sứa nhỏ trong suốt ánh xanh pastel, chóp dù điểm vàng, đầu xúc tu gắn những ngôi sao nhỏ phát sáng."
+    },
+    {
+      "id": "sp_seraphjell",
+      "name": "SERAPHJELL",
+      "types": [
+        "LIGHT"
+      ],
+      "tier": "ELITE",
+      "baseStats": {
+        "maxHp": 105,
+        "attack": 81,
+        "defense": 89,
+        "speed": 85,
+        "critRate": 5,
+        "critDamage": 150
+      },
+      "signatureSkillId": "sk_glimmer",
+      "speciesSkillIds": [
+        "sk_quick_dash"
+      ],
+      "signatureCooldown": 0,
+      "speciesSkillCooldown": 0,
+      "skillIds": [
+        "sk_quick_dash",
+        "sk_glimmer"
+      ],
+      "description": "Sứa ánh sáng đội hào quang vàng, dù chạm viền vàng, đôi cánh nhỏ hai bên và xúc tu đính sao lấp lánh."
+    },
+    {
+      "id": "sp_solcub",
+      "name": "SOLCUB",
+      "types": [
+        "LIGHT"
+      ],
+      "tier": "COMMON",
+      "baseStats": {
+        "maxHp": 92,
+        "attack": 68,
+        "defense": 66,
+        "speed": 74,
+        "critRate": 5,
+        "critDamage": 150
+      },
+      "signatureSkillId": "sk_sun_burst",
+      "speciesSkillIds": [
+        "sk_quick_dash"
+      ],
+      "signatureCooldown": 0,
+      "speciesSkillCooldown": 0,
+      "skillIds": [
+        "sk_quick_dash",
+        "sk_sun_burst"
+      ],
+      "description": "Sư tử con lông vàng nhạt, chỏm bờm nhọn màu vàng nắng, chóp đuôi rực sáng như ngọn lửa."
+    },
+    {
+      "id": "sp_helioleon",
+      "name": "HELIOLEON",
+      "types": [
+        "LIGHT"
+      ],
+      "tier": "ELITE",
+      "baseStats": {
+        "maxHp": 109,
+        "attack": 81,
+        "defense": 81,
+        "speed": 89,
+        "critRate": 5,
+        "critDamage": 150
+      },
+      "signatureSkillId": "sk_light_heavy",
+      "speciesSkillIds": [
+        "sk_quick_dash"
+      ],
+      "signatureCooldown": 0,
+      "speciesSkillCooldown": 0,
+      "skillIds": [
+        "sk_quick_dash",
+        "sk_light_heavy"
+      ],
+      "description": "Sư tử thần thoại oai vệ, bờm khổng lồ tỏa sáng như vầng thái dương, mắt ánh xanh sắc bén."
+    },
+    {
+      "id": "sp_haloduck",
+      "name": "HALODUCK",
+      "types": [
+        "LIGHT"
+      ],
+      "tier": "COMMON",
+      "baseStats": {
+        "maxHp": 93,
+        "attack": 67,
+        "defense": 71,
+        "speed": 69,
+        "critRate": 5,
+        "critDamage": 150
+      },
+      "signatureSkillId": "sk_glimmer",
+      "speciesSkillIds": [
+        "sk_quick_dash"
+      ],
+      "signatureCooldown": 0,
+      "speciesSkillCooldown": 0,
+      "skillIds": [
+        "sk_quick_dash",
+        "sk_glimmer"
+      ],
+      "description": "Vịt con vàng kem mũm mĩm, vòng hào quang ánh vàng lơ lửng trên đầu."
+    },
+    {
+      "id": "sp_aureoswan",
+      "name": "AUREOSWAN",
+      "types": [
+        "LIGHT"
+      ],
+      "tier": "ELITE",
+      "baseStats": {
+        "maxHp": 102,
+        "attack": 79,
+        "defense": 86,
+        "speed": 93,
+        "critRate": 5,
+        "critDamage": 150
+      },
+      "signatureSkillId": "sk_sun_burst",
+      "speciesSkillIds": [
+        "sk_quick_dash"
+      ],
+      "signatureCooldown": 0,
+      "speciesSkillCooldown": 0,
+      "skillIds": [
+        "sk_quick_dash",
+        "sk_sun_burst"
+      ],
+      "description": "Thiên nga trắng kiêu sa sải rộng cánh, dải lụa ánh kim uốn lượn quanh cổ và thân."
+    },
+    {
+      "id": "sp_corahorse",
+      "name": "CORAHORSE",
+      "types": [
+        "WATER"
+      ],
+      "tier": "COMMON",
+      "baseStats": {
+        "maxHp": 86,
+        "attack": 69,
+        "defense": 70,
+        "speed": 75,
+        "critRate": 5,
+        "critDamage": 150
+      },
+      "signatureSkillId": "sk_water_heavy",
+      "speciesSkillIds": [
+        "sk_quick_dash"
+      ],
+      "signatureCooldown": 0,
+      "speciesSkillCooldown": 0,
+      "skillIds": [
+        "sk_quick_dash",
+        "sk_water_heavy"
+      ],
+      "description": "Cá ngựa nhỏ xanh ngọc bích, bụng cam nhạt, đội vương miện san hô vàng nhỏ."
+    },
+    {
+      "id": "sp_dracoral",
+      "name": "DRACORAL",
+      "types": [
+        "WATER"
+      ],
+      "tier": "ELITE",
+      "baseStats": {
+        "maxHp": 99,
+        "attack": 87,
+        "defense": 81,
+        "speed": 93,
+        "critRate": 5,
+        "critDamage": 150
+      },
+      "signatureSkillId": "sk_water_heavy",
+      "speciesSkillIds": [
+        "sk_quick_dash"
+      ],
+      "signatureCooldown": 0,
+      "speciesSkillCooldown": 0,
+      "skillIds": [
+        "sk_quick_dash",
+        "sk_water_heavy"
+      ],
+      "description": "Rồng nước thân dài uyển chuyển phủ vảy lục bảo, vây cam san hô, cặp sừng nhánh vàng."
+    },
+    {
+      "id": "sp_lototter",
+      "name": "LOTOTTER",
+      "types": [
+        "WATER"
+      ],
+      "tier": "COMMON",
+      "baseStats": {
+        "maxHp": 92,
+        "attack": 66,
+        "defense": 71,
+        "speed": 71,
+        "critRate": 5,
+        "critDamage": 150
+      },
+      "signatureSkillId": "sk_water_heavy",
+      "speciesSkillIds": [
+        "sk_quick_dash"
+      ],
+      "signatureCooldown": 0,
+      "speciesSkillCooldown": 0,
+      "skillIds": [
+        "sk_quick_dash",
+        "sk_water_heavy"
+      ],
+      "description": "Rái cá nhỏ xanh dương nhạt, vòng cổ cánh sen hồng, ôm viên ngọc hình trái tim."
+    },
+    {
+      "id": "sp_lotolynx",
+      "name": "LOTOLYNX",
+      "types": [
+        "WATER"
+      ],
+      "tier": "ELITE",
+      "baseStats": {
+        "maxHp": 101,
+        "attack": 82,
+        "defense": 82,
+        "speed": 95,
+        "critRate": 5,
+        "critDamage": 150
+      },
+      "signatureSkillId": "sk_water_heavy",
+      "speciesSkillIds": [
+        "sk_quick_dash"
+      ],
+      "signatureCooldown": 0,
+      "speciesSkillCooldown": 0,
+      "skillIds": [
+        "sk_quick_dash",
+        "sk_water_heavy"
+      ],
+      "description": "Linh miêu thủy sinh xanh ngọc, đuôi dài uốn như dòng nước, cổ và đỉnh đầu nở hoa sen hồng."
+    },
+    {
+      "id": "sp_crawspark",
+      "name": "CRAWSPARK",
+      "types": [
+        "WATER"
+      ],
+      "tier": "COMMON",
+      "baseStats": {
+        "maxHp": 89,
+        "attack": 72,
+        "defense": 71,
+        "speed": 68,
+        "critRate": 5,
+        "critDamage": 150
+      },
+      "signatureSkillId": "sk_water_heavy",
+      "speciesSkillIds": [
+        "sk_tackle"
+      ],
+      "signatureCooldown": 0,
+      "speciesSkillCooldown": 0,
+      "skillIds": [
+        "sk_tackle",
+        "sk_water_heavy"
+      ],
+      "description": "Tôm hùm đất nhỏ đỏ cam, râu dài, hai càng kẹp phát sáng xanh băng."
+    },
+    {
+      "id": "sp_crustagorn",
+      "name": "CRUSTAGORN",
+      "types": [
+        "WATER"
+      ],
+      "tier": "ELITE",
+      "baseStats": {
+        "maxHp": 113,
+        "attack": 87,
+        "defense": 89,
+        "speed": 71,
+        "critRate": 5,
+        "critDamage": 150
+      },
+      "signatureSkillId": "sk_water_heavy",
+      "speciesSkillIds": [
+        "sk_tackle"
+      ],
+      "signatureCooldown": 0,
+      "speciesSkillCooldown": 0,
+      "skillIds": [
+        "sk_tackle",
+        "sk_water_heavy"
+      ],
+      "description": "Chiến binh tôm khổng lồ, giáp đỏ sẫm cầu vai xanh đen, sừng vàng, đôi càng lớn xanh ngọc."
+    },
+    {
+      "id": "sp_gillup",
+      "name": "GILLUP",
+      "types": [
+        "WATER"
+      ],
+      "tier": "COMMON",
+      "baseStats": {
+        "maxHp": 95,
+        "attack": 66,
+        "defense": 71,
+        "speed": 68,
+        "critRate": 5,
+        "critDamage": 150
+      },
+      "signatureSkillId": "sk_water_heavy",
+      "speciesSkillIds": [
+        "sk_quick_dash"
+      ],
+      "signatureCooldown": 0,
+      "speciesSkillCooldown": 0,
+      "skillIds": [
+        "sk_quick_dash",
+        "sk_water_heavy"
+      ],
+      "description": "Kỳ giông nhỏ xanh lục ngọc, ba cặp mang ngoài cam san hô xòe rộng, đuôi viền cam."
+    },
+    {
+      "id": "sp_axolord",
+      "name": "AXOLORD",
+      "types": [
+        "WATER"
+      ],
+      "tier": "ELITE",
+      "baseStats": {
+        "maxHp": 114,
+        "attack": 83,
+        "defense": 82,
+        "speed": 81,
+        "critRate": 5,
+        "critDamage": 150
+      },
+      "signatureSkillId": "sk_water_heavy",
+      "speciesSkillIds": [
+        "sk_tackle"
+      ],
+      "signatureCooldown": 0,
+      "speciesSkillCooldown": 0,
+      "skillIds": [
+        "sk_tackle",
+        "sk_water_heavy"
+      ],
+      "description": "Kỳ giông chiến binh đứng hai chân, thân xanh bụng cam, mang xòe sắc bén, đuôi dài viền vây cam."
     }
   ]
 }

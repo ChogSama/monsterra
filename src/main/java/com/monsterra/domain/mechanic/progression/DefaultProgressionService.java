@@ -223,13 +223,14 @@ public class DefaultProgressionService implements ProgressionService {
         if (ascensionPhase < 0 || ascensionPhase > 5) {
             throw new IllegalArgumentException("Ascension phase must be between 0 and 5.");
         }
-        double growthFactor = (1.0 + STAT_GROWTH_PER_LEVEL * (level - 1))
-                * (1.0 + 0.20 * ascensionPhase);
+        // Main-series style curve: HP = floor(2*B*L/100) + L + 10, other stats = floor(2*B*L/100) + 5.
+        // Ascension keeps its +20% per phase on top.
+        double ascensionFactor = 1.0 + 0.20 * ascensionPhase;
         Stats baseStats = species.getBaseStats();
-        int maxHp = (int) Math.floor(baseStats.getMaxHp() * 5.0 * growthFactor);
-        int attack = (int) Math.floor(baseStats.getAttack() * growthFactor);
-        int defense = (int) Math.floor(baseStats.getDefense() * growthFactor);
-        int speed = (int) Math.floor(baseStats.getSpeed() * growthFactor);
+        int maxHp = (int) Math.floor((Math.floor(2.0 * baseStats.getMaxHp() * level / 100.0) + level + 10) * ascensionFactor);
+        int attack = scaledStat(baseStats.getAttack(), level, ascensionFactor);
+        int defense = scaledStat(baseStats.getDefense(), level, ascensionFactor);
+        int speed = scaledStat(baseStats.getSpeed(), level, ascensionFactor);
         int criticalGrowth = Math.max(0, ascensionPhase - 2);
         double critRate = 5.0 + 2.5 * criticalGrowth * (criticalGrowth + 1);
         double critDamage = 150.0 + 5.0 * criticalGrowth * (criticalGrowth + 1);
@@ -241,6 +242,10 @@ public class DefaultProgressionService implements ProgressionService {
                 critRate,
                 critDamage
         );
+    }
+
+    private static int scaledStat(int base, int level, double ascensionFactor) {
+        return (int) Math.floor((Math.floor(2.0 * base * level / 100.0) + 5) * ascensionFactor);
     }
 
     private static int preservedHpAfterGrowth(int currentHp, int previousMaxHp, int newMaxHp) {

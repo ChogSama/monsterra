@@ -115,7 +115,7 @@ class VerticalSliceIntegrationTest {
         Battle battle = session.challengeGym("gym_verdant");
         assertEquals(BattleType.GYM, battle.getType());
         assertEquals("Fern", battle.getEnemyTrainer().getName());
-        assertEquals(2, battle.getEnemyBattleTeam().size());
+        assertEquals(3, battle.getEnemyBattleTeam().size());
         assertEquals(ApplicationState.BATTLE, session.getApplicationState());
     }
 
@@ -154,13 +154,14 @@ class VerticalSliceIntegrationTest {
         Path dbPath = tempDir.resolve("it08.db");
         GameSessionUseCase session = createDeterministicSession(dbPath, 0.0);
 
-        GameState initial = session.startNewGame("Lyra", "sp_pyrodillo");
+        GameState initial = session.startNewGame("Lyra", "sp_aquafin");
         Monster starter = initial.getTrainer().getTeam().getActiveMonster();
         starter.setLevel(7);
         starter.setExperience(360); // Needs 375 for Lv. 8 -> 15 EXP away from Level 8.
 
         // IT-06 & IT-07: Move to Verdant Trail and trigger wild encounter
         session.moveToArea("area_verdant_trail");
+        
         GameSessionUseCase.ExploreResult explore = session.exploreCurrentArea();
         assertTrue(explore.encounterTriggered());
         assertEquals(ApplicationState.BATTLE, session.getApplicationState());
@@ -209,7 +210,7 @@ class VerticalSliceIntegrationTest {
         assertEquals("Lyra", restored.getTrainer().getName());
         assertEquals("area_verdant_trail", restored.getWorldProgress().getCurrentAreaId());
         Monster restoredStarter = restored.getTrainer().getTeam().getActiveMonster();
-        assertEquals("sp_pyrodillo", restoredStarter.getSpecies().getId());
+        assertEquals("sp_aquafin", restoredStarter.getSpecies().getId());
         assertEquals(levelAfterWin, restoredStarter.getLevel());
         assertEquals(expAfterWin, restoredStarter.getExperience());
         assertEquals(hpAfterWin, restoredStarter.getCurrentHp());
@@ -254,7 +255,7 @@ class VerticalSliceIntegrationTest {
         assertTrue(outcome.recoveredFromDefeat());
         assertEquals(ApplicationState.EXPLORATION, outcome.applicationState());
         assertEquals("area_starter", state.getWorldProgress().getCurrentAreaId());
-        assertEquals(starter.getMaxHp(), starter.getCurrentHp());
+        assertEquals(0, starter.getCurrentHp(), "a fainted monster stays fainted until healed");
     }
 
     @Test
