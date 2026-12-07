@@ -78,7 +78,9 @@ public class Monster {
         List<Skill> battleSkills = skills.stream()
                 .map(Monster::copySkill)
                 .toList();
-        return new Monster(id, battleSpecies, nickname, level, experience, stats, battleSkills, ascensionPhase);
+        Monster copy = new Monster(id, battleSpecies, nickname, level, experience, stats, battleSkills, ascensionPhase);
+        copy.currentHp = currentHp; // the fight starts with the HP the monster really has
+        return copy;
     }
 
     private static Skill copySkill(Skill skill) {
@@ -349,6 +351,19 @@ public class Monster {
         int initialHp = currentHp;
         currentHp = Math.min(Math.max(0, effectiveMaxHp), currentHp + amount);
         return currentHp - initialHp;
+    }
+
+    /**
+     * Takes back what happened to this monster's battle copy: its remaining HP carries over, while
+     * statuses and skill cooldowns end with the battle. Nothing heals just because a battle ended.
+     */
+    public void syncFromBattle(Monster battleCopy) {
+        currentHp = Math.clamp(battleCopy.getCurrentHp(), 0, stats.getMaxHp());
+        statusEffects.clear();
+        statusEffectValues.clear();
+        for (Skill skill : skills) {
+            skill.resetCooldown();
+        }
     }
 
     public void fullRestore() {

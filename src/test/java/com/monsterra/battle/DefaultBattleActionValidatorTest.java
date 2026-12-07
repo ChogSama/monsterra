@@ -40,6 +40,7 @@ public class DefaultBattleActionValidatorTest {
         InMemoryItemResolver itemResolver = new InMemoryItemResolver();
         itemResolver.register(new Item("gym_key", "Gym Key", ItemType.KEY_ITEM, 0));
         itemResolver.register(new Item("pokeball", "Pokeball", ItemType.POKEBALL, 0));
+        itemResolver.register(new Item("potion", "Potion", ItemType.POTION, 20));
 
         validator = new DefaultBattleActionValidator(new BattleRulePolicy(), itemResolver);
 
@@ -117,11 +118,14 @@ public class DefaultBattleActionValidatorTest {
     }
 
     @Test
-    void testItemActionsAreNotAllowedInBattle() {
+    void healingItemsCanBeUsedInBattleOnlyWhenTheyHelp() {
         Battle wildBattle = Battle.createWildBattle("b-wild", player, wildMon);
+        BattleAction potion = BattleAction.createItemAction("p-1", "p-1", "potion");
 
+        assertFalse(validator.isValid(wildBattle, potion), "full HP: nothing to heal");
+        wildBattle.getPlayerActiveMonster().takeDamage(10);
+        assertTrue(validator.isValid(wildBattle, potion));
         assertFalse(validator.isValid(wildBattle, BattleAction.createItemAction("p-1", "p-1", "gym_key")));
-        assertFalse(validator.isValid(wildBattle, BattleAction.createItemAction("p-1", "p-1", "potion")));
     }
 
     @Test

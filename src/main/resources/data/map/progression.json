@@ -32,6 +32,7 @@
         "name": "Fern",
         "title": "Bloom Warden",
         "team": [
+          { "speciesId": "sp_hedgemoss", "level": 6 },
           { "speciesId": "sp_leafelin", "level": 7 },
           { "speciesId": "sp_gloomlet", "level": 8 }
         ]
@@ -57,7 +58,11 @@
         "title": "Keeper of Dusk",
         "team": [
           { "speciesId": "sp_nyxkit", "level": 9 },
-          { "speciesId": "sp_lunarach", "level": 10 }
+          { "speciesId": "sp_claykin", "level": 9 },
+          { "speciesId": "sp_lunarach", "level": 10 },
+          { "speciesId": "sp_scaraball", "level": 10 },
+          { "speciesId": "sp_spindusk", "level": 10 },
+          { "speciesId": "sp_cragtortoise", "level": 11 }
         ]
       },
       "badge": {

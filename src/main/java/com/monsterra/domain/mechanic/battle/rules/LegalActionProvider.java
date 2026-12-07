@@ -88,6 +88,15 @@ public class LegalActionProvider {
                 }
             }
 
+            if (isPlayer) {
+                ownerTrainer.getInventory().getItems().keySet().forEach(itemId -> {
+                    BattleAction itemAction = BattleAction.createItemAction(actor.getId(), actor.getId(), itemId);
+                    if (validator.isValid(battle, itemAction)) {
+                        candidates.add(itemAction);
+                    }
+                });
+            }
+
             if (isPlayer && battle.isWild() && opponent != null) {
                 ownerTrainer.getInventory().getItems().keySet().forEach(itemId -> {
                     BattleAction catchAction = BattleAction.createCatchAction(actor.getId(), opponent.getId(), itemId);

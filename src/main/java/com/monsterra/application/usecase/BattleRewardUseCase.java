@@ -76,7 +76,8 @@ public class BattleRewardUseCase {
             for (Monster monster : trainer.getTeam().getMembers()) {
                 int penaltyCandy = (int) Math.ceil(
                         penaltyRate * monster.getLevel() * monster.getSpecies().getTier().getMultiplier());
-                progressionUseCase.deductExperience(monster, penaltyCandy * 1_000);
+                // a lost gym/boss fight costs progress towards the next level, never the levels themselves
+                progressionUseCase.deductExperience(monster, Math.min(penaltyCandy * 1_000, monster.getExperience()));
             }
         }
     }

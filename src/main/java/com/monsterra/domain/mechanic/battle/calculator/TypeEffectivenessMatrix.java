@@ -33,6 +33,24 @@ public final class TypeEffectivenessMatrix {
         set(Type.GRASS, Type.FIRE, 0.5);
         set(Type.GRASS, Type.GRASS, 0.5);
 
+        // Electric
+        set(Type.ELECTRIC, Type.WATER, 2.0);
+        set(Type.ELECTRIC, Type.AIR, 2.0);
+        set(Type.ELECTRIC, Type.EARTH, 0.5);
+        set(Type.ELECTRIC, Type.ELECTRIC, 0.5);
+
+        // Earth
+        set(Type.EARTH, Type.ELECTRIC, 2.0);
+        set(Type.EARTH, Type.FIRE, 2.0);
+        set(Type.EARTH, Type.AIR, 0.5);
+        set(Type.EARTH, Type.GRASS, 0.5);
+
+        // Air
+        set(Type.AIR, Type.GRASS, 2.0);
+        set(Type.AIR, Type.EARTH, 2.0);
+        set(Type.AIR, Type.ELECTRIC, 0.5);
+        set(Type.AIR, Type.AIR, 0.5);
+
         // Light
         set(Type.LIGHT, Type.DARK, 2.0);
         set(Type.LIGHT, Type.LIGHT, 0.5);

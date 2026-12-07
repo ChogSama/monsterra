@@ -291,7 +291,7 @@ class BattleIntegrationTest {
         Monster starter = state.getTrainer().getTeam().getActiveMonster();
 
         Species bossSp = session.getCatalog().getSpeciesRegistry().findById("sp_aquafin").orElseThrow();
-        Monster bossMon = new MonsterFactory(new DefaultProgressionService()).createMonster(bossSp, 10);
+        Monster bossMon = new MonsterFactory(new DefaultProgressionService()).createMonster(bossSp, 5);
         Trainer bossTrainer = new Trainer("boss-1", "Overlord", new Team(List.of(bossMon)), null, null, 0, null);
 
         // Start a boss battle via direct engine check + session check

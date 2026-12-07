@@ -73,6 +73,10 @@
                 <version>0.0.8</version>
                 <configuration>
                     <mainClass>com.monsterra.Main</mainClass>
+                    <options>
+                        <!-- silence JDK 24+ warnings about native libraries loaded by JavaFX and sqlite-jdbc -->
+                        <option>--enable-native-access=javafx.graphics,ALL-UNNAMED</option>
+                    </options>
                 </configuration>
             </plugin>
 

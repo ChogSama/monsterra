@@ -56,6 +56,7 @@ public class GameSessionUseCase {
 
     public static final int STARTING_MONEY = 500;
     public static final int STARTER_LEVEL = 5;
+    private boolean starterPending;
     public static final String STARTER_AREA_ID = "area_starter";
 
     public record ExploreResult(boolean encounterTriggered, AreaDefinition area, Battle battle, String message) {
@@ -249,7 +250,33 @@ public class GameSessionUseCase {
         this.activeGymId = null;
         this.activeBossId = null;
         this.applicationState = ApplicationState.EXPLORATION;
+        this.starterPending = true;
         return newState;
+    }
+
+    /** True from a brand-new game until the player picks their partner from the professor. */
+    public boolean isStarterPending() {
+        return starterPending;
+    }
+
+    /** The professor hands over the chosen partner, replacing the placeholder the game started with. */
+    public Monster chooseStarter(String starterSpeciesId) {
+        if (!starterPending || currentGameState == null) {
+            throw new GameException("The starter has already been chosen.");
+        }
+        Species species = catalog.getStarterSpecies().stream()
+                .filter(sp -> sp.getId().equals(starterSpeciesId))
+                .findFirst()
+                .orElseThrow(() -> new GameException("Invalid starter species: " + starterSpeciesId));
+        Trainer trainer = currentGameState.getTrainer();
+        for (Monster old : List.copyOf(trainer.getCollection())) {
+            trainer.removeMonsterFromCollection(old);
+        }
+        Monster starter = monsterFactory.createMonster(species, STARTER_LEVEL);
+        collectionService.addCapturedMonster(trainer, starter);
+        starterPending = false;
+        savePort.saveGame(activeSaveSlotId, currentGameState);
+        return starter;
     }
 
     /**
@@ -262,6 +289,7 @@ public class GameSessionUseCase {
                         "SAVE_NOT_FOUND: No save data found for slot '" + resolvedSlotId + "'."));
         this.activeSaveSlotId = resolvedSlotId;
         this.currentGameState = loaded;
+        this.starterPending = false;
         this.activeBattle = null;
         this.activeBattleHistory.clear();
         this.activeGymId = null;
@@ -593,6 +621,11 @@ public class GameSessionUseCase {
         boolean recoveredFromDefeat = false;
         GymProgressionUseCase.ProgressionOutcome progressionOutcome = null;
 
+        // HP lost in the battle stays lost: carry the battle copies' HP back to the real team
+        for (Monster copy : battle.getPlayerBattleTeam().getMembers()) {
+            currentGameState.getTrainer().getTeam().findMonsterById(copy.getId())
+                    .ifPresent(real -> real.syncFromBattle(copy));
+        }
         battleRewardUseCase.applyOutcomePenalties(battle, fullBattleResult);
         if (result.getOutcome() == BattleOutcome.PLAYER_WIN) {
             rewardResult = battleRewardUseCase.processBattleRewards(
@@ -609,7 +642,6 @@ public class GameSessionUseCase {
             applyDefeatRecovery();
             recoveredFromDefeat = true;
         }
-        currentGameState.getTrainer().getTeam().getMembers().forEach(Monster::fullRestore);
 
         battleEngine.releaseBattleSession(battle.getId());
         this.activeBattle = null;
@@ -657,8 +689,8 @@ public class GameSessionUseCase {
     }
 
     private void applyDefeatRecovery() {
+        // the team is carried back to camp but NOT healed: HP only comes back from items or the camp's rest spots
         currentGameState.getWorldProgress().setCurrentAreaId(STARTER_AREA_ID);
-        collectionService.healAll(currentGameState.getTrainer());
     }
 
     /**

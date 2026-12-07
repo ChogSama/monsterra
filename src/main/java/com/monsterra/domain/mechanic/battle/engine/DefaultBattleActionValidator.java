@@ -82,7 +82,7 @@ public class DefaultBattleActionValidator implements BattleActionValidator {
             case SKILL -> isValidSkill(actor, opponent, action);
             case SWITCH -> isValidSwitch(battle, isPlayer, actor, action.getTargetMonsterId());
             case CATCH -> isValidCatch(battle, isPlayer, ownerTrainer, opponent, action);
-            case ITEM -> false;
+            case ITEM -> isValidItem(battle, isPlayer, ownerTrainer, actor, opponent, action);
             case ESCAPE -> isPlayer && rulePolicy.isEscapeAllowed(battle.getType());
         };
     }

@@ -15,7 +15,7 @@ class JsonGameCatalogTest {
     void loadsAndValidatesDefaultSeedData() {
         GameCatalog catalog = JsonGameCatalog.loadDefault();
 
-        assertEquals(3, catalog.getStarterSpecies().size());
+        assertEquals(6, catalog.getStarterSpecies().size());
         assertFalse(catalog.getAllSkills().isEmpty());
         assertTrue(catalog.getSpeciesRegistry().getAll().size() >= 12);
         assertFalse(catalog.getAllGyms().isEmpty());

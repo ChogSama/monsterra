@@ -107,7 +107,7 @@ class BattleRewardServiceTest {
     }
 
     @Test
-    void gymDefeatDeductsPhaseExperienceAndRespectsAscensionLevelFloor() {
+    void gymDefeatCostsLevelProgressButNeverLevels() {
         active.setExperience(100);
         benched.setExperience(100);
         Monster ascended = new Monster("m-a1", species, "Ascended", 20, 100,
@@ -122,9 +122,9 @@ class BattleRewardServiceTest {
         rewardService.applyOutcomePenalties(battle, defeat);
 
         assertEquals(80, gymPlayer.getMoney());
-        assertEquals(1, active.getLevel());
+        assertEquals(5, active.getLevel());
         assertEquals(0, active.getExperience());
-        assertEquals(1, benched.getLevel());
+        assertEquals(5, benched.getLevel());
         assertEquals(20, ascended.getLevel());
         assertEquals(1, ascended.getAscensionPhase());
         assertEquals(0, ascended.getExperience());
