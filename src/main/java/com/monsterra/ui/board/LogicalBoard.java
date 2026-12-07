@@ -14,9 +14,9 @@ import javafx.scene.layout.StackPane;
 import javafx.scene.shape.Rectangle;
 
 /**
- * A 320x200 "logical pixel" canvas shown at an integer scale (2..6x) and centred in the window,
- * the way the handheld reference scales its 240x160 screen. Every node is placed in logical pixels
- * and bound to the scale, so resizing the window re-lays-out crisply without re-building anything.
+ * A 320x200 "logical pixel" canvas shown at an integer scale and expanded to fill the window.
+ * Every node is placed in logical pixels and bound to the scale, so resizing the window re-lays-out
+ * without re-building anything.
  */
 public class LogicalBoard extends StackPane {
     public static final int W = 320;
@@ -27,6 +27,7 @@ public class LogicalBoard extends StackPane {
 
     public LogicalBoard() {
         getStyleClass().add("board-root");
+        setSnapToPixel(false);
         board.prefWidthProperty().bind(scale.multiply(W));
         board.prefHeightProperty().bind(scale.multiply(H));
         board.setMinSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
@@ -36,39 +37,33 @@ public class LogicalBoard extends StackPane {
         clip.heightProperty().bind(board.prefHeightProperty());
         board.setClip(clip);
         getChildren().add(board);
+        // Keep the scaled content's preferred size from becoming the window's minimum size.
+        // Otherwise a fullscreen scale can prevent the board from shrinking when the window restores.
+        setMinSize(0, 0);
         widthProperty().addListener((o, a, b) -> refit());
         heightProperty().addListener((o, a, b) -> refit());
         setFocusTraversable(true);
-        board.layoutXProperty().addListener((o, a, b) -> snap());
-        board.layoutYProperty().addListener((o, a, b) -> snap());
-        sceneProperty().addListener((o, a, b) -> snap());
-    }
-
-    /**
-     * The board is centred in the window; an odd leftover would put it on a half pixel and make every
-     * sprite edge soft in places. Nudge it onto a whole device pixel.
-     */
-    private void snap() {
-        double out = 1;
-        if (getScene() != null && getScene().getWindow() != null) {
-            out = Math.max(1, getScene().getWindow().getOutputScaleX());
-        }
-        double x = board.getLayoutX();
-        double y = board.getLayoutY();
-        board.setTranslateX(Math.round(x * out) / out - x);
-        board.setTranslateY(Math.round(y * out) / out - y);
     }
 
     private void refit() {
         scale.set(fit(getWidth(), getHeight()));
     }
 
-    /** Integer scale that fits the window, never below 2. */
+    @Override
+    protected void layoutChildren() {
+        super.layoutChildren();
+        if (board.getWidth() > 0 && board.getHeight() > 0) {
+            board.setScaleX(getWidth() / board.getWidth());
+            board.setScaleY(getHeight() / board.getHeight());
+        }
+    }
+
+    /** Largest integer scale that fits the window, never below 2. */
     public static int fit(double width, double height) {
         if (width <= 0 || height <= 0) {
             return 3;
         }
-        return Math.clamp((int) Math.floor(Math.min(width / W, height / H)), 2, 6);
+        return Math.max(2, (int) Math.floor(Math.min(width / W, height / H)));
     }
 
     /** VT323 only stays crisp on multiples of its 12.5 px grid; the em is kept at ~12.5 logical pixels. */
@@ -161,16 +156,26 @@ public class LogicalBoard extends StackPane {
 
     /** Applies a style class and the scale-matched pixel font size. */
     public <L extends Label> L styled(L label, String styleClass) {
+        return styled(label, styleClass, 1.0);
+    }
+
+    /** Applies a style class and a scaled pixel font size adjustment. */
+    public <L extends Label> L styled(L label, String styleClass, double fontScale) {
         label.getStyleClass().add(styleClass);
         label.styleProperty().bind(Bindings.createStringBinding(
-                () -> "-fx-font-size: " + fontPx(scale.get()) + "px;", scale));
+                () -> "-fx-font-size: " + (fontPx(scale.get()) * fontScale) + "px;", scale));
         label.setMouseTransparent(true);
         return label;
     }
 
     /** Wrapped paragraph in a logical-pixel box. */
     public Label paragraph(String text, String styleClass, double x, double y, double w) {
-        Label l = label(text, styleClass, x, y);
+        return paragraph(text, styleClass, x, y, w, 1.0);
+    }
+
+    public Label paragraph(String text, String styleClass, double x, double y, double w, double fontScale) {
+        Label l = styled(new Label(text), styleClass, fontScale);
+        put(l, x, y);
         l.setWrapText(true);
         l.prefWidthProperty().bind(scale.multiply(w));
         l.maxWidthProperty().bind(scale.multiply(w));

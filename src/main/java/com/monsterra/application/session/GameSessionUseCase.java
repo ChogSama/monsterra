@@ -17,6 +17,7 @@ import com.monsterra.domain.mechanic.battle.ai.BattleSnapshot;
 import com.monsterra.domain.mechanic.battle.ai.Difficulty;
 import com.monsterra.domain.mechanic.battle.engine.DefaultBattleEngine;
 import com.monsterra.domain.mechanic.progression.AscensionResult;
+import com.monsterra.domain.mechanic.progression.LevelUpResult;
 import com.monsterra.domain.mechanic.progression.MonsterFactory;
 import com.monsterra.domain.model.battle.ActionType;
 import com.monsterra.domain.model.battle.Battle;
@@ -712,6 +713,36 @@ public class GameSessionUseCase {
             return 0;
         }
         return progressionUseCase.expToNextLevel(monster.getLevel(), monster.getSpecies().getTier());
+    }
+
+    public int estimateLevelAfterExperience(Monster monster, int experience) {
+        return progressionUseCase.estimateLevelAfterExperience(monster, experience);
+    }
+
+    public int getExperienceCandiesToLevelCap(Monster monster, int experiencePerCandy) {
+        return progressionUseCase.experienceCandiesToLevelCap(monster, experiencePerCandy);
+    }
+
+    /** Consumes one EXP Candy on an owned Monster while exploring. */
+    public List<LevelUpResult> useExperienceCandy(String monsterId, int experience) {
+        ensureExploring();
+        if (experience <= 0) {
+            throw new GameException("EXP Candy must grant positive experience.");
+        }
+        Monster monster = collectionService.findById(currentGameState.getTrainer(), monsterId)
+                .orElseThrow(() -> new GameException("Monster not found in collection: " + monsterId));
+        if (monster.getLevel() >= monster.getLevelCap()) {
+            throw new GameException("Monster has reached its level cap.");
+        }
+        if (!currentGameState.getInventory().removeItem(BattleRewardUseCase.EXP_CANDY_ITEM_ID, 1)) {
+            throw new GameException("No EXP Candy available.");
+        }
+
+        List<LevelUpResult> levelUps = progressionUseCase.awardExperience(monster, experience);
+        if (currentGameState.getSettings().isAutoSaveEnabled()) {
+            savePort.saveGame(activeSaveSlotId, currentGameState);
+        }
+        return levelUps;
     }
 
     public boolean equipSpeciesSkill(String monsterId, String skillId) {

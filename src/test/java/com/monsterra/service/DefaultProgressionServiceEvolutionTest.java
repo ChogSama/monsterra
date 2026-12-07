@@ -100,4 +100,25 @@ class DefaultProgressionServiceAscensionTest {
         assertEquals(5, monster.getAscensionPhase());
         assertEquals(100, monster.getLevelCap());
     }
+
+    @Test
+    void estimatesLevelAfterCandyExperienceWithoutChangingMonster() {
+        Monster monster = new Monster("m-1", species, "Ember", 1, 50,
+                new DefaultProgressionService().statsForLevel(species, 1), List.of());
+
+        assertEquals(3, service.estimateLevelAfterExperience(monster, 200));
+        assertEquals(1, monster.getLevel());
+        assertEquals(50, monster.getExperience());
+    }
+
+    @Test
+    void calculatesCandyNeededToReachCurrentLevelCap() {
+        Monster monster = new Monster("m-1", species, "Ember", 19, 0,
+                new DefaultProgressionService().statsForLevel(species, 19), List.of());
+
+        assertEquals(1, service.experienceCandiesToLevelCap(monster, 1_000));
+        assertEquals(0, service.experienceCandiesToLevelCap(
+                new Monster("m-2", species, "Ember", 20, 0,
+                        new DefaultProgressionService().statsForLevel(species, 20), List.of()), 1_000));
+    }
 }

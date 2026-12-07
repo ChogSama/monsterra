@@ -1,8 +1,11 @@
 package com.monsterra.ui.board;
 
 import com.monsterra.domain.model.monster.Monster;
+import com.monsterra.ui.component.ControlsBarText;
+import com.monsterra.ui.component.IconFactory;
 import javafx.scene.control.Label;
 import javafx.scene.input.KeyCode;
+import javafx.scene.layout.StackPane;
 
 /** Small shared pieces of the pixel screens. */
 public final class PixelUi {
@@ -19,6 +22,14 @@ public final class PixelUi {
         board.panel(DARK, x, y, w, h, 8);
         Label l = board.paragraph(text, "pt-light", x + 8, y + 7, w - 16);
         return l;
+    }
+
+    /** A dedicated bottom strip for the controls available on the current screen. */
+    public static ControlsBarText controlsBar(LogicalBoard board, String text) {
+        ControlsBarText label = new ControlsBarText(text);
+        StackPane controlsBar = IconFactory.createControlsBar(label);
+        board.getChildren().add(controlsBar);
+        return label;
     }
 
     /** Navy backdrop shared by the menu-style screens; call before adding anything else. */

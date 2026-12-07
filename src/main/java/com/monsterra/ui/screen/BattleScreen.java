@@ -11,6 +11,7 @@ import com.monsterra.domain.model.monster.Skill;
 import com.monsterra.domain.model.monster.StatusEffect;
 import com.monsterra.domain.model.monster.Type;
 import com.monsterra.application.session.GameSessionUseCase;
+import com.monsterra.ui.component.ControlsBarText;
 import com.monsterra.ui.component.IconFactory;
 import com.monsterra.ui.component.UiComponents;
 import com.monsterra.ui.board.BattlePlate;
@@ -383,6 +384,7 @@ public final class BattleScreen {
         msgText.setWrapText(true);
         msgText.getStyleClass().add("gba-dialog-text");
         msgText.setMaxWidth(Double.MAX_VALUE);
+        ControlsBarText controlsText = new ControlsBarText("Enter / Space / E: Tiếp tục");
 
         ImageView msgArrow = IconFactory.createPixelSprite("/media/image/ui/dialog_arrow.png", 18, 12);
         msgArrow.setVisible(false);
@@ -432,6 +434,7 @@ public final class BattleScreen {
             }
             fullMessage[0] = text;
             afterMessage[0] = onDone;
+            controlsText.setText(onDone == null ? "Đang xử lý lượt đấu..." : "Enter / Space / E: Tiếp tục");
             msgArrow.setVisible(false);
             arrowBounce.stop();
 
@@ -732,6 +735,7 @@ public final class BattleScreen {
             syncCmdCursors.run();
             rightPanelHost.getChildren().setAll(cmdPanel);
             say.accept(player.name + " sẽ làm gì tiếp theo?", null);
+            controlsText.setText("↑↓←→ Chọn  ·  Enter Xác nhận");
             Platform.runLater(root::requestFocus);
         };
 
@@ -740,6 +744,7 @@ public final class BattleScreen {
             syncMoveCursors.run();
             rightPanelHost.getChildren().setAll(movePanel);
             say.accept("Chọn chiêu thức cho " + player.name + "! ([ESC] để quay lại)", null);
+            controlsText.setText("↑↓←→ Chọn chiêu  ·  Enter Dùng  ·  Esc Quay lại");
             Platform.runLater(root::requestFocus);
         };
 
@@ -798,6 +803,7 @@ public final class BattleScreen {
             StackPane bagPanel = IconFactory.createNineSlicePanel("/media/image/ui/panel_dialog.png", scroll, 8, 2);
             rightPanelHost.getChildren().setAll(bagPanel);
             say.accept("Chọn vật phẩm trong túi đồ!  ([ESC] để quay lại)", null);
+            controlsText.setText("Tab Chọn  ·  Enter Dùng  ·  Esc Quay lại");
             Platform.runLater(() -> listBox.getChildren().getFirst().requestFocus());
         };
 
@@ -852,6 +858,9 @@ public final class BattleScreen {
             say.accept(forced
                     ? "Hãy chọn quái thú thay thế để tiếp tục chiến đấu!"
                     : "Chọn quái thú trong đội hình!  ([ESC] để quay lại)", null);
+            controlsText.setText(forced
+                    ? "Tab Chọn quái  ·  Enter Đổi ra trận"
+                    : "Tab Chọn quái  ·  Enter Đổi  ·  Esc Quay lại");
             Button focusTarget = firstFocus;
             if (focusTarget != null) {
                 Platform.runLater(focusTarget::requestFocus);
@@ -1146,7 +1155,9 @@ public final class BattleScreen {
         bottomDock.setPadding(new Insets(12, 16, 14, 16));
         bottomDock.getStyleClass().add("battle-dock-bar");
 
-        VBox shell = new VBox(arenaPane, bottomDock);
+        StackPane controlsBar = IconFactory.createControlsBar(controlsText);
+
+        VBox shell = new VBox(arenaPane, bottomDock, controlsBar);
         root.getChildren().add(shell);
 
         // Initial battle intro
@@ -1397,6 +1408,7 @@ public final class BattleScreen {
         enemyHpNum.setText(enemy.hp + " / " + enemy.maxHp);
     }
 
+
     private static String statusLabelFor(StatusEffect status) {
         if (status == null || status == StatusEffect.NONE) {
             return "";
@@ -1446,12 +1458,12 @@ public final class BattleScreen {
             return;
         }
         Monster monster = ascensionEligible.get(index);
-        Label body = new Label(monster.getNickname() + " đã đạt đủ điều kiện thăng bậc!\n"
-                + "Bạn có muốn cho " + monster.getNickname() + " thăng bậc ngay bây giờ không?");
+        Label body = new Label(monster.getNickname() + " đã đạt đủ điều kiện đột phá!\n"
+                + "Bạn có muốn cho " + monster.getNickname() + " đột phá ngay bây giờ không?");
         body.setWrapText(true);
         body.getStyleClass().add("body-text");
 
-        Button ascendBtn = UiComponents.createButton("THĂNG BẬC", "btn-primary", () -> {
+        Button ascendBtn = UiComponents.createButton("ĐỘT PHÁ", "btn-primary", () -> {
             navigator.closeModal();
             session.ascendMonster(monster.getId());
             session.saveCurrentGame();
@@ -1461,7 +1473,7 @@ public final class BattleScreen {
             navigator.closeModal();
             promptAscensionAt(navigator, session, ascensionEligible, index + 1, mode, onReturnToOverworld);
         });
-        VBox dialog = UiComponents.createDialog("THĂNG BẬC QUÁI THÚ", "ASC", body, ascendBtn, cancelBtn);
+        VBox dialog = UiComponents.createDialog("CẤP ĐỘT PHÁ QUÁI THÚ", "ASC", body, ascendBtn, cancelBtn);
         navigator.showModal(dialog, ascendBtn);
     }
 

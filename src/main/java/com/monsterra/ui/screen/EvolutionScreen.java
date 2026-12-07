@@ -8,6 +8,7 @@ import com.monsterra.ui.board.LogicalBoard;
 import com.monsterra.ui.board.PixelUi;
 import com.monsterra.ui.board.Sprites;
 import com.monsterra.ui.board.TextCrawler;
+import com.monsterra.ui.component.ControlsBarText;
 import javafx.animation.KeyFrame;
 import javafx.animation.PauseTransition;
 import javafx.animation.Timeline;
@@ -22,7 +23,7 @@ import javafx.util.Duration;
 
 import java.util.List;
 
-/** Ascension: white-out flashes around the sprite, THĂNG PHA / HỦY choice, then the real ascension is applied. */
+/** Breakthrough: white-out flashes around the sprite, ĐỘT PHÁ / HỦY choice, then the ascension is applied. */
 public final class EvolutionScreen {
     private final LogicalBoard board = new LogicalBoard();
     private final Monster monster;
@@ -36,6 +37,7 @@ public final class EvolutionScreen {
     private final ChoiceMenu choice;
     private final StackPane host = new StackPane();
     private final Node panelChoice;
+    private final ControlsBarText controls;
     private boolean busy = true;
     private boolean cancelled;
 
@@ -44,7 +46,7 @@ public final class EvolutionScreen {
         this.service = service;
         this.onDone = onDone;
         PixelUi.backdrop(board);
-        board.panel(PixelUi.DARK, 4, 144, 312, 52, 8);
+        board.panel(PixelUi.DARK, 4, 144, 312, 32, 8);
         sprite = board.sprite(Sprites.battle(monster.getSpecies().getId(), "front"));
         sprite.setEffect(white);
         sprite.fitWidthProperty().bind(board.scale().multiply(64));
@@ -59,7 +61,8 @@ public final class EvolutionScreen {
         panelChoice = board.panel(PixelUi.DIALOG, 232, 96, 80, 44, 8);
         panelChoice.setVisible(false);
         choice = new ChoiceMenu(board, 240, 102, 1, 70, 16, "pt-dark");
-        text = new TextCrawler(board, "pt-light", 12, 152, 296, 40, () -> 3);
+        text = new TextCrawler(board, "pt-light", 12, 149, 296, 26, () -> 3);
+        controls = PixelUi.controlsBar(board, "Enter / Space / E: Tiếp tục");
         board.pane().getChildren().add(flash);
         choice.setVisible(false);
         host.getChildren().add(board);
@@ -79,8 +82,8 @@ public final class EvolutionScreen {
 
     private void start() {
         String from = PixelUi.name(monster);
-        text.show("Gì vậy? " + from + " đang thăng pha!", () -> {
-            choice.setItems(List.of("THĂNG PHA", "HỦY"));
+        text.show("Gì vậy? " + from + " đang đột phá!", () -> {
+            choice.setItems(List.of("ĐỘT PHÁ", "HỦY"));
             choice.reset();
             choice.setListener(new ChoiceMenu.Listener() {
                 @Override
@@ -102,6 +105,7 @@ public final class EvolutionScreen {
                 panelChoice.setVisible(true);
             }
             busy = false;
+            controls.setText("↑↓ Chọn  ·  Enter Xác nhận  ·  Esc Hủy");
         });
     }
 
@@ -116,11 +120,13 @@ public final class EvolutionScreen {
     private void cancel() {
         closeChoice();
         cancelled = true;
-        text.show("Hừm? " + PixelUi.name(monster) + " đã ngừng thăng pha.", () -> onDone.run());
+        controls.setText("Enter / Space / E: Tiếp tục");
+        text.show("Hừm? " + PixelUi.name(monster) + " đã ngừng đột phá.", () -> onDone.run());
     }
 
     private void evolve() {
         closeChoice();
+        controls.setText("Đang đột phá...");
         String from = PixelUi.name(monster);
         Timeline blink = new Timeline();
         // alternate white silhouette / flash, the sprite swaps at the brightest point
@@ -142,8 +148,9 @@ public final class EvolutionScreen {
         }));
         blink.setOnFinished(e -> {
             String msg = result != null && result.isSuccess()
-                    ? "Chúc mừng! " + from + " đã thăng lên pha A" + result.newPhase() + "!"
-                    : "Không thể thăng pha: " + (result == null ? "" : result.message());
+                    ? "Chúc mừng! " + from + " đã đạt Cấp đột phá A" + result.newPhase() + "!"
+                    : "Không thể đột phá: " + (result == null ? "" : result.message());
+            controls.setText("Enter / Space / E: Tiếp tục");
             text.show(msg, () -> {
                 PauseTransition pause = new PauseTransition(Duration.millis(400));
                 pause.setOnFinished(x -> onDone.run());

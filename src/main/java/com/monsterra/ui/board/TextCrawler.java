@@ -14,8 +14,11 @@ import java.util.function.IntSupplier;
  * or click with a blinking arrow. {@link #advance()} first completes the line, then moves on.
  */
 public final class TextCrawler {
+    private final LogicalBoard board;
     private final Label label;
     private final ImageView arrow;
+    private final double width;
+    private final double height;
     private final IntSupplier charsPerSecond;
     private Timeline typing;
     private Timeline blink;
@@ -27,6 +30,9 @@ public final class TextCrawler {
 
     public TextCrawler(LogicalBoard board, String styleClass, double x, double y, double w, double h,
                        IntSupplier charsPerSecond) {
+        this.board = board;
+        this.width = w;
+        this.height = h;
         this.charsPerSecond = charsPerSecond;
         label = board.paragraph("", styleClass, x, y, w);
         label.setMouseTransparent(true);
@@ -37,6 +43,11 @@ public final class TextCrawler {
 
     public Label label() {
         return label;
+    }
+
+    public void setPosition(double x, double y) {
+        board.pos(label, x, y);
+        board.pos(arrow, x + width - 8, y + height - 8);
     }
 
     public void setVisible(boolean visible) {

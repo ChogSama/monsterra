@@ -14,7 +14,9 @@ import com.monsterra.domain.mechanic.battle.ai.AdaptiveBattleAI;
 import com.monsterra.domain.mechanic.battle.ai.Difficulty;
 import com.monsterra.domain.mechanic.battle.engine.DefaultBattleEngine;
 import com.monsterra.domain.mechanic.progression.DefaultProgressionService;
+import com.monsterra.domain.mechanic.progression.LevelUpResult;
 import com.monsterra.domain.mechanic.progression.MonsterFactory;
+import com.monsterra.domain.model.item.ItemType;
 import com.monsterra.domain.model.battle.ActionType;
 import com.monsterra.domain.model.battle.Battle;
 import com.monsterra.domain.model.battle.BattleAction;
@@ -26,6 +28,7 @@ import com.monsterra.domain.model.monster.Stats;
 import com.monsterra.domain.state.GameState;
 import com.monsterra.infra.loader.JsonGameCatalog;
 import com.monsterra.infra.persistence.SqliteSaveAdapter;
+import com.monsterra.ui.session.ItemCatalog;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -101,6 +104,30 @@ class VerticalSliceIntegrationTest {
         assertEquals(5, state.getInventory().getItemCount("pokeball"));
         assertEquals("area_starter", state.getWorldProgress().getCurrentAreaId());
         assertTrue(session.hasSaveData());
+    }
+
+    @Test
+    void experienceCandyLevelsOwnedMonsterAndIsConsumedOnlyWhenUsable() {
+        GameSessionUseCase session = createDeterministicSession(tempDir.resolve("exp-candy.db"), 0.0);
+        GameState state = session.startNewGame("Candy Trainer", "sp_pyrodillo");
+        Monster starter = state.getTrainer().getTeam().getActiveMonster();
+        var candy = ItemCatalog.find("exp_candy").orElseThrow();
+        assertEquals(ItemType.EXP_CANDY, candy.getType());
+        assertEquals(1_000, candy.getEffectValue());
+        assertThrows(GameException.class, () -> session.useExperienceCandy(starter.getId(), candy.getEffectValue()));
+
+        state.getInventory().addItem("exp_candy", 1);
+
+        List<LevelUpResult> levelUps = session.useExperienceCandy(starter.getId(), candy.getEffectValue());
+
+        assertFalse(levelUps.isEmpty());
+        assertEquals(levelUps.getLast().getNewLevel(), starter.getLevel());
+        assertEquals(0, state.getInventory().getItemCount("exp_candy"));
+
+        starter.setLevel(starter.getLevelCap());
+        state.getInventory().addItem("exp_candy", 1);
+        assertThrows(GameException.class, () -> session.useExperienceCandy(starter.getId(), candy.getEffectValue()));
+        assertEquals(1, state.getInventory().getItemCount("exp_candy"));
     }
 
     @Test
@@ -256,6 +283,10 @@ class VerticalSliceIntegrationTest {
         assertEquals(ApplicationState.EXPLORATION, outcome.applicationState());
         assertEquals("area_starter", state.getWorldProgress().getCurrentAreaId());
         assertEquals(0, starter.getCurrentHp(), "a fainted monster stays fainted until healed");
+        GameException noBattleReadyMonster = assertThrows(GameException.class,
+                () -> session.startWildBattleForOverworldArea("field"));
+        assertEquals("All monsters in your team have fainted. Heal your team first.",
+                noBattleReadyMonster.getMessage());
     }
 
     @Test

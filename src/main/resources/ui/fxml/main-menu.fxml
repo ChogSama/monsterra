@@ -19,7 +19,7 @@
     <Canvas fx:id="backdropCanvas" mouseTransparent="true" />
 
     <!-- Layer 2: Sunset Valley Main Menu Layout matching reference composition -->
-    <BorderPane pickOnBounds="false">
+    <BorderPane fx:id="menuLayout" pickOnBounds="false">
         <top>
             <HBox alignment="TOP_CENTER" pickOnBounds="false">
                 <padding>

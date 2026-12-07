@@ -15,10 +15,12 @@ import com.monsterra.domain.model.monster.Type;
 import com.monsterra.ui.board.ChoiceMenu;
 import com.monsterra.ui.board.LogicalBoard;
 import com.monsterra.ui.board.NinePanel;
+import com.monsterra.ui.board.PixelUi;
 import com.monsterra.ui.board.Sprites;
 import com.monsterra.ui.board.TextCrawler;
 import com.monsterra.ui.board.TypeChip;
 import com.monsterra.ui.component.IconFactory;
+import com.monsterra.ui.component.ControlsBarText;
 import com.monsterra.ui.navigation.SceneNavigator;
 import com.monsterra.ui.screen.BattleScreen;
 import com.monsterra.ui.session.PlayerSession;
@@ -62,7 +64,12 @@ public final class PixelBattleScreen {
     private static final double ENEMY_Y = 8;
     private static final double PLAYER_X = 52;
     private static final double PLAYER_Y = 66;
-    private static final double BOTTOM_Y = 144;
+    static final double MIN_BOTTOM_Y = 124;
+    static final double BOTTOM_PANEL_HEIGHT = 52;
+    private static final double CONTROLS_BAR_HEIGHT = 40;
+    private static final double BOTTOM_GAP = 2;
+    static final double COMMAND_MENU_TOP_OFFSET = 5;
+    static final double COMMAND_MENU_HEIGHT = 48;
 
     private final SceneNavigator nav;
     private final GameSessionUseCase session;
@@ -91,6 +98,7 @@ public final class PixelBattleScreen {
     private Label detail2;
     private Label detailPara;
     private Pane detailBadge;
+    private ControlsBarText controlsHint;
     private Pane veil;
     private BattleBagOverlay bagOverlay;
 
@@ -126,7 +134,8 @@ public final class PixelBattleScreen {
         boolean cave = area.contains("whisper") || area.contains("cave");
         // the trainer outside the valley is an ordinary challenger: same outdoor field as a wild fight
         String bg = cave ? "bg_cave.png" : "bg_meadow.png";
-        board.image(Sprites.BATTLE_DIR + bg, 0, 0);
+        ImageView backdrop = board.image(Sprites.BATTLE_DIR + bg, 0, 0);
+        fitBattleBackdrop(board, backdrop);
 
         Monster foe = battle.getEnemyActiveMonster();
         Monster mine = battle.getPlayerActiveMonster();
@@ -144,25 +153,26 @@ public final class PixelBattleScreen {
         }
         enemyBox = new MonsterInfoBox(board, 6, 8, false);
         enemyBox.bind(foe, foe.getCurrentHp(), 0);
-        playerBox = new MonsterInfoBox(board, 212, 93, true);
+        playerBox = new MonsterInfoBox(board, 212, 73, true);
         playerBox.bind(mine, mine.getCurrentHp(), expFraction(mine));
 
-        panelText = board.panel("/media/image/ui/panel_dialog.png", 0, BOTTOM_Y, 320, 56, 8);
-        panelPrompt = board.panel("/media/image/ui/panel_dialog.png", 0, BOTTOM_Y, 176, 56, 8);
-        panelCommand = board.panel("/media/image/ui/panel_dialog.png", 176, BOTTOM_Y, 144, 56, 8);
-        panelMoves = board.panel("/media/image/ui/panel_dialog.png", 0, BOTTOM_Y, 208, 56, 8);
-        panelDetail = board.panel("/media/image/ui/panel_dialog.png", 208, BOTTOM_Y, 112, 56, 8);
-        text = new TextCrawler(board, "pt-dark", 12, BOTTOM_Y + 9, 296, 40,
+        panelText = board.panel("/media/image/ui/panel_dialog.png", 0, MIN_BOTTOM_Y, 320, BOTTOM_PANEL_HEIGHT, 8);
+        panelPrompt = board.panel("/media/image/ui/panel_dialog.png", 0, MIN_BOTTOM_Y, 176, BOTTOM_PANEL_HEIGHT, 8);
+        panelCommand = board.panel("/media/image/ui/panel_dialog.png", 176, MIN_BOTTOM_Y, 144, BOTTOM_PANEL_HEIGHT, 8);
+        panelMoves = board.panel("/media/image/ui/panel_dialog.png", 0, MIN_BOTTOM_Y, 208, BOTTOM_PANEL_HEIGHT, 8);
+        panelDetail = board.panel("/media/image/ui/panel_dialog.png", 208, MIN_BOTTOM_Y, 112, BOTTOM_PANEL_HEIGHT, 8);
+        text = new TextCrawler(board, "pt-dark", 12, MIN_BOTTOM_Y + 9, 296, 40,
                 () -> TextCrawler.speedFor(nav.getSettings().getTextSpeed()));
-        prompt = board.paragraph("", "pt-dark", 12, BOTTOM_Y + 9, 156);
-        detail1 = board.label("", "pt-dark", 218, BOTTOM_Y + 22);
-        detail2 = board.label("", "pt-dark", 218, BOTTOM_Y + 36);
-        detailPara = board.paragraph("", "pt-dark", 218, BOTTOM_Y + 8, 94);
+        prompt = board.paragraph("", "pt-dark", 12, MIN_BOTTOM_Y + 9, 156);
+        detail1 = board.label("", "pt-dark", 218, MIN_BOTTOM_Y + 22);
+        detail2 = board.label("", "pt-dark", 218, MIN_BOTTOM_Y + 36);
+        detailPara = board.paragraph("", "pt-dark", 218, MIN_BOTTOM_Y + 8, 94);
         detailBadge = new Pane();
-        board.put(detailBadge, 218, BOTTOM_Y + 6);
+        board.put(detailBadge, 218, MIN_BOTTOM_Y + 6);
         detailBadge.setMouseTransparent(true);
 
-        command = new ChoiceMenu(board, 181, BOTTOM_Y + 5, 2, 69, 24, "pt-dark");
+        command = new ChoiceMenu(board, 181, MIN_BOTTOM_Y + COMMAND_MENU_TOP_OFFSET,
+                2, 69, COMMAND_MENU_HEIGHT / 2, "pt-dark");
         command.useCells(Sprites.BATTLE_DIR + "cell.png", Sprites.BATTLE_DIR + "cell_sel.png");
         command.setListener(new ChoiceMenu.Listener() {
             @Override
@@ -170,7 +180,7 @@ public final class PixelBattleScreen {
                 commandHandler.accept(index);
             }
         });
-        moves = new ChoiceMenu(board, 4, BOTTOM_Y + 5, 2, 102, 24, "pt-dark");
+        moves = new ChoiceMenu(board, 4, MIN_BOTTOM_Y + 5, 2, 102, 24, "pt-dark");
         moves.useCells(Sprites.BATTLE_DIR + "cell.png", Sprites.BATTLE_DIR + "cell_sel.png");
         moves.setListener(new ChoiceMenu.Listener() {
             @Override
@@ -188,7 +198,7 @@ public final class PixelBattleScreen {
                 refreshMoveDetail();
             }
         });
-        list = new ChoiceMenu(board, 4, BOTTOM_Y + 5, 2, 102, 24, "pt-dark");
+        list = new ChoiceMenu(board, 4, MIN_BOTTOM_Y + 5, 2, 102, 24, "pt-dark");
         list.useCells(Sprites.BATTLE_DIR + "cell.png", Sprites.BATTLE_DIR + "cell_sel.png");
 
         veil = new Pane();
@@ -199,6 +209,11 @@ public final class PixelBattleScreen {
         bagOverlay = new BattleBagOverlay(board);
         board.pane().getChildren().add(bagOverlay.node());
         board.pane().getChildren().add(veil);
+        controlsHint = PixelUi.controlsBar(board, "Đang chuẩn bị trận đấu...");
+
+        board.scale().addListener((o, oldScale, newScale) -> layoutBottomUi());
+        board.heightProperty().addListener((o, oldHeight, newHeight) -> layoutBottomUi());
+        layoutBottomUi();
 
         enemyBox.node().setVisible(false);
         playerBox.node().setVisible(false);
@@ -224,6 +239,51 @@ public final class PixelBattleScreen {
     private double expFraction(Monster m) {
         int need = session.getExpToNextLevel(m);
         return need <= 0 ? 1.0 : Math.clamp(m.getExperience() / (double) need, 0.0, 1.0);
+    }
+
+    static void fitBattleBackdrop(LogicalBoard board, ImageView backdrop) {
+        backdrop.setPreserveRatio(false);
+        backdrop.setSmooth(false);
+        backdrop.fitWidthProperty().bind(board.scale().multiply(LogicalBoard.W));
+        backdrop.fitHeightProperty().bind(board.scale().multiply(LogicalBoard.H));
+    }
+
+    static double bottomPanelYForViewportHeight(double viewportHeight) {
+        double effectiveHeight = viewportHeight > 0 ? viewportHeight : LogicalBoard.H * 3;
+        double logicalFooterHeight = LogicalBoard.H * CONTROLS_BAR_HEIGHT / effectiveHeight;
+        return Math.max(MIN_BOTTOM_Y,
+                LogicalBoard.H - BOTTOM_PANEL_HEIGHT - logicalFooterHeight - BOTTOM_GAP);
+    }
+
+    private void layoutBottomUi() {
+        if (panelText == null) {
+            return;
+        }
+        double viewportHeight = board.getHeight() > 0
+                ? board.getHeight()
+                : LogicalBoard.H * board.scale().get();
+        double y = bottomPanelYForViewportHeight(viewportHeight);
+        board.pos(panelText, 0, y);
+        board.pos(panelPrompt, 0, y);
+        board.pos(panelCommand, 176, y);
+        board.pos(panelMoves, 0, y);
+        board.pos(panelDetail, 208, y);
+        text.setPosition(12, y + 9);
+        board.pos(prompt, 12, y + 9);
+        board.pos(detail1, 218, y + 22);
+        board.pos(detail2, 218, y + 36);
+        board.pos(detailPara, 218, y + 8);
+        board.pos(detailBadge, 218, y + 6);
+        board.pos(command.node(), 181, y + COMMAND_MENU_TOP_OFFSET);
+        board.pos(moves.node(), 4, y + COMMAND_MENU_TOP_OFFSET);
+        board.pos(list.node(), 4, y + COMMAND_MENU_TOP_OFFSET);
+    }
+
+    private double bottomPanelY() {
+        double viewportHeight = board.getHeight() > 0
+                ? board.getHeight()
+                : LogicalBoard.H * board.scale().get();
+        return bottomPanelYForViewportHeight(viewportHeight);
     }
 
     /** Own battle art when it exists (HD first), through the same lookup the old screen used. */
@@ -295,6 +355,7 @@ public final class PixelBattleScreen {
         command.setVisible(false);
         moves.setVisible(false);
         list.setVisible(false);
+        controlsHint.setText("Đang xử lý lượt đấu...");
     }
 
     private void showMessage(String message, Runnable done) {
@@ -302,6 +363,7 @@ public final class PixelBattleScreen {
         panelText.setVisible(true);
         text.setVisible(true);
         mode = Mode.TEXT;
+        controlsHint.setText("Enter / E / Nhấp: Tiếp tục  ·  Esc Bỏ qua");
         text.show(message, () -> {
             mode = Mode.LOCKED;
             done.run();
@@ -313,6 +375,7 @@ public final class PixelBattleScreen {
         panelText.setVisible(true);
         text.setVisible(true);
         mode = Mode.LOCKED;
+        controlsHint.setText("Đang xử lý lượt đấu...");
         text.showAuto(message, holdMs, done);
     }
 
@@ -337,6 +400,7 @@ public final class PixelBattleScreen {
         command.reset();
         command.setVisible(true);
         mode = Mode.COMMAND;
+        controlsHint.setText("↑↓←→ Chọn  ·  Enter Xác nhận");
     }
 
     /** A yes/no style question answered with the command cells. */
@@ -351,6 +415,7 @@ public final class PixelBattleScreen {
         command.reset();
         command.setVisible(true);
         mode = Mode.COMMAND;
+        controlsHint.setText("↑↓←→ Chọn  ·  Enter Xác nhận");
     }
 
     private void showMoves() {
@@ -377,6 +442,7 @@ public final class PixelBattleScreen {
         detail2.setVisible(true);
         detailBadge.setVisible(true);
         mode = Mode.MOVES;
+        controlsHint.setText("↑↓ Chọn chiêu  ·  Enter Dùng  ·  Esc Quay lại");
         refreshMoveDetail();
     }
 
@@ -388,8 +454,8 @@ public final class PixelBattleScreen {
         }
         Skill s = skills.get(i);
         boolean basic = s.getSlot() == SkillSlot.BASIC_ATTACK;
-        board.pos(detail1, 218, BOTTOM_Y + 22);
-        board.pos(detail2, 218, BOTTOM_Y + 36);
+        board.pos(detail1, 218, bottomPanelY() + 22);
+        board.pos(detail2, 218, bottomPanelY() + 36);
         detail1.setText(s.getPower() > 0 ? "SỨC MẠNH " + s.getPower() : "HỖ TRỢ");
         detail2.setText("CHÍNH XÁC " + s.getAccuracy());
         detailBadge.getChildren().setAll(basic
@@ -463,6 +529,7 @@ public final class PixelBattleScreen {
             list.reset();
             list.setVisible(true);
             mode = Mode.LIST;
+            controlsHint.setText("↑↓←→ Chọn  ·  Enter Xác nhận  ·  Esc Quay lại");
             setListDetail(entries > 0 ? info.get(from) : null);
         };
         render[0].run();
@@ -471,7 +538,7 @@ public final class PixelBattleScreen {
     private void setListDetail(String[] lines) {
         detailPara.setText(lines == null ? "" : lines[0]);
         detail1.setText(lines == null || lines.length < 2 ? "" : lines[1]);
-        board.pos(detail1, 218, BOTTOM_Y + 40);
+        board.pos(detail1, 218, bottomPanelY() + 40);
     }
 
     // ------------------------------------------------------------------------------ intro
@@ -594,6 +661,7 @@ public final class PixelBattleScreen {
             return;
         }
         mode = Mode.BAG;
+        controlsHint.setText("↑↓ Chọn vật phẩm  ·  Enter Dùng  ·  Esc Quay lại");
         bagOverlay.show(entries, i -> {
             bagOverlay.hide();
             mode = Mode.LOCKED;
@@ -1143,8 +1211,8 @@ public final class PixelBattleScreen {
             return;
         }
         Monster m = eligible.get(i);
-        showMessage(m.getNickname().toUpperCase() + " đã đủ điều kiện thăng bậc!", () ->
-                showAsk("Thăng bậc " + m.getNickname().toUpperCase() + " ngay?", List.of("THĂNG BẬC", "ĐỂ SAU"), choice -> {
+        showMessage(m.getNickname().toUpperCase() + " đã đủ điều kiện đột phá!", () ->
+                showAsk("Đột phá " + m.getNickname().toUpperCase() + " ngay?", List.of("ĐỘT PHÁ", "ĐỂ SAU"), choice -> {
                     if (choice != 0) {
                         askAscensions(eligible, i + 1);
                         return;
@@ -1152,9 +1220,9 @@ public final class PixelBattleScreen {
                     try {
                         session.ascendMonster(m.getId());
                         session.saveCurrentGame();
-                        showMessage(m.getNickname().toUpperCase() + " đã thăng bậc!", () -> askAscensions(eligible, i + 1));
+                        showMessage(m.getNickname().toUpperCase() + " đã đột phá!", () -> askAscensions(eligible, i + 1));
                     } catch (GameException ex) {
-                        showMessage("Chưa thể thăng bậc: " + ex.getMessage(), () -> askAscensions(eligible, i + 1));
+                        showMessage("Chưa thể đột phá: " + ex.getMessage(), () -> askAscensions(eligible, i + 1));
                     }
                 }));
     }

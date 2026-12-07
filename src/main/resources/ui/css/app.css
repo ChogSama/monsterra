@@ -472,9 +472,27 @@
 
 .gba-menu-meta {
     -fx-font-family: "Pixelcraft", "JetBrains Mono", "Monospaced";
-    -fx-font-size: 18px;
+    -fx-font-size: 12px;
     -fx-text-fill: #7880A0;
     -fx-padding: 6 0 0 26;
+}
+
+.label.controls-bar-text {
+    -fx-font-family: "Pixelcraft", "JetBrains Mono", "Monospaced";
+    -fx-font-size: 15px;
+    -fx-text-fill: #000000;
+    -fx-padding: 0 20 0 12;
+    -fx-alignment: center-right;
+}
+
+.text-flow.controls-bar-text {
+    -fx-padding: 0 20 0 12;
+}
+
+.text-flow.controls-bar-text .controls-bar-segment,
+.text-flow.controls-bar-text .controls-bar-separator {
+    -fx-font-family: "Pixelcraft", "JetBrains Mono", "Monospaced";
+    -fx-font-size: 15px;
 }
 
 .overworld-zone-banner {

@@ -9,6 +9,7 @@ import com.monsterra.application.session.GameSessionUseCase;
 import com.monsterra.application.usecase.GymProgressionUseCase;
 import com.monsterra.application.port.SavePort;
 import com.monsterra.ui.component.IconFactory;
+import com.monsterra.ui.component.ControlsBarText;
 import com.monsterra.ui.component.MenuMotion;
 import com.monsterra.ui.component.UiComponents;
 import com.monsterra.ui.component.UiComponents.StateKind;
@@ -295,7 +296,8 @@ public final class SecondaryScreens {
         inner.setAlignment(Pos.CENTER);
         inner.setPadding(new Insets(26, 30, 26, 30));
 
-        return wrapInRpgWindow(inner, 840, navigator);
+        return wrapInRpgWindow(inner, 840, navigator,
+                "↑↓ Chọn ô lưu  ·  Enter Xác nhận  ·  Esc Quay lại  ·  F1 Trợ giúp");
     }
 
     private static void rebuildSaveSlotCards(
@@ -599,7 +601,8 @@ public final class SecondaryScreens {
         inner.setAlignment(Pos.CENTER);
         inner.setPadding(new Insets(24, 30, 24, 30));
 
-        return wrapInRpgWindow(inner, 900, navigator);
+        return wrapInRpgWindow(inner, 900, navigator,
+                "Tab Chuyển mục  ·  Enter Xác nhận  ·  Esc Quay lại  ·  F1 Trợ giúp");
     }
 
     private static VBox createStarterMonsterCard(
@@ -770,7 +773,8 @@ public final class SecondaryScreens {
         inner.setAlignment(Pos.CENTER);
         inner.setPadding(new Insets(26, 30, 26, 30));
 
-        return wrapInRpgWindow(inner, 840, navigator);
+        return wrapInRpgWindow(inner, 840, navigator,
+                "Chuột Chọn mục  ·  Esc Quay lại  ·  M Âm thanh  ·  F1 Trợ giúp");
     }
 
     /* ======================================================================
@@ -857,13 +861,18 @@ public final class SecondaryScreens {
         inner.setAlignment(Pos.CENTER);
         inner.setPadding(new Insets(26, 30, 26, 30));
 
-        return wrapInRpgWindow(inner, 780, navigator);
+        return wrapInRpgWindow(inner, 780, navigator,
+                "↑↓ Chọn hồ sơ  ·  Enter Mở  ·  Esc Quay lại  ·  F1 Trợ giúp");
     }
 
     /* ======================================================================
        3. SETTINGS — RPG Preferences Window
        ====================================================================== */
     public static Node createSettingsScreen(SceneNavigator navigator, GameSettings settings) {
+        return createSettingsScreen(navigator, settings, navigator::navigateToMainMenu);
+    }
+
+    public static Node createSettingsScreen(SceneNavigator navigator, GameSettings settings, Runnable onBack) {
         Label statusBanner = new Label("Mọi thay đổi được áp dụng tức thì cho phiên hiện tại.");
         statusBanner.getStyleClass().addAll("inline-banner", "banner-info");
         statusBanner.setMaxWidth(Double.MAX_VALUE);
@@ -947,12 +956,13 @@ public final class SecondaryScreens {
                 IconFactory.createRibbonBanner("CÀI ĐẶT", 250),
                 formGrid,
                 statusBanner,
-                createBackPlaqueButton(navigator)
+                createBackPlaqueButton(navigator, onBack)
         );
         inner.setAlignment(Pos.CENTER);
         inner.setPadding(new Insets(26, 30, 26, 30));
 
-        return wrapInRpgWindow(inner, 820, navigator);
+        return wrapInRpgWindow(inner, 820, navigator, onBack,
+                "Tab Chuyển mục  ·  ←→ Điều chỉnh  ·  Esc Quay lại  ·  M Âm thanh");
     }
 
     /* ======================================================================
@@ -969,7 +979,7 @@ public final class SecondaryScreens {
             GameState state = session.getCurrentGameState();
             for (Monster m : state.getTrainer().getCollection()) {
                 String meta = String.format(
-                        "A%d • Lv.%d • HP %d/%d • EXP %d • Hệ: %s",
+                        "Cấp đột phá A%d • Lv.%d • HP %d/%d • EXP %d • Hệ: %s",
                         m.getAscensionPhase(),
                         m.getLevel(),
                         m.getCurrentHp(),
@@ -981,7 +991,7 @@ public final class SecondaryScreens {
                 list.getChildren().add(createInteractiveEntry(
                         m.getNickname() + " (" + m.getSpecies().getName() + ")",
                         meta,
-                        canAscend ? "THĂNG BẬC" : (state.getTrainer().getTeam().containsMonster(m) ? "ĐỘI HÌNH" : "KHO LƯU"),
+                        canAscend ? "ĐỘT PHÁ" : (state.getTrainer().getTeam().containsMonster(m) ? "ĐỘI HÌNH" : "KHO LƯU"),
                         canAscend ? "pill-warning" : "pill-success",
                         () -> {
                             if (canAscend) {
@@ -1048,7 +1058,8 @@ public final class SecondaryScreens {
         inner.setAlignment(Pos.CENTER);
         inner.setPadding(new Insets(26, 30, 26, 30));
 
-        return wrapInRpgWindow(inner, 780, navigator);
+        return wrapInRpgWindow(inner, 780, navigator,
+                "Chuột Chọn mục  ·  Esc Quay lại  ·  M Âm thanh  ·  F1 Trợ giúp");
     }
 
     /* ======================================================================
@@ -1079,18 +1090,36 @@ public final class SecondaryScreens {
         inner.setAlignment(Pos.CENTER);
         inner.setPadding(new Insets(26, 30, 26, 30));
 
-        return wrapInRpgWindow(inner, 760, navigator);
+        return wrapInRpgWindow(inner, 760, navigator,
+                "Chuột Chọn vật phẩm  ·  Esc Quay lại  ·  M Âm thanh  ·  F1 Trợ giúp");
     }
 
     /* ======================================================================
        Shared Frameless RPG Window Wrapper (Full Sunset Backdrop, Zero Top/Bottom Bars)
        ====================================================================== */
     private static StackPane wrapInRpgWindow(Region innerContent, double maxWidth, SceneNavigator navigator) {
+        return wrapInRpgWindow(innerContent, maxWidth, navigator, navigator::navigateToMainMenu,
+                "Chuột Chọn  ·  Enter Xác nhận  ·  Esc Quay lại  ·  M Âm thanh  ·  F1 Trợ giúp");
+    }
+
+    private static StackPane wrapInRpgWindow(
+            Region innerContent, double maxWidth, SceneNavigator navigator, Runnable onBack) {
+        return wrapInRpgWindow(innerContent, maxWidth, navigator, onBack,
+                "Chuột Chọn  ·  Enter Xác nhận  ·  Esc Quay lại  ·  M Âm thanh  ·  F1 Trợ giúp");
+    }
+
+    private static StackPane wrapInRpgWindow(
+            Region innerContent, double maxWidth, SceneNavigator navigator, String controlsText) {
+        return wrapInRpgWindow(innerContent, maxWidth, navigator, navigator::navigateToMainMenu, controlsText);
+    }
+
+    private static StackPane wrapInRpgWindow(
+            Region innerContent, double maxWidth, SceneNavigator navigator, Runnable onBack, String controlsText) {
         Node sunsetBg = IconFactory.createSunsetBackdropPane();
 
         Region darkScrim = new Region();
         darkScrim.getStyleClass().add("subscreen-scrim");
-        darkScrim.setOnMouseClicked(e -> navigator.navigateToMainMenu());
+        darkScrim.setOnMouseClicked(e -> onBack.run());
 
         StackPane parchmentWindow = IconFactory.createNineSlicePanel(
                 "/media/image/ui/panel_parchment.png",
@@ -1102,13 +1131,16 @@ public final class SecondaryScreens {
         parchmentWindow.setMaxHeight(StackPane.USE_PREF_SIZE);
 
         StackPane centerHost = new StackPane(parchmentWindow);
-        centerHost.setPadding(new Insets(28, 32, 28, 32));
+        centerHost.setPadding(new Insets(28, 32, 72, 32));
         centerHost.setPickOnBounds(false);
 
         StackPane root = new StackPane(sunsetBg, darkScrim, centerHost);
+        ControlsBarText controlsTextLabel = new ControlsBarText(controlsText);
+        StackPane controlsBar = IconFactory.createControlsBar(controlsTextLabel);
+        root.getChildren().add(controlsBar);
         root.addEventFilter(KeyEvent.KEY_PRESSED, e -> {
             if (e.getCode() == KeyCode.ESCAPE) {
-                navigator.navigateToMainMenu();
+                onBack.run();
                 e.consume();
             } else if (e.getCode() == KeyCode.M) {
                 navigator.toggleAudioMute();
@@ -1149,13 +1181,17 @@ public final class SecondaryScreens {
     }
 
     private static Button createBackPlaqueButton(SceneNavigator navigator) {
+        return createBackPlaqueButton(navigator, navigator::navigateToMainMenu);
+    }
+
+    private static Button createBackPlaqueButton(SceneNavigator navigator, Runnable onBack) {
         return createPlaqueActionButton(
                 "QUAY LẠI",
                 "/media/image/ui/btn_stone_wide.png",
                 196, 54,
                 16.5,
                 navigator,
-                navigator::navigateToMainMenu
+                onBack
         );
     }
 

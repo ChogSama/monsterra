@@ -9,6 +9,7 @@ import java.util.Random;
 public final class BattleRewardRules {
     public static final int BASE_EXP_YIELD = 100;
     public static final int BASE_GOLD_REWARD = 100;
+    public static final int EXP_PER_CANDY = 1_000;
 
     private BattleRewardRules() {
     }
@@ -31,7 +32,7 @@ public final class BattleRewardRules {
         if (totalExperienceYield <= 0) {
             return 0;
         }
-        return Math.max(1, totalExperienceYield / 1_000);
+        return Math.max(1, totalExperienceYield / EXP_PER_CANDY);
     }
 
     public static int calculateMoney(BattleType type, int enemyLevel) {

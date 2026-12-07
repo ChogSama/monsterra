@@ -1,11 +1,13 @@
 package com.monsterra.ui.component;
 
+import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.canvas.Canvas;
 import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.control.ButtonBase;
 import javafx.scene.control.ContentDisplay;
+import javafx.scene.control.Label;
 import javafx.scene.effect.ColorAdjust;
 import javafx.scene.effect.DropShadow;
 import javafx.scene.image.Image;
@@ -19,6 +21,7 @@ import javafx.scene.shape.StrokeLineJoin;
 import javafx.scene.shape.StrokeType;
 import javafx.scene.text.Font;
 import javafx.scene.text.FontWeight;
+import javafx.scene.text.TextAlignment;
 import javafx.scene.text.Text;
 
 import java.io.InputStream;
@@ -267,6 +270,35 @@ public final class IconFactory {
                 drawNineSlice(gc, sprite, 0, 0, w, h, sliceSrcPx, scale);
             }
         };
+    }
+
+    public static StackPane createControlsBar(Region content) {
+        StackPane controlsBar = createNineSlicePanel(
+                "/media/image/ui/panel_dialog.png", content, 8, 2);
+        if (content instanceof ControlsBarText text) {
+            text.setMaxWidth(Double.MAX_VALUE);
+            text.setTextAlignment(TextAlignment.RIGHT);
+            text.setPadding(new Insets(0, 20, 0, 12));
+        } else if (content instanceof Label label) {
+            label.getStyleClass().add("controls-bar-text");
+            label.setMaxWidth(Double.MAX_VALUE);
+            label.setAlignment(Pos.CENTER_RIGHT);
+            label.setTextAlignment(TextAlignment.RIGHT);
+            label.setPadding(new Insets(0, 20, 0, 12));
+        }
+        configureControlsBar(controlsBar);
+        return controlsBar;
+    }
+
+    public static void configureControlsBar(Region controlsBar) {
+        controlsBar.setPrefHeight(40);
+        controlsBar.setMinHeight(40);
+        controlsBar.setMaxHeight(40);
+        controlsBar.setMinWidth(0);
+        controlsBar.setMaxWidth(Double.MAX_VALUE);
+        controlsBar.setMouseTransparent(true);
+        StackPane.setAlignment(controlsBar, Pos.BOTTOM_CENTER);
+        StackPane.setMargin(controlsBar, Insets.EMPTY);
     }
 
     /**
