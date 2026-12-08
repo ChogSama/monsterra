@@ -64,6 +64,12 @@ public final class PixelBattleScreen {
     private static final double ENEMY_Y = 8;
     private static final double PLAYER_X = 52;
     private static final double PLAYER_Y = 66;
+    /**
+     * Native height of the 320x144 battlefield art. The sprite anchors above are measured in this
+     * coordinate space, so the backdrop must keep this height instead of stretching to the 200-px
+     * logical board; otherwise the pads move down and the monsters appear to float.
+     */
+    static final double BATTLE_BACKDROP_HEIGHT = 144;
     static final double MIN_BOTTOM_Y = 124;
     static final double BOTTOM_PANEL_HEIGHT = 52;
     private static final double CONTROLS_BAR_HEIGHT = 40;
@@ -245,7 +251,7 @@ public final class PixelBattleScreen {
         backdrop.setPreserveRatio(false);
         backdrop.setSmooth(false);
         backdrop.fitWidthProperty().bind(board.scale().multiply(LogicalBoard.W));
-        backdrop.fitHeightProperty().bind(board.scale().multiply(LogicalBoard.H));
+        backdrop.fitHeightProperty().bind(board.scale().multiply(BATTLE_BACKDROP_HEIGHT));
     }
 
     static double bottomPanelYForViewportHeight(double viewportHeight) {
@@ -297,7 +303,7 @@ public final class PixelBattleScreen {
     private void fit64(ImageView v) {
         v.fitWidthProperty().bind(board.scale().multiply(64));
         v.fitHeightProperty().bind(board.scale().multiply(64));
-        v.setSmooth(true);
+        v.setSmooth(false);
     }
 
     private double px(double logical) {

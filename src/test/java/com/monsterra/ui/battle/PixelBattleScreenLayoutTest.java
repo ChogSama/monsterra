@@ -11,7 +11,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class PixelBattleScreenLayoutTest {
 
     @Test
-    void battleBackdropCoversTheFullBoardAtEveryScaleWithoutSmoothing() {
+    void battleBackdropKeepsItsNativeHeightSoMonstersStayOnTheirPads() {
         LogicalBoard board = new LogicalBoard();
         ImageView backdrop = new ImageView();
         PixelBattleScreen.fitBattleBackdrop(board, backdrop);
@@ -20,7 +20,9 @@ class PixelBattleScreenLayoutTest {
             board.scale().set(scale);
 
             assertEquals(LogicalBoard.W * scale, backdrop.getFitWidth(), 0.001);
-            assertEquals(LogicalBoard.H * scale, backdrop.getFitHeight(), 0.001);
+            // The 320x144 meadow/cave art and the monster Y anchors share this coordinate space.
+            // Stretching the backdrop to the 200-px board pushes the pads below the monsters.
+            assertEquals(PixelBattleScreen.BATTLE_BACKDROP_HEIGHT * scale, backdrop.getFitHeight(), 0.001);
             assertFalse(backdrop.isSmooth());
             assertFalse(backdrop.isPreserveRatio());
         }
