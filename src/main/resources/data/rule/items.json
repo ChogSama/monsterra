@@ -111,6 +111,14 @@
       "type": "STAT_BOOST",
       "effectValue": 3,
       "price": 350
+    },
+    {
+      "id": "exp_candy",
+      "name": "Kẹo EXP",
+      "description": "Cho quái thú 1.000 EXP.",
+      "type": "EXP_CANDY",
+      "effectValue": 1000,
+      "price": 0
     }
   ]
 }

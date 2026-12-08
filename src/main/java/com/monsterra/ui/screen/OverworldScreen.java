@@ -1,6 +1,7 @@
 package com.monsterra.ui.screen;
 
 import com.monsterra.ui.overworld.Direction;
+import com.monsterra.ui.component.ControlsBarText;
 import com.monsterra.ui.component.IconFactory;
 import com.monsterra.ui.navigation.SceneNavigator;
 import com.monsterra.ui.overworld.DialoguePager;
@@ -108,6 +109,7 @@ public final class OverworldScreen {
 
         Canvas worldCanvas = new Canvas();
         StackPane root = new StackPane();
+        configureResizableRoot(root);
         root.getStyleClass().addAll("app-shell", "overworld-root");
         root.setFocusTraversable(true);
 
@@ -127,12 +129,16 @@ public final class OverworldScreen {
         Region topLeftHud = playerHud;
 
         /* ---------- Top-right quick buttons ---------- */
-        Button bagBtn = cornerButton("/media/image/ui/hud_bag.png", "Hành trang", "Hành trang / Hồ sơ lưu");
-        bagBtn.setOnAction(e -> navigator.navigateToBag());
         Button trophyBtn = cornerButton("/media/image/ui/hud_trophy.png", "Bộ sưu tập", "Bộ sưu tập quái thú");
         trophyBtn.setOnAction(e -> navigator.navigateToCollection());
+        Button bagBtn = cornerButton("/media/image/ui/hud_bag.png", "Hành trang", "Hành trang");
+        bagBtn.setOnAction(e -> navigator.navigateToBag());
+        Button partyBtn = cornerButton("/media/image/battle/icon_cmd_party.png", "Đội hình", "Đội hình quái thú");
+        partyBtn.setOnAction(e -> navigator.navigateToParty());
+        Button monstersBtn = cornerButton("/media/image/ui/monster_sprout.png", "Quái vật", "Quái thú đang sở hữu");
+        monstersBtn.setOnAction(e -> navigator.navigateToOwnedMonsters());
         Button gearBtn = cornerButton("/media/image/ui/hud_gear.png", "Tạm dừng / Cài đặt", "Menu Tạm dừng [ESC]");
-        HBox topRightIcons = new HBox(8, bagBtn, trophyBtn, gearBtn);
+        HBox topRightIcons = new HBox(8, trophyBtn, bagBtn, partyBtn, monstersBtn, gearBtn);
         topRightIcons.setAlignment(Pos.TOP_RIGHT);
 
         HBox topBar = new HBox(12, topLeftHud, spacer(), topRightIcons);
@@ -150,9 +156,11 @@ public final class OverworldScreen {
         interactPrompt.setVisible(false);
         interactPrompt.setManaged(false);
 
-        VBox bottomOverlay = new VBox(8, toast, interactPrompt);
+        ControlsBarText controlsText = new ControlsBarText("WASD / ↑↓←→ Di chuyển  ·  Nhấp bản đồ: Đi  ·  Shift: Chạy  ·  Esc: Tạm dừng");
+        StackPane controlsBar = IconFactory.createControlsBar(controlsText);
+
+        VBox bottomOverlay = new VBox(8, toast, interactPrompt, controlsBar);
         bottomOverlay.setAlignment(Pos.BOTTOM_CENTER);
-        bottomOverlay.setPadding(new Insets(0, 16, 14, 16));
         bottomOverlay.setMouseTransparent(true);
 
         BorderPane hudLayer = new BorderPane();
@@ -179,7 +187,7 @@ public final class OverworldScreen {
         dialogueBox.setVisible(false);
         dialogueBox.setManaged(false);
         StackPane.setAlignment(dialogueBox, Pos.BOTTOM_CENTER);
-        StackPane.setMargin(dialogueBox, new Insets(0, 24, 18, 24));
+        StackPane.setMargin(dialogueBox, new Insets(0, 24, 68, 24));
         final String[] fullText = {""};
         final double[] revealed = {0};
         final List<String> pages = new ArrayList<>();
@@ -189,6 +197,7 @@ public final class OverworldScreen {
             dialogueOpen[0] = false;
             dialogueBox.setVisible(false);
             dialogueBox.setManaged(false);
+            controlsText.setText("WASD / ↑↓←→ Di chuyển  ·  Nhấp bản đồ: Đi  ·  Shift: Chạy  ·  Esc: Tạm dừng");
             Runnable next = afterDialogue[0];
             afterDialogue[0] = null;
             if (next != null) {
@@ -229,6 +238,7 @@ public final class OverworldScreen {
             dialogueOpen[0] = true;
             dialogueBox.setVisible(true);
             dialogueBox.setManaged(true);
+            controlsText.setText("E / Space / Enter / Nhấp chuột: Tiếp tục hội thoại");
         };
 
 
@@ -285,6 +295,7 @@ public final class OverworldScreen {
             pickerOpen[0] = true;
             pickerOverlay.setVisible(true);
             pickerOverlay.setManaged(true);
+            controlsText.setText("←→ Chọn quái thú  ·  Enter Xác nhận");
             Platform.runLater(() -> pickerRow.getChildren().get(0).requestFocus());
         };
 
@@ -297,18 +308,16 @@ public final class OverworldScreen {
             pauseOpen[0] = false;
             pauseOverlay.setVisible(false);
             pauseOverlay.setManaged(false);
+            controlsText.setText("WASD / ↑↓←→ Di chuyển  ·  Nhấp bản đồ: Đi  ·  Shift: Chạy  ·  Esc: Tạm dừng");
             Platform.runLater(root::requestFocus);
         };
         Button resumeBtn = menuItem("TIẾP TỤC", closePause);
-        Button pauseBagBtn = menuItem("ĐỘI HÌNH", navigator::navigateToParty);
-        Button pauseItemsBtn = menuItem("TÚI ĐỒ", navigator::navigateToBag);
-        Button pauseCollectionBtn = menuItem("BỘ SƯU TẬP", navigator::navigateToCollection);
         Button pauseSavesBtn = menuItem("HỒ SƠ LƯU", navigator::navigateToContinue);
-        Button pauseSettingsBtn = menuItem("CÀI ĐẶT", navigator::navigateToSettings);
+        Button pauseSettingsBtn = menuItem("CÀI ĐẶT", navigator::navigateToSettingsFromOverworld);
         Button pauseMenuBtn = menuItem("VỀ MENU CHÍNH", navigator::navigateToMainMenu);
         Label slotInfoLabel = new Label(slotTitle);
         slotInfoLabel.getStyleClass().add("gba-menu-meta");
-        VBox pauseInner = new VBox(2, resumeBtn, pauseBagBtn, pauseItemsBtn, pauseCollectionBtn, pauseSavesBtn,
+        VBox pauseInner = new VBox(2, resumeBtn, pauseSavesBtn,
                 pauseSettingsBtn, pauseMenuBtn, slotInfoLabel);
         pauseInner.setPadding(new Insets(14, 22, 12, 14));
         pauseInner.setFillWidth(true);
@@ -335,6 +344,7 @@ public final class OverworldScreen {
                 pauseOpen[0] = true;
                 pauseOverlay.setVisible(true);
                 pauseOverlay.setManaged(true);
+                controlsText.setText("↑↓ Chọn mục  ·  Enter Xác nhận  ·  Esc Đóng");
                 Platform.runLater(resumeBtn::requestFocus);
             }
         };
@@ -592,6 +602,10 @@ public final class OverworldScreen {
         return root;
     }
 
+    static void configureResizableRoot(StackPane root) {
+        root.setMinSize(0, 0);
+    }
+
     /** Forget saved overworld state (e.g. when a slot is overwritten by a new game). */
     public static void resetSession(String slotId) {
         SESSIONS.remove(slotId);
@@ -611,7 +625,9 @@ public final class OverworldScreen {
         Button b = new Button();
         b.getStyleClass().add("sprite-btn");
         IconFactory.buildSpriteOnlyButton(b, sprite, 48, 48, label);
-        b.setTooltip(new Tooltip(tooltip));
+        Tooltip hint = new Tooltip(tooltip);
+        hint.setShowDelay(Duration.millis(150));
+        b.setTooltip(hint);
         b.setFocusTraversable(false);
         return b;
     }

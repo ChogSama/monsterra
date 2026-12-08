@@ -13,7 +13,7 @@ public final class LevelUpCard {
     private LevelUpCard() {
     }
 
-    private static final String[] NAMES = {"HP", "TẤN CÔNG", "PHÒNG THỦ", "TỐC ĐỘ"};
+    private static final String[] NAMES = {"HP", "ATK", "DEF", "SPEED"};
 
     public static int[] values(Stats s) {
         return new int[]{s.getMaxHp(), s.getAttack(), s.getDefense(), s.getSpeed()};

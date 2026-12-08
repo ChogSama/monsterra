@@ -10,7 +10,9 @@ import com.monsterra.ui.board.NinePanel;
 import com.monsterra.ui.board.PixelBar;
 import com.monsterra.ui.board.PixelUi;
 import com.monsterra.ui.board.Sprites;
+import com.monsterra.ui.component.ControlsBarText;
 import com.monsterra.ui.session.ItemEffects;
+import com.monsterra.ui.session.PlayerSession;
 import javafx.scene.Node;
 import javafx.scene.control.Label;
 import javafx.scene.input.KeyCode;
@@ -37,6 +39,7 @@ public final class PartyScreen {
 
     private static final int CARD_W = 154;
     private static final int CARD_H = 50;
+    private static final int CARD_ROW_GAP = 10;
 
     private final Config cfg;
     private final StackPane host = new StackPane();
@@ -46,7 +49,7 @@ public final class PartyScreen {
     private final List<Sprites.MonsterIcon> icons = new ArrayList<>();
     private ChoiceMenu submenu;
     private NinePanel submenuPanel;
-    private Label hint;
+    private ControlsBarText hint;
     private int selected;
     private int swapFrom = -1;
     private boolean submenuOpen;
@@ -70,8 +73,7 @@ public final class PartyScreen {
         host.getChildren().add(board);
         PixelUi.backdrop(board);
         board.pane().getChildren().add(content);
-        PixelUi.hintBar(board, 4, 164, 312, 32, "");
-        hint = board.paragraph("", "pt-light", 12, 171, 296);
+        hint = PixelUi.controlsBar(board, "");
         submenuPanel = board.panel(PixelUi.DIALOG, 206, 118, 110, 44, 8);
         submenu = new ChoiceMenu(board, 214, 124, 1, 100, 13, "pt-dark");
         submenu.setListener(new ChoiceMenu.Listener() {
@@ -108,7 +110,7 @@ public final class PartyScreen {
         List<Monster> list = members();
         for (int i = 0; i < 6; i++) {
             double x = 4 + (i % 2) * 158;
-            double y = 4 + (i / 2) * 53;
+            double y = 4 + (i / 2) * (CARD_H + CARD_ROW_GAP);
             NinePanel p = new NinePanel(PixelUi.DIALOG, 8, board.scale());
             p.prefWidthProperty().bind(board.scale().multiply(CARD_W));
             p.prefHeightProperty().bind(board.scale().multiply(CARD_H));
@@ -196,14 +198,13 @@ public final class PartyScreen {
 
     private void updateHint() {
         if (swapFrom >= 0) {
-            hint.setText("Chọn quái thú muốn đổi chỗ.");
+            hint.setText("←↑↓→ Chọn vị trí  ·  Enter Đổi chỗ  ·  Esc Hủy");
             return;
         }
         hint.setText(switch (cfg.mode()) {
-            case BROWSE -> "Chọn một quái thú.";
-            case SWITCH -> "Chọn quái thú để đưa ra trận.";
-            case FORCED -> "Quái thú của bạn đã ngất! Hãy chọn quái thú tiếp theo.";
-            case ITEM_TARGET -> "Dùng " + (cfg.item() == null ? "vật phẩm" : cfg.item().getName()) + " cho quái thú nào?";
+            case BROWSE -> "←↑↓→ Chọn  ·  Enter Mở  ·  Esc Quay lại";
+            case SWITCH, FORCED -> "←↑↓→ Chọn  ·  Enter Xác nhận";
+            case ITEM_TARGET -> "←↑↓→ Chọn mục tiêu  ·  Enter Dùng  ·  Esc Hủy";
         });
     }
 
@@ -287,12 +288,14 @@ public final class PartyScreen {
         submenuOpen = true;
         submenu.setVisible(true);
         submenuPanel.setVisible(true);
+        hint.setText("↑↓ Chọn  ·  Enter Xác nhận  ·  Esc Hủy");
     }
 
     private void closeSubmenu() {
         submenuOpen = false;
         submenu.setVisible(false);
         submenuPanel.setVisible(false);
+        updateHint();
     }
 
     private void chooseSubmenu(int index) {
@@ -328,11 +331,16 @@ public final class PartyScreen {
     }
 
     private void openSummary() {
-        overlay = SummaryScreen.create(new ArrayList<>(members()), selected, () -> {
+        Runnable closeDetails = () -> {
             host.getChildren().remove(overlay);
             overlay = null;
             javafx.application.Platform.runLater(board::requestFocus);
-        });
+        };
+        if (cfg.mode() == Mode.BROWSE && PlayerSession.isReady()) {
+            overlay = OwnedMonsterScreen.createDetails(PlayerSession.current(), members(), selected, closeDetails);
+        } else {
+            overlay = SummaryScreen.create(new ArrayList<>(members()), selected, closeDetails);
+        }
         host.getChildren().add(overlay);
     }
 }

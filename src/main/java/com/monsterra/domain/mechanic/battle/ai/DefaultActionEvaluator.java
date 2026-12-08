@@ -226,7 +226,8 @@ public class DefaultActionEvaluator implements ActionEvaluator {
                 }
                 yield new ActionScore(action, score, "Stat boost while healthy.");
             }
-            case POKEBALL, KEY_ITEM -> new ActionScore(action, DISALLOWED_ACTION_SCORE, "Item type unusable by AI.");
+            case POKEBALL, EXP_CANDY, KEY_ITEM ->
+                    new ActionScore(action, DISALLOWED_ACTION_SCORE, "Item type unusable by AI.");
         };
     }
 

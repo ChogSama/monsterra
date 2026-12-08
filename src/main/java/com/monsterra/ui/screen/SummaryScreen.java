@@ -10,6 +10,7 @@ import com.monsterra.ui.board.LogicalBoard;
 import com.monsterra.ui.board.PixelBar;
 import com.monsterra.ui.board.PixelUi;
 import com.monsterra.ui.board.Sprites;
+import com.monsterra.ui.component.ControlsBarText;
 import javafx.scene.Node;
 import javafx.scene.control.Label;
 import javafx.scene.image.ImageView;
@@ -28,6 +29,7 @@ public final class SummaryScreen {
     private int page;
     private int skillIndex;
     private final Pane content = new Pane();
+    private ControlsBarText controls;
 
     private SummaryScreen(List<Monster> team, int index, Runnable onClose) {
         this.team = team;
@@ -44,6 +46,7 @@ public final class SummaryScreen {
     private void build() {
         PixelUi.backdrop(board);
         board.pane().getChildren().add(content);
+        controls = PixelUi.controlsBar(board, "");
         render();
         board.setOnKeyPressed(this::onKey);
         board.sceneProperty().addListener((o, a, sc) -> {
@@ -118,14 +121,13 @@ public final class SummaryScreen {
         } else {
             renderMoves(m);
         }
-        Label hint = add(board.pos(board.styled(new Label(page == 0
-                ? "←→ Đổi trang    ↑↓ Quái thú khác    Esc Quay lại"
-                : "←→ Đổi trang    ↑↓ Chọn chiêu    Esc Quay lại"), "pt-light"), 8, 186));
-        hint.setMouseTransparent(true);
+        controls.setText(page == 0
+                ? "←→ Đổi trang  ·  ↑↓ Quái thú  ·  Esc Quay lại"
+                : "←→ Đổi trang  ·  ↑↓ Chọn chiêu  ·  Esc Quay lại");
     }
 
     private void renderInfo(Monster m) {
-        add(panel(4, 16, 150, 166));
+        add(panel(4, 16, 150, 158));
         ImageView sprite = add(board.pos(board.sprite(Sprites.monster(m.getSpecies().getId(), "front")), 47, 20));
         sprite.setMouseTransparent(true);
         label(PixelUi.name(m), "pt-blue", 12, 84);
@@ -145,19 +147,20 @@ public final class SummaryScreen {
         desc.maxWidthProperty().bind(board.scale().multiply(136));
         desc.setMaxHeight(javafx.scene.layout.Region.USE_PREF_SIZE);
 
-        add(panel(158, 16, 158, 166));
+        add(panel(158, 16, 158, 158));
         Stats s = m.getStats();
         String[][] rows = {
                 {"HP", m.getCurrentHp() + "/" + s.getMaxHp()},
-                {"TẤN CÔNG", String.valueOf(s.getAttack())},
-                {"PHÒNG THỦ", String.valueOf(s.getDefense())},
-                {"TỐC ĐỘ", String.valueOf(s.getSpeed())},
-                {"CHÍ MẠNG", Math.round(s.getCritRate()) + "%"},
-                {"PHA", "A" + m.getAscensionPhase() + " (Lv" + m.getLevelCap() + ")"},
+                {"ATK", String.valueOf(s.getAttack())},
+                {"DEF", String.valueOf(s.getDefense())},
+                {"SPEED", String.valueOf(s.getSpeed())},
+                {"CRIT RATE", Math.round(s.getCritRate()) + "%"},
+                {"CRIT DMG", Math.round(s.getCritDamage()) + "%"},
+                {"CẤP ĐỘT PHÁ", "A" + m.getAscensionPhase() + " (Lv" + m.getLevelCap() + ")"},
         };
         for (int i = 0; i < rows.length; i++) {
-            label(rows[i][0], "pt-dark", 168, 22 + i * 14);
-            Label v = label(rows[i][1], "pt-dark", 314 - 5.0 * rows[i][1].length(), 22 + i * 14);
+            label(rows[i][0], "pt-dark", 168, 22 + i * 12);
+            Label v = label(rows[i][1], "pt-dark", 314 - 5.0 * rows[i][1].length(), 22 + i * 12);
         }
         PixelBar hp = new PixelBar(PixelBar.Kind.HP, 130, 7, true, board.scale());
         add(board.pos(hp, 168, 108));
@@ -175,8 +178,8 @@ public final class SummaryScreen {
     }
 
     private void renderMoves(Monster m) {
-        add(panel(4, 16, 204, 166));
-        add(panel(212, 16, 104, 166));
+        add(panel(4, 16, 204, 158));
+        add(panel(212, 16, 104, 158));
         List<Skill> skills = m.getSkills();
         skillIndex = Math.min(skillIndex, Math.max(0, skills.size() - 1));
         for (int i = 0; i < Monster.MAX_SKILLS; i++) {

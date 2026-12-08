@@ -1,6 +1,7 @@
 package com.monsterra.ui.controller;
 
 import com.monsterra.common.settings.GameSettings;
+import com.monsterra.ui.component.ControlsBarText;
 import com.monsterra.ui.component.IconFactory;
 import com.monsterra.ui.component.MenuMotion;
 import com.monsterra.ui.navigation.SceneNavigator;
@@ -10,6 +11,8 @@ import javafx.animation.ParallelTransition;
 import javafx.animation.ScaleTransition;
 import javafx.animation.TranslateTransition;
 import javafx.application.Platform;
+import javafx.geometry.Insets;
+import javafx.geometry.Pos;
 import javafx.fxml.FXML;
 import javafx.scene.Node;
 import javafx.scene.canvas.Canvas;
@@ -19,6 +22,7 @@ import javafx.scene.control.Tooltip;
 import javafx.scene.image.Image;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
+import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.util.Duration;
@@ -29,16 +33,19 @@ import java.util.List;
  * Main Menu controller following the Sunset Mountain Valley pixel-art reference:
  * - Nearest-neighbor sunset valley PNG background
  * - Carved wooden MONSTERRA logo signboard with tropical flowers & vines
- * - Visible carved wood & stone PNG plaques behind all buttons (CHƠI NGAY, BỘ SƯU TẬP, CỬA HÀNG, CÀI ĐẶT)
+ * - Visible carved wood & stone PNG plaques behind all buttons (CHƠI NGAY, TIẾP TỤC, BỘ SƯU TẬP, CÀI ĐẶT)
  * - 4 corner square wooden icon buttons (Gear, Bag, Trophy, Mail)
  * - Lively scale + lift + golden rim hover feedback & smooth transitions
  */
 public class MainMenuController {
 
     private static final Interpolator EASE_OUT = Interpolator.SPLINE(0.22, 1.0, 0.36, 1.0);
+    private static final double LAYOUT_WIDTH = 1080;
+    private static final double LAYOUT_HEIGHT = 680;
 
     @FXML private StackPane rootPane;
     @FXML private Canvas backdropCanvas;
+    @FXML private BorderPane menuLayout;
     @FXML private StackPane logoHost;
     @FXML private VBox menuStack;
     @FXML private Button playButton;
@@ -53,12 +60,14 @@ public class MainMenuController {
     private SceneNavigator navigator;
     private Image bgImage;
     private List<Button> navOrder;
+    private boolean menuResizeScheduled;
 
     public void init(SceneNavigator navigator, GameSettings settings) {
         this.navigator = navigator;
         this.bgImage = IconFactory.load("/media/image/main-menu-bg.png");
 
         setupBackdrop();
+        setupControlsFooter();
         setupLogoAndPlaques();
         setupHoverEffects();
         setupKeyboardNavigation();
@@ -68,9 +77,55 @@ public class MainMenuController {
     }
 
     private void setupBackdrop() {
-        rootPane.widthProperty().addListener((obs, o, n) -> drawBackdrop());
-        rootPane.heightProperty().addListener((obs, o, n) -> drawBackdrop());
+        configureMenuSizing(rootPane, menuLayout);
+        rootPane.widthProperty().addListener((obs, o, n) -> scheduleMenuResize());
+        rootPane.heightProperty().addListener((obs, o, n) -> scheduleMenuResize());
+        rootPane.sceneProperty().addListener((obs, oldScene, newScene) -> {
+            if (newScene != null) {
+                newScene.widthProperty().addListener((sceneObs, oldWidth, newWidth) -> scheduleMenuResize());
+                newScene.heightProperty().addListener((sceneObs, oldHeight, newHeight) -> scheduleMenuResize());
+                scheduleMenuResize();
+            }
+        });
+        resizeMenu();
+    }
+
+    private void setupControlsFooter() {
+        ControlsBarText text = new ControlsBarText("↑↓ Chọn  ·  Enter Xác nhận  ·  M Âm thanh  ·  F1 Trợ giúp  ·  Esc Thoát");
+        StackPane footer = IconFactory.createControlsBar(text);
+        rootPane.getChildren().add(footer);
+    }
+
+    static void configureMenuSizing(StackPane rootPane, BorderPane menuLayout) {
+        rootPane.setMinSize(0, 0);
+        menuLayout.setMinSize(LAYOUT_WIDTH, LAYOUT_HEIGHT);
+        menuLayout.setPrefSize(LAYOUT_WIDTH, LAYOUT_HEIGHT);
+        menuLayout.setMaxSize(LAYOUT_WIDTH, LAYOUT_HEIGHT);
+    }
+
+    private void resizeMenu() {
         drawBackdrop();
+        double scale = menuScale(rootPane.getWidth(), rootPane.getHeight());
+        menuLayout.setScaleX(scale);
+        menuLayout.setScaleY(scale);
+    }
+
+    private void scheduleMenuResize() {
+        if (menuResizeScheduled) {
+            return;
+        }
+        menuResizeScheduled = true;
+        Platform.runLater(() -> {
+            menuResizeScheduled = false;
+            resizeMenu();
+        });
+    }
+
+    static double menuScale(double width, double height) {
+        if (width <= 0 || height <= 0) {
+            return 1;
+        }
+        return Math.min(width / LAYOUT_WIDTH, height / LAYOUT_HEIGHT);
     }
 
     private void drawBackdrop() {
@@ -121,7 +176,7 @@ public class MainMenuController {
                 "Chơi ngay"
         );
 
-        // Row 2: TIẾP TỤC (wide weathered stone plaque — aligned vertically with BỘ SƯU TẬP & CÀI ĐẶT)
+        // Row 2: TIẾP TỤC (wide weathered stone plaque)
         IconFactory.buildPlaqueButton(
                 continueButton,
                 "/media/image/ui/btn_stone_wide.png",

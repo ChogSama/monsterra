@@ -170,7 +170,7 @@ public class DefaultBattleActionValidator implements BattleActionValidator {
             case STAT_BOOST -> !isBlank(action.getTargetMonsterId())
                     && action.getTargetMonsterId().equals(actor.getId())
                     && actor.canFight();
-            case KEY_ITEM -> false;
+            case EXP_CANDY, KEY_ITEM -> false;
         };
     }
 

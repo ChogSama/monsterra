@@ -7,6 +7,7 @@ import com.monsterra.ui.board.LogicalBoard;
 import com.monsterra.ui.board.NinePanel;
 import com.monsterra.ui.board.PixelUi;
 import com.monsterra.ui.board.Sprites;
+import com.monsterra.ui.component.ControlsBarText;
 import com.monsterra.ui.session.PlayerSession;
 import javafx.scene.Node;
 import javafx.scene.control.Label;
@@ -30,6 +31,7 @@ public final class CollectionScreen {
     private Type filter;
     private int cursor;
     private int top;
+    private ControlsBarText controls;
 
     private CollectionScreen(PlayerSession session, Runnable onClose) {
         this.session = session;
@@ -40,6 +42,7 @@ public final class CollectionScreen {
         CollectionScreen s = new CollectionScreen(session, onClose);
         PixelUi.backdrop(s.board);
         s.board.pane().getChildren().add(s.content);
+        s.controls = PixelUi.controlsBar(s.board, "");
         s.board.setOnKeyPressed(s::onKey);
         s.board.sceneProperty().addListener((o, a, sc) -> {
             if (sc != null) {
@@ -101,8 +104,8 @@ public final class CollectionScreen {
         // totals
         long seenCount = Dex.all().stream().filter(s -> session.hasSeen(s.getId())).count();
         long caughtCount = Dex.all().stream().filter(s -> session.hasCaught(s.getId())).count();
-        c.add(label("ĐÃ THẤY " + seenCount + "   ĐÃ BẮT " + caughtCount, "pt-blue", 8, 178));
-        c.add(label("Lọc: " + (filter == null ? "TẤT CẢ" : Sprites.typeName(filter)) + "  (←→)", "pt-gray", 180, 178));
+        c.add(label("THẤY " + seenCount + "  BẮT " + caughtCount, "pt-blue", 8, 158));
+        controls.setText("↑↓ Chọn loài  ·  ←→ Lọc  ·  Esc Quay lại");
         if (list.isEmpty()) {
             c.add(label("Chưa có loài nào.", "pt-gray", 168, 20));
             return;
@@ -137,7 +140,6 @@ public final class CollectionScreen {
         d.prefWidthProperty().bind(board.scale().multiply(142));
         d.maxWidthProperty().bind(board.scale().multiply(142));
         c.add(board.pos(d, 168, 108));
-        c.add(label("Esc Quay lại", "pt-gray", 250, 190));
     }
 
     private void onKey(KeyEvent e) {

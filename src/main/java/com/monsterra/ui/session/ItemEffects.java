@@ -28,6 +28,7 @@ public final class ItemEffects {
                     : m.getCurrentHp() >= m.getMaxHp() ? "HP của " + name + " đã đầy." : null;
             case STATUS_CURE -> m.getStatusEffect() == StatusEffect.NONE ? name + " đang khỏe mạnh." : null;
             case STAT_BOOST -> "Chỉ dùng được trong trận đấu.";
+            case EXP_CANDY -> m.getLevel() >= m.getLevelCap() ? name + " đã đạt cấp tối đa." : null;
             default -> "Không thể dùng vật phẩm này lên quái thú.";
         };
     }
@@ -38,10 +39,17 @@ public final class ItemEffects {
         if (block != null) {
             return Outcome.no(block);
         }
+        String name = m.getNickname().toUpperCase();
+        if (item.getType() == ItemType.EXP_CANDY) {
+            if (session.bag().getItemCount(item.getId()) <= 0) {
+                return Outcome.no("Bạn không còn " + item.getName() + ".");
+            }
+            var levels = session.service().useExperienceCandy(m.getId(), item.getEffectValue());
+            return new Outcome(true, name + " nhận " + item.getEffectValue() + " EXP.", levels);
+        }
         if (!session.bag().removeItem(item.getId(), 1)) {
             return Outcome.no("Bạn không còn " + item.getName() + ".");
         }
-        String name = m.getNickname().toUpperCase();
         if (item.getType() == ItemType.POTION) {
             int healed = m.heal(item.getEffectValue());
             return new Outcome(true, name + " hồi " + healed + " HP.", List.of());

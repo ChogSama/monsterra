@@ -15,6 +15,7 @@ import com.monsterra.ui.screen.PartyScreen;
 import com.monsterra.ui.screen.BagScreen;
 import com.monsterra.ui.screen.ShopScreen;
 import com.monsterra.ui.screen.CollectionScreen;
+import com.monsterra.ui.screen.OwnedMonsterScreen;
 import com.monsterra.ui.screen.SummaryScreen;
 import com.monsterra.ui.screen.EvolutionScreen;
 import com.monsterra.ui.session.PlayerSession;
@@ -250,12 +251,24 @@ public class SceneNavigator {
         };
         if (sessionService != null && sessionService.getCurrentGameState() != null
                 && sessionService.getApplicationState() == ApplicationState.EXPLORATION) {
-            sessionService.startWildBattleForOverworldArea(areaId);
+            try {
+                sessionService.startWildBattleForOverworldArea(areaId);
+            } catch (GameException ex) {
+                showChallengeInfo("KHÔNG THỂ VÀO TRẬN", wildBattleStartFailureMessage(ex));
+                return;
+            }
             transitionTo(com.monsterra.ui.battle.PixelBattleScreen.create(this, sessionService, returnToOverworld));
             return;
         }
         transitionTo(BattleScreen.createWildBattle(
                 this, trainerName, starterName, starterElement, areaId, returnToOverworld));
+    }
+
+    static String wildBattleStartFailureMessage(GameException exception) {
+        if ("All monsters in your team have fainted. Heal your team first.".equals(exception.getMessage())) {
+            return "Cả đội quái thú đã ngất. Hãy hồi phục tại điểm nghỉ trước khi tiếp tục chiến đấu.";
+        }
+        return exception.getMessage();
     }
 
     /**
@@ -351,18 +364,34 @@ public class SceneNavigator {
     }
 
     public void navigateToSettings() {
+        navigateToSettings(this::navigateToMainMenu);
+    }
+
+    public void navigateToSettingsFromOverworld() {
+        navigateToSettings(this::exitSubScreen);
+    }
+
+    private void navigateToSettings(Runnable onBack) {
         closeModal();
-        transitionTo(SecondaryScreens.createSettingsScreen(this, settings));
+        transitionTo(SecondaryScreens.createSettingsScreen(this, settings, onBack));
     }
 
     public void navigateToCollection() {
-        if (!com.monsterra.ui.session.PlayerSession.isReady()) {
+        if (!PlayerSession.isReady()) {
             closeModal();
             transitionTo(SecondaryScreens.createCollectionScreen(this));
             return;
         }
         closeModal();
         transitionTo(CollectionScreen.create(PlayerSession.current(), this::exitSubScreen));
+    }
+
+    public void navigateToOwnedMonsters() {
+        if (!PlayerSession.isReady()) {
+            return;
+        }
+        closeModal();
+        transitionTo(OwnedMonsterScreen.create(PlayerSession.current(), this::exitSubScreen));
     }
 
     public void navigateToShop() {

@@ -5,6 +5,7 @@ import com.monsterra.ui.session.ItemCatalog;
 import com.monsterra.ui.board.LogicalBoard;
 import com.monsterra.ui.board.NinePanel;
 import com.monsterra.ui.board.PixelUi;
+import com.monsterra.ui.component.ControlsBarText;
 import com.monsterra.ui.session.PlayerSession;
 import com.monsterra.ui.session.ShopLogic;
 import javafx.scene.Node;
@@ -32,6 +33,7 @@ public final class ShopScreen {
     private int top;
     private int qty = 1;
     private String message = "Xin chào! Bạn cần gì nào?";
+    private ControlsBarText controls;
 
     private ShopScreen(PlayerSession session, Runnable onClose) {
         this.session = session;
@@ -42,6 +44,7 @@ public final class ShopScreen {
         ShopScreen s = new ShopScreen(session, onClose);
         PixelUi.backdrop(s.board);
         s.board.pane().getChildren().add(s.content);
+        s.controls = PixelUi.controlsBar(s.board, "");
         s.board.setOnKeyPressed(s::onKey);
         s.board.sceneProperty().addListener((o, a, sc) -> {
             if (sc != null) {
@@ -127,7 +130,7 @@ public final class ShopScreen {
             c.add(label("◄ x" + qty + " ►", "pt-blue", 128, 104));
             c.add(label((selling ? "Nhận " : "Tổng ") + unit * qty + " vàng", "pt-dark", 220, 104));
         }
-        c.add(panel(PixelUi.DIALOG, 4, 144, 312, 52));
+        c.add(panel(PixelUi.DIALOG, 4, 144, 312, 32));
         String shown = message;
         if (stage == Stage.LIST) {
             List<Item> list = stock();
@@ -135,8 +138,13 @@ public final class ShopScreen {
                 shown = list.get(Math.min(cursor, list.size() - 1)).getDescription();
             }
         }
-        Label m = board.paragraph(shown, "pt-dark", 12, 152, 296);
+        Label m = board.paragraph(shown, "pt-dark", 12, 150, 296);
         c.add(m);
+        controls.setText(switch (stage) {
+            case MODE -> "↑↓ Chọn  ·  Enter Xác nhận  ·  Esc Thoát";
+            case LIST -> "↑↓ Chọn vật phẩm  ·  Enter Chọn  ·  Esc Quay lại";
+            case QUANTITY -> "←→ ±1  ·  ↑↓ ±10  ·  Enter Xác nhận  ·  Esc Hủy";
+        });
     }
 
     private void onKey(KeyEvent e) {

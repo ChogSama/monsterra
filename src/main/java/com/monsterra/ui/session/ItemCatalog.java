@@ -57,8 +57,9 @@ public final class ItemCatalog {
     public static String pocketName(ItemType type) {
         return switch (type) {
             case POTION, STATUS_CURE -> "HỒI PHỤC";
-            case POKEBALL -> "CẦU THU PHỤC";
+            case POKEBALL -> "BÓNG";
             case STAT_BOOST -> "TĂNG LỰC";
+            case EXP_CANDY -> "EXP";
             case KEY_ITEM -> "QUAN TRỌNG";
         };
     }
@@ -70,6 +71,7 @@ public final class ItemCatalog {
             case POKEBALL -> id.contains("great") || id.contains("master") ? "item_ball_great" : "item_ball";
             case STATUS_CURE -> "item_cure";
             case STAT_BOOST -> "item_boost";
+            case EXP_CANDY -> "item_boost";
             case KEY_ITEM -> "item_key";
         };
         return "/media/image/ui/items/" + file + ".png";

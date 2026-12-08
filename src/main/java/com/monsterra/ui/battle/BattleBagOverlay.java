@@ -135,13 +135,12 @@ public final class BattleBagOverlay {
         }
 
         // hint line
-        c.add(panel(4, 136, 312, 60));
+        c.add(panel(4, 136, 312, 40));
         Label hint = board.paragraph(options.isEmpty() ? "Túi đồ trống."
                 : !options.get(cursor).usable() ? "Chưa thể dùng vật phẩm này lúc này."
                 : options.get(cursor).targetsOpponent() ? "Ném vào quái thú đối phương?" : "Dùng cho quái thú đang chiến đấu?",
                 "pt-dark", 12, 146, 296);
         c.add(hint);
-        c.add(label("[ENTER] CHỌN   [ESC] QUAY LẠI", "pt-blue", 12, 176));
     }
 
     private javafx.scene.Node panel(double x, double y, double w, double h) {

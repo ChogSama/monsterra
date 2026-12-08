@@ -43,6 +43,45 @@ public final class ProgressionUseCase {
         return progressionService.expToNextLevel(currentLevel, tier);
     }
 
+    public int estimateLevelAfterExperience(Monster monster, int experience) {
+        Objects.requireNonNull(monster, "Monster cannot be null.");
+        if (experience < 0) {
+            throw new IllegalArgumentException("Experience cannot be negative.");
+        }
+
+        int level = monster.getLevel();
+        long remainingExperience = (long) monster.getExperience() + experience;
+        while (level < monster.getLevelCap()) {
+            int requiredExperience = progressionService.expToNextLevel(level, monster.getSpecies().getTier());
+            if (remainingExperience < requiredExperience) {
+                break;
+            }
+            remainingExperience -= requiredExperience;
+            level++;
+        }
+        return level;
+    }
+
+    public int experienceCandiesToLevelCap(Monster monster, int experiencePerCandy) {
+        Objects.requireNonNull(monster, "Monster cannot be null.");
+        if (experiencePerCandy <= 0) {
+            throw new IllegalArgumentException("Experience per candy must be positive.");
+        }
+
+        long experienceNeeded = 0;
+        long remainingExperience = monster.getExperience();
+        for (int level = monster.getLevel(); level < monster.getLevelCap(); level++) {
+            int requiredExperience = progressionService.expToNextLevel(level, monster.getSpecies().getTier());
+            if (remainingExperience >= requiredExperience) {
+                remainingExperience -= requiredExperience;
+            } else {
+                experienceNeeded += requiredExperience - remainingExperience;
+                remainingExperience = 0;
+            }
+        }
+        return (int) ((experienceNeeded + experiencePerCandy - 1) / experiencePerCandy);
+    }
+
     public com.monsterra.domain.model.monster.Stats statsForLevel(
             com.monsterra.domain.model.monster.Species species,
             int level

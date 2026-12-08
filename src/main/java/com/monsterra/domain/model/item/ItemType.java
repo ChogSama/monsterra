@@ -8,5 +8,6 @@ public enum ItemType {
     POKEBALL,
     STATUS_CURE,
     STAT_BOOST,
+    EXP_CANDY,
     KEY_ITEM
 }

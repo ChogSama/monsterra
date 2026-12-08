@@ -824,6 +824,7 @@ public class DefaultBattleEngine implements BattleEngine {
                 ));
             }
             case POKEBALL -> throw new InvalidActionException("Catch items must use the Catch action.");
+            case EXP_CANDY -> throw new InvalidActionException("EXP Candy cannot be used in battle.");
             case KEY_ITEM -> throw new InvalidActionException("Key items cannot be used in battle.");
         }
     }
