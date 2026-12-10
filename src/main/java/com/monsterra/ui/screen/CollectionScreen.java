@@ -55,9 +55,16 @@ public final class CollectionScreen {
 
     private List<Species> entries() {
         List<Species> out = new ArrayList<>();
-        for (Species sp : Dex.all()) {
+        List<Species> allSpecies = Dex.all();
+        if (allSpecies == null) {
+            return out;
+        }
+        for (Species sp : allSpecies) {
+            if (sp == null) {
+                continue;
+            }
             // a type filter only matches species the player has seen (no spoilers)
-            if (filter == null || (session.hasSeen(sp.getId()) && sp.getTypes().contains(filter))) {
+            if (filter == null || (session != null && session.hasSeen(sp.getId()) && sp.getTypes() != null && sp.getTypes().contains(filter))) {
                 out.add(sp);
             }
         }
@@ -80,6 +87,9 @@ public final class CollectionScreen {
         content.getChildren().clear();
         var c = content.getChildren();
         List<Species> list = entries();
+        if (list == null) {
+            list = List.of();
+        }
         cursor = Math.max(0, Math.min(cursor, Math.max(0, list.size() - 1)));
         if (cursor < top) {
             top = cursor;
@@ -90,52 +100,74 @@ public final class CollectionScreen {
         c.add(panel(158, 4, 158, 170));
         for (int i = 0; i < VISIBLE && top + i < list.size(); i++) {
             Species sp = list.get(top + i);
+            if (sp == null) {
+                continue;
+            }
             double y = 10 + i * 17;
             if (top + i == cursor) {
                 c.add(board.pos(board.sprite("/media/image/ui/menu_cursor.png"), 9, y + 4));
             }
-            boolean seen = session.hasSeen(sp.getId());
+            boolean seen = session != null && session.hasSeen(sp.getId());
             c.add(label(PixelUi.dex(Dex.number(sp.getId())), "pt-gray", 18, y));
             c.add(label(seen ? sp.getName().toUpperCase() : "???", seen ? "pt-dark" : "pt-gray", 46, y));
-            if (session.hasCaught(sp.getId())) {
+            if (session != null && session.hasCaught(sp.getId())) {
                 c.add(board.pos(board.sprite("/media/image/ui/battle/icon_caught.png"), 136, y + 3));
             }
         }
         // totals
-        long seenCount = Dex.all().stream().filter(s -> session.hasSeen(s.getId())).count();
-        long caughtCount = Dex.all().stream().filter(s -> session.hasCaught(s.getId())).count();
+        List<Species> allDex = Dex.all();
+        long seenCount = (session != null && allDex != null) ? allDex.stream().filter(s -> s != null && session.hasSeen(s.getId())).count() : 0;
+        long caughtCount = (session != null && allDex != null) ? allDex.stream().filter(s -> s != null && session.hasCaught(s.getId())).count() : 0;
         c.add(label("THẤY " + seenCount + "  BẮT " + caughtCount, "pt-blue", 8, 158));
         controls.setText("↑↓ Chọn loài  ·  ←→ Lọc  ·  Esc Quay lại");
         if (list.isEmpty()) {
             c.add(label("Chưa có loài nào.", "pt-gray", 168, 20));
             return;
         }
+        cursor = Math.max(0, Math.min(cursor, list.size() - 1));
         Species sp = list.get(cursor);
-        boolean seen = session.hasSeen(sp.getId());
-        boolean caught = session.hasCaught(sp.getId());
-        ImageView img = board.sprite(Sprites.monster(sp.getId(), "front"));
-        if (!seen) {
-            ColorAdjust dark = new ColorAdjust();
-            dark.setBrightness(-1);
-            img.setEffect(dark);
-            img.setOpacity(0.35);
-        } else if (!caught) {
-            ColorAdjust sil = new ColorAdjust();
-            sil.setBrightness(-0.7);
-            img.setEffect(sil);
+        if (sp == null) {
+            return;
         }
-        c.add(board.pos(img, 190, 10));
+        boolean seen = session != null && session.hasSeen(sp.getId());
+        boolean caught = session != null && session.hasCaught(sp.getId());
+        ImageView img = null;
+        try {
+            img = board.sprite(Sprites.monster(sp.getId(), "front"));
+        } catch (Exception e) {
+            try {
+                img = board.sprite("/media/image/ui/battle/icon_caught.png");
+            } catch (Exception ignored) {}
+        }
+        if (img != null) {
+            if (!seen) {
+                ColorAdjust dark = new ColorAdjust();
+                dark.setBrightness(-1);
+                img.setEffect(dark);
+                img.setOpacity(0.35);
+            } else if (!caught) {
+                ColorAdjust sil = new ColorAdjust();
+                sil.setBrightness(-0.7);
+                img.setEffect(sil);
+            }
+            c.add(board.pos(img, 190, 10));
+        }
         c.add(label(seen ? sp.getName().toUpperCase() : "???", "pt-blue", 168, 78));
         c.add(label("#" + PixelUi.dex(Dex.number(sp.getId())), "pt-gray", 280, 78));
-        if (seen) {
+        if (seen && sp.getTypes() != null) {
             double x = 168;
             for (Type t : sp.getTypes()) {
-                c.add(board.pos(Sprites.typeBadge(board, t), x, 92));
-                x += 36;
+                if (t != null) {
+                    try {
+                        c.add(board.pos(Sprites.typeBadge(board, t), x, 92));
+                    } catch (Exception ignored) {}
+                    x += 36;
+                }
             }
         }
-        Label d = board.styled(new Label(caught ? sp.getDescription()
-                : seen ? "Hãy thu phục để biết thêm về loài này." : "Chưa gặp loài này."), "pt-dark");
+        String desc = caught ? sp.getDescription()
+                : seen ? "Hãy thu phục để biết thêm về loài này." : "Chưa gặp loài này.";
+        Label d = board.styled(new Label(desc != null ? desc : ""), "pt-dark");
         d.setWrapText(true);
         d.prefWidthProperty().bind(board.scale().multiply(142));
         d.maxWidthProperty().bind(board.scale().multiply(142));

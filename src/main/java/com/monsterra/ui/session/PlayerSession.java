@@ -39,39 +39,63 @@ public final class PlayerSession {
     }
 
     public Trainer trainer() {
+        if (!isReady() || service.getCurrentGameState() == null) {
+            return null;
+        }
         return service.getCurrentGameState().getTrainer();
     }
 
     public Team team() {
-        return trainer().getTeam();
+        Trainer t = trainer();
+        return t != null ? t.getTeam() : null;
     }
 
     /** The bag: the game state's inventory (the one battles and the overworld use). */
     public Inventory bag() {
+        if (!isReady() || service.getCurrentGameState() == null) {
+            return null;
+        }
         return service.getCurrentGameState().getInventory();
     }
 
     public int money() {
-        return trainer().getMoney();
+        Trainer t = trainer();
+        return t != null ? t.getMoney() : 0;
     }
 
     public void markSeen(String speciesId) {
-        EXTRA_SEEN.add(speciesId);
+        if (speciesId != null) {
+            EXTRA_SEEN.add(speciesId);
+        }
     }
 
     public boolean hasCaught(String speciesId) {
-        if (!isReady()) {
+        if (!isReady() || speciesId == null) {
             return false;
         }
-        for (Monster m : trainer().getCollection()) {
-            if (m.getSpecies().getId().equals(speciesId)) {
-                return true;
+        Trainer t = trainer();
+        if (t == null) {
+            return false;
+        }
+        if (t.getCollection() != null) {
+            for (Monster m : t.getCollection()) {
+                if (m != null && m.getSpecies() != null && speciesId.equals(m.getSpecies().getId())) {
+                    return true;
+                }
             }
         }
-        return trainer().getTeam().getMembers().stream().anyMatch(m -> m.getSpecies().getId().equals(speciesId));
+        Team tm = t.getTeam();
+        if (tm != null && tm.getMembers() != null) {
+            return tm.getMembers().stream()
+                    .anyMatch(m -> m != null && m.getSpecies() != null && speciesId.equals(m.getSpecies().getId()));
+        }
+        return false;
     }
 
     public boolean hasSeen(String speciesId) {
+        if (speciesId == null) {
+            return false;
+        }
         return hasCaught(speciesId) || EXTRA_SEEN.contains(speciesId);
     }
 }

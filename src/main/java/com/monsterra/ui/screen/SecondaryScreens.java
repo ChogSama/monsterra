@@ -888,6 +888,7 @@ public final class SecondaryScreens {
         musicSlider.valueProperty().addListener((obs, oldV, newV) -> {
             settings.setMusicVolume(newV.doubleValue());
             musicValue.setText(formatPercent(newV.doubleValue()));
+            com.monsterra.ui.audio.BgmPlayer.updateVolume();
             markSaved.run();
         });
 

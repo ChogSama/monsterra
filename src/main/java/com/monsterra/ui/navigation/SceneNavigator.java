@@ -70,6 +70,7 @@ public class SceneNavigator {
     public SceneNavigator(GameSettings settings, GameSessionUseCase sessionService) {
         this.settings = settings;
         this.sessionService = sessionService;
+        com.monsterra.ui.audio.BgmPlayer.start(settings);
         if (sessionService != null) {
             com.monsterra.ui.session.PlayerSession.bind(sessionService);
         }
@@ -178,6 +179,7 @@ public class SceneNavigator {
             settings.setMusicVolume(0.0);
             settings.setSfxVolume(0.0);
         }
+        com.monsterra.ui.audio.BgmPlayer.updateVolume();
         return isAudioMuted();
     }
 
