@@ -57,12 +57,10 @@
         "name": "Nyx",
         "title": "Keeper of Dusk",
         "team": [
-          { "speciesId": "sp_nyxkit", "level": 9 },
+          { "speciesId": "sp_nyxkit", "level": 8 },
           { "speciesId": "sp_claykin", "level": 9 },
-          { "speciesId": "sp_lunarach", "level": 10 },
-          { "speciesId": "sp_scaraball", "level": 10 },
-          { "speciesId": "sp_spindusk", "level": 10 },
-          { "speciesId": "sp_cragtortoise", "level": 11 }
+          { "speciesId": "sp_lunarach", "level": 9 },
+          { "speciesId": "sp_spindusk", "level": 10 }
         ]
       },
       "badge": {
@@ -86,6 +84,8 @@
         "title": "Stormbreaker",
         "team": [
           { "speciesId": "sp_ignisaur", "level": 12 },
+          { "speciesId": "sp_zapbat", "level": 12 },
+          { "speciesId": "sp_scorchling", "level": 13 },
           { "speciesId": "sp_noctraven", "level": 13 }
         ]
       },
@@ -107,8 +107,10 @@
       "areaId": "area_whispering_woods",
       "requiredBadges": ["badge_verdant", "badge_whisper"],
       "team": [
-        { "speciesId": "sp_lunarach", "level": 12 },
-        { "speciesId": "sp_wraithlux", "level": 12 }
+        { "speciesId": "sp_umbralynx", "level": 10 },
+        { "speciesId": "sp_lunarach", "level": 10 },
+        { "speciesId": "sp_wraithlux", "level": 11 },
+        { "speciesId": "sp_noctraven", "level": 11 }
       ],
       "unlockAreaIds": ["area_highland_pass", "area_highland_peak"],
       "unlockRegionIds": ["region_highland_reach"],
@@ -125,6 +127,9 @@
       "team": [
         { "speciesId": "sp_wraithlux", "level": 15 },
         { "speciesId": "sp_tidalon", "level": 15 },
+        { "speciesId": "sp_ignisaur", "level": 16 },
+        { "speciesId": "sp_noctivolt", "level": 16 },
+        { "speciesId": "sp_pharaobug", "level": 16 },
         { "speciesId": "sp_noctraven", "level": 16 }
       ],
       "unlockAreaIds": ["area_skyfall_summit"],

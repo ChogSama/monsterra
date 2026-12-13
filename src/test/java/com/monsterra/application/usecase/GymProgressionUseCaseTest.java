@@ -147,14 +147,16 @@ class GymProgressionUseCaseTest {
         assertEquals(8, gymEnemy.getTeam().getMembers().get(2).getLevel());
 
         Trainer nyx = useCase.createGymEnemy(catalog.findGymById("gym_whisper").orElseThrow());
-        assertEquals(6, nyx.getTeam().size());
+        assertEquals(4, nyx.getTeam().size());
         assertTrue(nyx.getTeam().getMembers().stream().allMatch(m -> m.getTypes().stream()
                 .anyMatch(t -> t == com.monsterra.domain.model.monster.Type.DARK
                         || t == com.monsterra.domain.model.monster.Type.EARTH)));
 
         Trainer bossEnemy = useCase.createBossEnemy(catalog.findBossById("boss_valley_warden").orElseThrow());
         assertEquals("Valley Warden", bossEnemy.getName());
-        assertEquals(2, bossEnemy.getTeam().size());
+        assertEquals(4, bossEnemy.getTeam().size());
+        assertEquals(10, bossEnemy.getTeam().getMembers().getFirst().getLevel());
+        assertEquals(11, bossEnemy.getTeam().getMembers().getLast().getLevel());
     }
 
     private GameState newGame() {

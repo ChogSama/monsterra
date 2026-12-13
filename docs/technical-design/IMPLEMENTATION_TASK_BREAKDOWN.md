@@ -518,9 +518,9 @@ Tất cả task khởi tạo ở trạng thái `Todo`. Trạng thái phải đư
 | X04 | Region unlock and completion | Game & Gameplay Lead + Monster & Progression Lead + UI/Architecture Lead | Reward/progression contract | P1 | World progression | Done |
 | X05 | UI expansion | UI/Architecture Lead | Expansion services | P1 | Extended UI | Todo |
 | X06 | Integration and regression testing | Game & Gameplay Lead + team | Expansion tasks | P1 | Test results | Todo |
-| R01 | Full build/test stabilization | UI/Architecture Lead + team | Core and expansion tasks | P0 | Release candidate | Todo |
+| R01 | Full build/test stabilization | UI/Architecture Lead + team | Core and expansion tasks | P0 | Release candidate | Done |
 | R02 | UML and technical documentation | Game & Gameplay Lead + UI/Architecture Lead | Stable architecture | P1 | Final documentation | Todo |
-| R03 | Demo preparation | Game & Gameplay Lead + team | Acceptance passed | P1 | Demo checklist | Todo |
+| R03 | Demo preparation | Game & Gameplay Lead + team | Acceptance passed | P1 | Demo checklist | Done |
 
 **Lưu ý:** `E06A` là ID riêng cho Auto Save để tránh trùng với E06 — Save/Load. Các ID `X01–X06` và `R01–R03` là task nhóm bổ sung cho expansion và release.
 

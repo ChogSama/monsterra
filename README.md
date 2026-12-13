@@ -83,6 +83,12 @@ macOS/Linux:
 - Write unit tests for core business logic.
 - Coordinate changes to shared interfaces before implementation.
 
+## Release Documentation
+
+- [Release notes](docs/release/RELEASE_NOTES.md) — build status, balance changes, and known
+  limitations for the release candidate.
+- [Demo checklist](docs/release/DEMO_CHECKLIST.md) — end-to-end script for presenting the build.
+
 ## Project Scope
 
 Core features:

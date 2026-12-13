@@ -31,5 +31,27 @@ jobs:
           java-version: '21'
           cache: maven
 
+      # setup-java only caches ~/.m2/repository, so every cold run re-downloads the Maven
+      # distribution through the wrapper. Cache it and retry the bootstrap: a single wget
+      # hiccup used to fail the whole build before a single test ran.
+      - name: Cache Maven wrapper distribution
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/wrapper
+          key: maven-wrapper-${{ hashFiles('.mvn/wrapper/maven-wrapper.properties') }}
+          restore-keys: maven-wrapper-
+
+      - name: Bootstrap Maven wrapper
+        run: |
+          for attempt in 1 2 3; do
+            if ./mvnw -B --version; then
+              exit 0
+            fi
+            echo "Maven wrapper bootstrap failed (attempt ${attempt}); retrying in 10s"
+            sleep 10
+          done
+          echo "Maven wrapper could not be downloaded after 3 attempts"
+          exit 1
+
       - name: Verify (compile + tests)
         run: xvfb-run --auto-servernum ./mvnw -B --no-transfer-progress verify
