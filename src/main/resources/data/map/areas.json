@@ -88,6 +88,14 @@
         {
           "speciesId": "sp_stargel",
           "weight": 4
+        },
+        {
+          "speciesId": "sp_gillup",
+          "weight": 4
+        },
+        {
+          "speciesId": "sp_thornex",
+          "weight": 4
         }
       ]
     },
@@ -243,31 +251,31 @@
         },
         {
           "speciesId": "sp_axolord",
-          "weight": 12
+          "weight": 3
         },
         {
           "speciesId": "sp_blazeguana",
-          "weight": 12
+          "weight": 3
         },
         {
           "speciesId": "sp_bramblestag",
-          "weight": 12
+          "weight": 3
         },
         {
           "speciesId": "sp_cragtortoise",
-          "weight": 12
+          "weight": 3
         },
         {
           "speciesId": "sp_crustagorn",
-          "weight": 12
+          "weight": 3
         },
         {
           "speciesId": "sp_crystadillo",
-          "weight": 12
+          "weight": 3
         },
         {
           "speciesId": "sp_dracoral",
-          "weight": 12
+          "weight": 3
         },
         {
           "speciesId": "sp_dreadraven",
@@ -307,11 +315,11 @@
         },
         {
           "speciesId": "sp_elderspore",
-          "weight": 12
+          "weight": 2
         },
         {
           "speciesId": "sp_floraleon",
-          "weight": 12
+          "weight": 2
         },
         {
           "speciesId": "sp_gloomwraith",
@@ -323,23 +331,39 @@
         },
         {
           "speciesId": "sp_igniram",
-          "weight": 12
+          "weight": 2
         },
         {
           "speciesId": "sp_leviavolt",
-          "weight": 12
+          "weight": 2
         },
         {
           "speciesId": "sp_lotolynx",
-          "weight": 12
+          "weight": 2
         },
         {
           "speciesId": "sp_magmorpion",
-          "weight": 12
+          "weight": 2
         },
         {
           "speciesId": "sp_noctivolt",
-          "weight": 12
+          "weight": 2
+        },
+        {
+          "speciesId": "sp_sootlamb",
+          "weight": 10
+        },
+        {
+          "speciesId": "sp_sparkfly",
+          "weight": 6
+        },
+        {
+          "speciesId": "sp_terratort",
+          "weight": 10
+        },
+        {
+          "speciesId": "sp_umbralynx",
+          "weight": 6
         }
       ]
     },
@@ -355,7 +379,7 @@
       "encounters": [
         {
           "speciesId": "sp_wraithlux",
-          "weight": 4
+          "weight": 8
         },
         {
           "speciesId": "sp_tidalon",
@@ -367,19 +391,19 @@
         },
         {
           "speciesId": "sp_umbralynx",
-          "weight": 4
+          "weight": 8
         },
         {
           "speciesId": "sp_pharaobug",
-          "weight": 12
+          "weight": 4
         },
         {
           "speciesId": "sp_pyrehawk",
-          "weight": 12
+          "weight": 4
         },
         {
           "speciesId": "sp_runegolem",
-          "weight": 12
+          "weight": 4
         },
         {
           "speciesId": "sp_seraphjell",
@@ -387,7 +411,7 @@
         },
         {
           "speciesId": "sp_sylphmoth",
-          "weight": 12
+          "weight": 4
         },
         {
           "speciesId": "sp_umbrapanth",
@@ -395,11 +419,11 @@
         },
         {
           "speciesId": "sp_voltgon",
-          "weight": 12
+          "weight": 4
         },
         {
           "speciesId": "sp_voltynx",
-          "weight": 12
+          "weight": 4
         }
       ]
     }
