@@ -20,7 +20,7 @@ Kiến trúc đi theo hướng DDD phân lớp. UI JavaFX chỉ gọi applicatio
 
 ## Slide 5 — Kết quả
 
-Kết quả là một vòng chơi hoàn chỉnh: New Game, khám phá overworld, gặp quái, chiến đấu theo lượt, bắt quái, nhận EXP, lên cấp, đánh Gym/Boss và lưu tiến trình. Nội dung gồm 70 loài, 27 kỹ năng, 9 hệ, 5 bậc hiếm, 6 khu vực, 3 Gym và 2 Boss. AI có 4 mức từ EASY đến BOSS. Toàn bộ 207 test pass, 0 failure, 0 error. Hình minh họa bên phải được ghép từ chính sprite và background của game.
+Kết quả là một vòng chơi hoàn chỉnh: New Game, khám phá overworld, gặp quái, chiến đấu theo lượt, bắt quái, nhận EXP, lên cấp, đánh Gym/Boss và lưu tiến trình. Nội dung gồm 70 loài, 27 kỹ năng, 9 hệ, 5 bậc hiếm, 6 khu vực, 3 Gym và 2 Boss. AI có 4 mức từ EASY đến BOSS. Toàn bộ 207 test pass, 0 failure, 0 error. Ảnh bên phải là ảnh chụp màn hình trận đấu thực tế trong bản build R01, không phải hình ghép.
 
 ## Slide 6 — Ứng dụng OOP (1/2): bốn trụ cột
 

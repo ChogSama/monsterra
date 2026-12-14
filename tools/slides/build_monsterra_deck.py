@@ -7,11 +7,10 @@ script only borrows MONSTERRA's own pixel-art assets and design tokens.
 
 from __future__ import annotations
 
-import os
 import tempfile
 from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image
 from pptx import Presentation
 from pptx.dml.color import RGBColor
 from pptx.enum.shapes import MSO_CONNECTOR, MSO_SHAPE
@@ -22,7 +21,7 @@ ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "docs" / "slide" / "MONSTERRA_Nhom1_BaoCaoCuoiKy.pptx"
 NOTES = ROOT / "docs" / "slide" / "MONSTERRA_Nhom1_ThuyetTrinh.md"
 ASSETS = ROOT / "src" / "main" / "resources" / "media" / "image"
-FONTS = ROOT / "src" / "main" / "resources" / "media" / "font"
+SLIDE_ASSETS = ROOT / "docs" / "slide" / "assets"
 
 # Design tokens from design-system/monsterra/MASTER.md
 IVORY = "E7DFC9"
@@ -72,67 +71,12 @@ def cropped_sprite(relative: str, name: str, pad: int = 6, scale: int = 4) -> Pa
     return out
 
 
-def build_battle_illustration() -> Path:
-    """Compose a stylised battle scene from the game's own assets."""
-    width, height = 1200, 675
-    bg = Image.open(ASSETS / "battle" / "battle_bg_grass.png").convert("RGBA")
-    scene = bg.resize((width, height), Image.Resampling.NEAREST)
-
-    def sprite(relative: str, size: int) -> Image.Image:
-        image = Image.open(ASSETS / relative).convert("RGBA")
-        bbox = image.getbbox()
-        if bbox:
-            image = image.crop(bbox)
-        return image.resize((size, int(size * image.height / image.width)), Image.Resampling.NEAREST)
-
-    player = sprite("monsters/embernewt/front.png", 245)
-    enemy = sprite("monsters/aetherstag/front.png", 230)
-    scene.alpha_composite(player, (275, 620 - player.height))
-    scene.alpha_composite(enemy, (845, 410 - enemy.height))
-
-    draw = ImageDraw.Draw(scene)
-    mono = str(FONTS / "JetBrainsMono-Regular.ttf")
-    mono_bold = str(FONTS / "JetBrainsMono-Bold.ttf")
-    font_small = ImageFont.truetype(mono, 18)
-    font_name = ImageFont.truetype(mono_bold, 25)
-    font_tiny = ImageFont.truetype(mono, 15)
-
-    def panel(box, name, level, hp_text, ratio, accent):
-        x1, y1, x2, y2 = box
-        draw.rounded_rectangle(box, radius=10, fill=(41, 40, 33, 225),
-                               outline=(231, 223, 201, 255), width=3)
-        draw.text((x1 + 18, y1 + 12), name, font=font_name, fill=(241, 235, 218, 255))
-        draw.text((x2 - 92, y1 + 16), f"Lv.{level}", font=font_small,
-                  fill=(231, 223, 201, 255))
-        draw.text((x1 + 18, y1 + 45), hp_text, font=font_tiny, fill=(207, 197, 168, 255))
-        bar_x, bar_y, bar_w, bar_h = x1 + 18, y1 + 68, x2 - x1 - 36, 12
-        draw.rounded_rectangle((bar_x, bar_y, bar_x + bar_w, bar_y + bar_h), radius=5,
-                               fill=(81, 70, 56, 255), outline=(41, 40, 33, 255), width=1)
-        draw.rounded_rectangle((bar_x, bar_y, bar_x + int(bar_w * ratio), bar_y + bar_h),
-                               radius=5, fill=accent)
-        # pixel highlight on the top edge of the bar
-        draw.line((bar_x + 4, bar_y + 2, bar_x + max(4, int(bar_w * ratio) - 4), bar_y + 2),
-                  fill=(255, 255, 255, 55), width=2)
-
-    panel((55, 52, 430, 142), "EMBERNEWT", 12, "HP 84 / 100", 0.84, (142, 58, 50, 255))
-    panel((770, 52, 1145, 142), "AETHERSTAG", 16, "HP 152 / 180", 0.84, (74, 104, 64, 255))
-
-    draw.text((520, 18), "GYM BATTLE  •  LƯỢT 3", font=font_tiny, fill=(241, 235, 218, 230))
-
-    # command chips
-    labels = ["CHIẾN ĐẤU", "KỸ NĂNG", "ĐỔI QUÁI", "TÚI ĐỒ"]
-    x = 635
-    for index, label in enumerate(labels):
-        box = (x + index * 137, 610, x + index * 137 + 125, 655)
-        fill = (101, 102, 75, 245) if index == 0 else (41, 40, 33, 225)
-        draw.rounded_rectangle(box, radius=7, fill=fill, outline=(231, 223, 201, 255), width=2)
-        text_w = draw.textlength(label, font=font_tiny)
-        draw.text((box[0] + (125 - text_w) / 2, box[1] + 10), label, font=font_tiny,
-                  fill=(241, 235, 218, 255))
-
-    out = _temp_asset("battle_scene.png")
-    scene.save(out)
-    return out
+def battle_screenshot() -> tuple[Path, float]:
+    """Real in-game battle screenshot plus its height/width ratio."""
+    path = SLIDE_ASSETS / "battle_gameplay.png"
+    with Image.open(path) as image:
+        ratio = image.height / image.width
+    return path, ratio
 
 
 # ---------------------------------------------------------------------------
@@ -611,21 +555,24 @@ def slide_results(prs):
         y = 1.82 + row * 1.42
         add_metric(s, x, y, 2.58, 1.28, value, label)
 
-    illustration = build_battle_illustration()
-    add_picture(s, illustration, 6.48, 1.82, w=6.1)
-    add_rect(s, 6.48, 1.82, 6.1, 3.43, fill=None, line=BROWN, lw=1.0, radius=0.02)
-    add_text(s, 6.48, 5.3, 6.1, 0.2, "Minh họa bằng sprite & background trong game.",
+    shot, shot_ratio = battle_screenshot()
+    shot_w, shot_x, shot_y = 6.1, 6.48, 1.82
+    shot_h = shot_w * shot_ratio
+    add_picture(s, shot, shot_x, shot_y, w=shot_w, h=shot_h)
+    add_rect(s, shot_x, shot_y, shot_w, shot_h, fill=None, line=BROWN, lw=1.0, radius=0.02)
+    add_text(s, shot_x, shot_y + shot_h + 0.04, shot_w, 0.2,
+             "Ảnh chụp màn hình trận đấu thực tế trong bản build R01.",
              7.2, color=MUTED, font=FONT_MONO, italic=True, align=PP_ALIGN.RIGHT)
 
     # end-to-end flow
-    add_text(s, 6.48, 5.62, 2.0, 0.2, "VÒNG CHƠI", 7.6, color=OLIVE, bold=True,
+    add_text(s, 6.48, 5.8, 2.0, 0.2, "VÒNG CHƠI", 7.6, color=OLIVE, bold=True,
              font=FONT_MONO, letter_spacing=1.2)
     flow = [("New Game", 0.87), ("Khám phá", 0.72), ("Encounter", 0.80),
             ("Battle", 0.62), ("EXP/Lv", 0.62), ("Gym/Boss", 0.78), ("Save", 0.50)]
     x = 6.48
     for index, (step, w) in enumerate(flow):
-        add_rect(s, x, 5.86, w, 0.34, fill=SURFACE, line=CHROME, lw=0.6, radius=0.2)
-        add_text(s, x, 5.94, w, 0.18, step, 6.5, color=BROWN, font=FONT_BODY,
+        add_rect(s, x, 6.04, w, 0.34, fill=SURFACE, line=CHROME, lw=0.6, radius=0.2)
+        add_text(s, x, 6.12, w, 0.18, step, 6.5, color=BROWN, font=FONT_BODY,
                  align=PP_ALIGN.CENTER)
         x += w
         if index < len(flow) - 1:
@@ -822,7 +769,7 @@ NOTES_TEXT = {
     2: """Nhóm có 5 thành viên, chia theo 5 workstream độc lập nhưng giao tiếp qua interface đã chốt trước. Mỗi bạn phụ trách một mảng có sản phẩm bàn giao rõ ràng: gameplay và tài liệu, battle system, monster và progression, AI và dữ liệu, cuối cùng là UI và kiến trúc. Cách chia này giúp các nhánh phát triển song song, hạn chế giẫm chân và mỗi PR đều có người review.""",
     3: """Đây là cách nhóm biến phân công thành quy trình hằng ngày. Mỗi task có mã A01–E07, đi kèm tiêu chí hoàn thành. Buổi stand-up chốt việc hôm nay, sau đó tạo nhánh, code, viết unit test, mở PR, review chéo, merge và để CI chạy trên Java 21. Definition of Done không phải 'code xong' mà là code có test, có review và CI xanh. Nhờ vậy, con số cuối cùng là 156 tệp Java nguồn, khoảng 23.100 dòng mã và 207 bài test.""",
     4: """Kiến trúc đi theo hướng DDD phân lớp. UI JavaFX chỉ gọi application use case; application điều phối domain và định nghĩa port; domain chứa luật chơi thuần và không được import javafx, infra hay ui; infra cài đặt port bằng JSON loader và SQLite adapter. Main.java là composition root duy nhất, nơi new các implementation và tiêm qua constructor. Quy tắc một chiều này là thứ cho phép test domain chạy headless, không cần khởi tạo giao diện.""",
-    5: """Kết quả là một vòng chơi hoàn chỉnh: New Game, khám phá overworld, gặp quái, chiến đấu theo lượt, bắt quái, nhận EXP, lên cấp, đánh Gym/Boss và lưu tiến trình. Nội dung gồm 70 loài, 27 kỹ năng, 9 hệ, 5 bậc hiếm, 6 khu vực, 3 Gym và 2 Boss. AI có 4 mức từ EASY đến BOSS. Toàn bộ 207 test pass, 0 failure, 0 error. Hình minh họa bên phải được ghép từ chính sprite và background của game.""",
+    5: """Kết quả là một vòng chơi hoàn chỉnh: New Game, khám phá overworld, gặp quái, chiến đấu theo lượt, bắt quái, nhận EXP, lên cấp, đánh Gym/Boss và lưu tiến trình. Nội dung gồm 70 loài, 27 kỹ năng, 9 hệ, 5 bậc hiếm, 6 khu vực, 3 Gym và 2 Boss. AI có 4 mức từ EASY đến BOSS. Toàn bộ 207 test pass, 0 failure, 0 error. Ảnh bên phải là ảnh chụp màn hình trận đấu thực tế trong bản build R01, không phải hình ghép.""",
     6: """Phần này là trọng tâm môn học. Đóng gói thể hiện ở Monster: field private, HP bị clamp, danh sách kỹ năng trả ra dưới dạng unmodifiable. Trừu tượng hóa thể hiện ở 18 interface như BattleEngine, DamageCalculator, BattleAI, SavePort. Kế thừa thể hiện ở hệ GameException và các exception con. Đa hình thể hiện ở chỗ Battle Engine chỉ biết interface, có thể thay AI hoặc calculator mà không sửa nơi gọi. Nhóm cũng ưu tiên composition: Monster có Stats, Skill, StatusEffect thay vì kế thừa sâu.""",
     7: """Các mẫu thiết kế xuất hiện tự nhiên từ bài toán, không phải gắn cho có. Strategy cho AI và các calculator; Factory cho BattleAIFactory và MonsterFactory; State cho vòng đời trận đấu; Port–Adapter cho lưu trữ; composition và generic cho mô hình dữ liệu. Nguyên lý SOLID được nhìn thấy rõ nhất ở chữ D: application phụ thuộc SavePort, còn SQLite chỉ là một adapter cắm vào. Nhờ đó thay đổi lưu trữ không kéo theo thay đổi luật chơi.""",
     8: """Tổng kết: điều nhóm học được nhiều nhất là thiết kế bằng hợp đồng, bảo vệ bất biến và viết test cho domain trước khi ghép UI. Thách thức lớn nhất là merge conflict khi tách lớp, các lỗi NPE nhỏ và cân bằng độ khó; nhóm xử lý bằng nhánh nhỏ, test hồi quy và data-contract test. Hướng phát triển gồm evolution lineage, combat simulator, thêm nội dung và PvP. Nhóm sẵn sàng nhận câu hỏi của thầy và các bạn. Cảm ơn mọi người đã lắng nghe.""",
